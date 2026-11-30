@@ -66,8 +66,8 @@ class Truck {
     return limit < capacity ? limit : capacity;
   }
 
-  bool canCarry(double plannedQuantity) {
-    return tripLoadTons + 0.0001 >= plannedQuantity;
+  bool canCarry(double plannedWeightTons) {
+    return tripLoadTons + 0.0001 >= plannedWeightTons;
   }
 
   factory Truck.fromJson(Map<String, dynamic> json) {

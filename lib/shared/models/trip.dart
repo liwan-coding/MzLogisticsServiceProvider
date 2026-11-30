@@ -43,6 +43,8 @@ class Trip {
     this.sequence,
     this.status,
     this.plannedQuantity,
+    this.quantityUnit,
+    this.plannedWeightTons,
     this.deliveredQuantity,
     this.pickupAddress,
     this.pickupCity,
@@ -69,6 +71,8 @@ class Trip {
   final int? sequence;
   final String? status;
   final double? plannedQuantity;
+  final String? quantityUnit;
+  final double? plannedWeightTons;
   final double? deliveredQuantity;
   final String? pickupAddress;
   final String? pickupCity;
@@ -113,6 +117,8 @@ class Trip {
       sequence: asInt(json['sequence']),
       status: asString(json['status']),
       plannedQuantity: asDouble(json['planned_quantity']),
+      quantityUnit: asString(json['quantity_unit']),
+      plannedWeightTons: asDouble(json['planned_weight_tons']),
       deliveredQuantity: asDouble(json['delivered_quantity']),
       pickupAddress: asString(json['pickup_address']),
       pickupCity: asString(json['pickup_city']),

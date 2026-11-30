@@ -7,6 +7,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/job.dart';
 import '../../../shared/models/trip.dart';
+import '../../../shared/utils/quantity_units.dart';
 import '../../../shared/models/truck.dart';
 import '../../../shared/models/user.dart';
 import '../../../shared/providers/session_provider.dart';
@@ -248,7 +249,6 @@ class _AssignTripSheetState extends ConsumerState<AssignTripSheet> {
                         separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           final trip = _plan.trips[index];
-                          final planned = trip.plannedQuantity ?? 0;
                           return Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
@@ -282,14 +282,11 @@ class _AssignTripSheetState extends ConsumerState<AssignTripSheet> {
                                             ),
                                           ),
                                           Text(
-                                            context.tr(
-                                              'dispatch.capacityHint',
-                                              {
-                                                'quantity': Formatters.number(
-                                                  planned,
-                                                  locale: locale,
-                                                ),
-                                              },
+                                            QuantityUnits.tripLoadLabel(
+                                              context,
+                                              quantity: trip.plannedQuantity,
+                                              unit: trip.quantityUnit,
+                                              weightTons: trip.plannedWeightTons,
                                             ),
                                             style: const TextStyle(
                                               color: AppColors.muted,
@@ -464,7 +461,7 @@ class _AssignTripSheetState extends ConsumerState<AssignTripSheet> {
     Trip trip,
     String? quotedType,
   ) {
-    final planned = trip.plannedQuantity ?? 0;
+    final plannedWeight = trip.plannedWeightTons;
     final tons = context.tr('common.tons');
     final limit = Formatters.number(truck.tripLoadTons);
     final capacity = Formatters.number(truck.capacityTons);
@@ -476,7 +473,7 @@ class _AssignTripSheetState extends ConsumerState<AssignTripSheet> {
     final currentTruck = trip.truck?.id == truck.id;
     if (truck.isUnavailable ||
         (!currentTruck && truck.isBusy) ||
-        !truck.canCarry(planned)) {
+        (plannedWeight != null && !truck.canCarry(plannedWeight))) {
       return '$base (${context.tr('common.unavailable')})';
     }
     if (quotedType != null && truck.type != null && truck.type != quotedType) {
@@ -526,7 +523,8 @@ class _AssignTripSheetState extends ConsumerState<AssignTripSheet> {
           if (truck.isUnavailable || (!currentTruck && truck.isBusy)) {
             return context.tr('dispatch.truckUnavailable');
           }
-          if (!truck.canCarry(trip.plannedQuantity ?? 0)) {
+          final plannedWeight = trip.plannedWeightTons;
+          if (plannedWeight != null && !truck.canCarry(plannedWeight)) {
             return context.tr('dispatch.overCapacity');
           }
         }
