@@ -20,6 +20,7 @@ import '../../../shared/widgets/section_card.dart';
 import '../../documents/presentation/required_documents_section.dart';
 import '../../fleet/presentation/fleet_screen.dart';
 import '../../truck_types/presentation/truck_type_providers.dart';
+import '../../truck_types/presentation/truck_type_thumbnail.dart';
 import 'trucks_screen.dart';
 
 class TruckFormScreen extends ConsumerStatefulWidget {
@@ -576,7 +577,18 @@ class _TruckFormScreenState extends ConsumerState<TruckFormScreen> {
             for (final type in options)
               DropdownMenuItem(
                 value: type.code,
-                child: Text(type.displayName(context.l10n.isRtl)),
+                child: Row(
+                  children: [
+                    TruckTypeThumbnail(url: type.imageUrl),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        type.displayName(context.l10n.isRtl),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
               ),
           ],
           onChanged: (selected) => setState(() => _type = selected ?? _type),
