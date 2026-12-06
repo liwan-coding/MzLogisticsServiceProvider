@@ -46,6 +46,24 @@ class Formatters {
     );
   }
 
+  static String expiryDate(
+    String? raw, {
+    String? locale,
+    required String expiredLabel,
+  }) {
+    if (raw == null || raw.length < 10) return date(raw, locale: locale);
+    final day = raw.substring(0, 10);
+    final expiry = DateTime.tryParse('${day}T00:00:00Z');
+    final calendarFormat = DateFormat('yyyy-MM-dd', 'en');
+    if (expiry == null || calendarFormat.format(expiry) != day) {
+      return date(raw, locale: locale);
+    }
+    final muscatNow = DateTime.now().toUtc().add(const Duration(hours: 4));
+    final today = DateTime.utc(muscatNow.year, muscatNow.month, muscatNow.day);
+    final label = latinDigits(DateFormat.yMMMd(locale ?? 'en').format(expiry));
+    return expiry.isBefore(today) ? '$label ($expiredLabel)' : label;
+  }
+
   static String dateTime(String? raw, {String? locale}) {
     if (raw == null || raw.isEmpty) {
       return '—';

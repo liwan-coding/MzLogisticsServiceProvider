@@ -809,6 +809,7 @@
     }
   },
   "validation": {
+    "calendarDate": "Enter a valid date in YYYY-MM-DD format.",
     "email": "Enter a valid email address.",
     "required": "This field is required.",
     "passwordLength": "Password must be at least 8 characters.",

@@ -273,6 +273,10 @@ class _TruckFormScreenState extends ConsumerState<TruckFormScreen> {
                   label: context.tr('trucks.insurance'),
                   controller: _insurance,
                   hint: 'YYYY-MM-DD',
+                  validator: (value) => AppValidators.optionalCalendarDate(
+                    value,
+                    context.tr('validation.calendarDate'),
+                  ),
                 ),
               ],
             ),
