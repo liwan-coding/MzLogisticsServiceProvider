@@ -19,6 +19,7 @@ import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
 import 'truck_type_providers.dart';
+import 'truck_type_thumbnail.dart';
 
 final truckTypeSearchProvider = StateProvider<String>((ref) => '');
 final truckTypeStatusProvider = StateProvider<String?>((ref) => null);
@@ -125,7 +126,14 @@ class TruckTypesScreen extends ConsumerWidget {
                 rowCells: (item) {
                   final arabic = context.l10n.isRtl;
                   return [
-                    Text(item.displayName(arabic)),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TruckTypeThumbnail(url: item.imageUrl),
+                        const SizedBox(width: 8),
+                        Text(item.displayName(arabic)),
+                      ],
+                    ),
                     Text(item.code),
                     Text(
                       item.isPlatform
@@ -164,7 +172,7 @@ class TruckTypesScreen extends ConsumerWidget {
                   final arabic = context.l10n.isRtl;
                   return EntityCard(
                     title: item.displayName(arabic),
-                    icon: Icons.category_outlined,
+                    leading: TruckTypeThumbnail(url: item.imageUrl),
                     tone: item.isActive ? IconTone.teal : IconTone.muted,
                     trailing: StatusBadge(status: item.isActive ? 'active' : 'inactive'),
                     facts: [

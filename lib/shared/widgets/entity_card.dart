@@ -24,6 +24,7 @@ class EntityCard extends StatelessWidget {
     this.meta = const [],
     this.facts = const [],
     this.icon,
+    this.leading,
     this.tone = IconTone.teal,
     this.trailing,
     this.footer,
@@ -35,6 +36,7 @@ class EntityCard extends StatelessWidget {
   final List<String> meta;
   final List<EntityFact> facts;
   final IconData? icon;
+  final Widget? leading;
   final IconTone tone;
   final Widget? trailing;
   final Widget? footer;
@@ -42,6 +44,11 @@ class EntityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final leadingWidget =
+        leading ??
+        (icon == null
+            ? null
+            : IconWell(icon: icon!, tone: tone, size: IconWellSize.sm));
     final lines = [
       if (subtitle != null && subtitle!.trim().isNotEmpty) subtitle!.trim(),
       ...meta.map((line) => line.trim()).where(_hasText),
@@ -59,8 +66,8 @@ class EntityCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (icon != null) ...[
-                IconWell(icon: icon!, tone: tone, size: IconWellSize.sm),
+              if (leadingWidget != null) ...[
+                leadingWidget,
                 const SizedBox(width: 10),
               ],
               Expanded(

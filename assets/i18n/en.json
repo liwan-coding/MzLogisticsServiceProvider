@@ -480,7 +480,8 @@
     "duplicateTruck": "Each trip in this assignment needs a different truck.",
     "duplicateDriver": "Each trip in this assignment needs a different driver.",
     "typeMismatch": "Different type than quoted",
-    "overCapacity": "This truck's trip load limit is below the planned trip quantity.",
+    "payloadUnknown": "Payload weight unavailable",
+    "overCapacity": "This truck's trip load limit is below the planned payload weight.",
     "truckUnavailable": "This truck is not available.",
     "driverUnavailable": "This driver is not available.",
     "invalidState": "This trip can no longer be assigned.",
@@ -808,6 +809,7 @@
     }
   },
   "validation": {
+    "calendarDate": "Enter a valid date in YYYY-MM-DD format.",
     "email": "Enter a valid email address.",
     "required": "This field is required.",
     "passwordLength": "Password must be at least 8 characters.",
