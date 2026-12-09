@@ -56,23 +56,17 @@ class BrandMark extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: AppColors.accentGradient,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x33FFC107),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
+        color: AppColors.coral,
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         'MX',
         style: TextStyle(
           color: AppColors.onAccent,
           fontWeight: FontWeight.w800,
-          fontSize: size * 0.33,
+          fontSize: size * 0.34,
           height: 1,
+          letterSpacing: -0.4,
         ),
       ),
     );

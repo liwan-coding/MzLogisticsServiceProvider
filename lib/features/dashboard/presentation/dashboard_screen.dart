@@ -44,7 +44,7 @@ class DashboardScreen extends ConsumerWidget {
     final updated = ref.watch(dashboardUpdatedAtProvider);
 
     return RefreshIndicator(
-      color: AppColors.teal,
+      color: AppColors.coral,
       onRefresh: () =>
           _reload(ref, shipments: canShipments, jobs: canJobs, trips: canTrips),
       child: AppPage(
@@ -71,10 +71,11 @@ class DashboardScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 PageHeader(
+                  hideIcon: true,
                   title: context.tr(_greetingKey(), {
                     'name': _firstName(context, session),
                   }),
-                  subtitle: context.tr('dashboard.subtitle'),
+                  subtitle: context.tr('dashboard.title'),
                   actions: [
                     if (updatedLabel != null)
                       Align(
@@ -86,6 +87,11 @@ class DashboardScreen extends ConsumerWidget {
                         ),
                       ),
                     OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: AppColors.white,
+                        foregroundColor: AppColors.ink,
+                        side: const BorderSide(color: AppColors.border),
+                      ),
                       onPressed: () {
                         _reload(
                           ref,
@@ -98,6 +104,16 @@ class DashboardScreen extends ConsumerWidget {
                       label: Text(context.tr('common.refresh')),
                     ),
                   ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    context.tr('dashboard.subtitle'),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.muted,
+                          height: 1.45,
+                        ),
+                  ),
                 ),
                 if (attention.isNotEmpty) ...[
                   const SizedBox(height: 24),

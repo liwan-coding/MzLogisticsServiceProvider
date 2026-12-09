@@ -42,25 +42,43 @@ class PageHeader extends StatelessWidget {
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.phone;
 
     final titleStyle = Theme.of(context).textTheme.titleLarge?.copyWith(
-          fontWeight: FontWeight.w600,
-          height: 1.35,
-          fontSize: compact ? 20 : 24,
+          fontWeight: FontWeight.w800,
+          height: 1.2,
+          fontSize: compact ? 22 : 28,
+          letterSpacing: -0.4,
         );
     final subtitleStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: AppColors.muted,
           height: 1.45,
+          fontSize: 14,
         );
+    final controlTower = hideIcon;
 
     final titleBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (controlTower && subtitle != null && subtitle!.trim().isNotEmpty) ...[
+          Text(
+            subtitle!.toUpperCase(),
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.4,
+              height: 1.3,
+            ),
+            textDirection: _isMostlyLtr(subtitle!) ? TextDirection.ltr : null,
+            textAlign: TextAlign.start,
+          ),
+          const SizedBox(height: 8),
+        ],
         Text(
           title,
           style: titleStyle,
           textDirection: _isMostlyLtr(title) ? TextDirection.ltr : null,
           textAlign: TextAlign.start,
         ),
-        if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
+        if (!controlTower && subtitle != null && subtitle!.trim().isNotEmpty) ...[
           const SizedBox(height: 6),
           Text(
             subtitle!,

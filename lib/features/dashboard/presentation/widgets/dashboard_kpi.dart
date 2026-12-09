@@ -67,28 +67,22 @@ class DashboardSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: dashboardPanelDecoration,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0,
-                color: AppColors.ink,
-                height: 1.35,
-              ),
-            ),
-            const SizedBox(height: 16),
-            child,
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.2,
+            color: AppColors.muted,
+            height: 1.35,
+          ),
         ),
-      ),
+        const SizedBox(height: 12),
+        child,
+      ],
     );
   }
 }
@@ -101,8 +95,11 @@ class DashboardKpiGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return EqualGrid(
-      minItemWidth: 220,
-      children: [for (final metric in metrics) _KpiTile(metric: metric)],
+      minItemWidth: 200,
+      children: [
+        for (var i = 0; i < metrics.length; i++)
+          _TicketKpiTile(metric: metrics[i], index: i + 1),
+      ],
     );
   }
 }
@@ -135,98 +132,159 @@ class DashboardQuickLinkGrid extends StatelessWidget {
   }
 }
 
-class _KpiTile extends StatelessWidget {
-  const _KpiTile({required this.metric});
+class _TicketKpiTile extends StatelessWidget {
+  const _TicketKpiTile({required this.metric, required this.index});
 
   final DashboardKpi metric;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
-    final colors = _toneColors(metric.tone);
+    final alert = metric.tone == DashboardKpiTone.danger ||
+        metric.tone == DashboardKpiTone.warning;
+    final valueColor = alert ? AppColors.coral : AppColors.ink;
     final rtl = Directionality.of(context) == TextDirection.rtl;
+
     return _DashboardCard(
       onTap: metric.onTap,
-      radius: AppColors.radius,
+      radius: 8,
       decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(AppColors.radius),
-        border: Border.all(color: AppColors.border),
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: alert ? AppColors.coral : AppColors.border,
+          width: alert ? 1.6 : 1,
+        ),
       ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 148),
-        child: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(18, 16, 16, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      child: ClipPath(
+        clipper: const _TicketNotchClipper(),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 156),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconWell(
-                        icon: metric.icon,
-                        tone: colors.iconTone,
-                        size: IconWellSize.md,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          metric.label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            height: 1.35,
-                            color: AppColors.ink,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              metric.label.toUpperCase(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
+                                height: 1.3,
+                                color: AppColors.muted,
+                              ),
+                            ),
                           ),
+                          Text(
+                            'KPI ${index.toString().padLeft(2, '0')}',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.muted,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          metric.value,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 34,
+                            fontWeight: FontWeight.w800,
+                            height: 1.05,
+                            letterSpacing: rtl ? 0 : -0.8,
+                            color: valueColor,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        metric.hint ?? '',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          height: 1.35,
+                          color: AppColors.muted,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(
-                      metric.value,
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w600,
-                        height: 1.15,
-                        letterSpacing: rtl ? 0 : -0.4,
-                        color: AppColors.ink,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+              Container(
+                height: 34,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF0EADF),
+                  border: Border(top: BorderSide(color: AppColors.border)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(metric.icon, size: 14, color: AppColors.muted),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        metric.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.muted,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    metric.hint ?? '',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      height: 1.45,
-                      color: AppColors.muted,
-                    ),
-                  ),
-                ],
+                    const Icon(Icons.barcode_reader, size: 14, color: AppColors.muted),
+                  ],
+                ),
               ),
-            ),
-            PositionedDirectional(
-              start: 0,
-              top: 0,
-              bottom: 0,
-              width: 4,
-              child: ColoredBox(color: colors.accent),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _TicketNotchClipper extends CustomClipper<Path> {
+  const _TicketNotchClipper();
+
+  @override
+  Path getClip(Size size) {
+    const notch = 7.0;
+    final midY = size.height * 0.58;
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 0, size.width, size.height),
+          const Radius.circular(8),
+        ),
+      );
+    path.fillType = PathFillType.evenOdd;
+    path.addOval(Rect.fromCircle(center: Offset(0, midY), radius: notch));
+    path.addOval(Rect.fromCircle(center: Offset(size.width, midY), radius: notch));
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 
 class _AttentionTile extends StatelessWidget {
@@ -239,83 +297,77 @@ class _AttentionTile extends StatelessWidget {
     final colors = _toneColors(item.tone);
     return _DashboardCard(
       onTap: item.onTap,
-      radius: AppColors.radius,
+      radius: 8,
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppColors.radius),
-        border: Border.all(color: AppColors.border),
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: colors.accent.withValues(alpha: 0.55)),
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 84),
-        child: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 14, 12),
-              child: Row(
-                children: [
-                  IconWell(
-                    icon: item.icon,
-                    tone: colors.iconTone,
-                    size: IconWellSize.md,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          item.label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            height: 1.35,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          item.viewLabel,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.muted,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: colors.pill,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      item.count,
-                      style: TextStyle(
-                        fontSize: 13,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.pill,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Icon(item.icon, size: 20, color: colors.icon),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      item.label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: colors.icon,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                        height: 1.3,
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      item.viewLabel,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            PositionedDirectional(
-              start: 0,
-              top: 0,
-              bottom: 0,
-              width: 4,
-              child: ColoredBox(color: colors.accent),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Container(
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.coral,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  item.count,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.onAccent,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -331,10 +383,10 @@ class _QuickLinkTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return _DashboardCard(
       onTap: link.onTap,
-      radius: AppColors.radius,
+      radius: 8,
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppColors.radius),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.border),
       ),
       child: ConstrainedBox(
@@ -356,7 +408,7 @@ class _QuickLinkTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         height: 1.3,
                       ),
                     ),
@@ -412,7 +464,7 @@ class _DashboardCardState extends State<_DashboardCard> {
       onExit: (_) => setState(() => _hovered = false),
       cursor: SystemMouseCursors.click,
       child: AnimatedContainer(
-        duration: Duration(milliseconds: reduceMotion ? 0 : 180),
+        duration: Duration(milliseconds: reduceMotion ? 0 : 160),
         curve: Curves.easeOut,
         transform: Matrix4.translationValues(0, lifted ? -2 : 0, 0),
         transformAlignment: Alignment.center,
@@ -426,9 +478,6 @@ class _DashboardCardState extends State<_DashboardCard> {
             child: Ink(
               decoration: widget.decoration.copyWith(
                 borderRadius: radius,
-                border: Border.all(
-                  color: _hovered ? AppColors.hoverBorder : AppColors.border,
-                ),
                 boxShadow: lifted ? dashboardCardHoverShadow : const [],
               ),
               child: widget.child,
@@ -456,57 +505,53 @@ class _ToneColors {
   final IconTone iconTone;
 }
 
-Color _toneWash(Color soft) {
-  return Color.alphaBlend(soft.withValues(alpha: 0.72), AppColors.white);
-}
-
 _ToneColors _toneColors(DashboardKpiTone tone) {
   return switch (tone) {
     DashboardKpiTone.neutral => const _ToneColors(
-      background: AppColors.surface,
-      accent: AppColors.teal,
-      icon: AppColors.teal800,
+      background: AppColors.white,
+      accent: AppColors.ink,
+      icon: AppColors.ink,
       pill: AppColors.chipBg,
       iconTone: IconTone.teal,
     ),
-    DashboardKpiTone.info => _ToneColors(
-      background: _toneWash(AppColors.infoSoft),
+    DashboardKpiTone.info => const _ToneColors(
+      background: AppColors.white,
       accent: AppColors.info,
       icon: AppColors.info,
       pill: AppColors.infoSoft,
       iconTone: IconTone.info,
     ),
-    DashboardKpiTone.warning => _ToneColors(
-      background: _toneWash(AppColors.warningSoft),
-      accent: AppColors.warning,
-      icon: AppColors.warning,
-      pill: AppColors.warningSoft,
+    DashboardKpiTone.warning => const _ToneColors(
+      background: AppColors.white,
+      accent: AppColors.coral,
+      icon: AppColors.coralDeep,
+      pill: AppColors.coralSoft,
       iconTone: IconTone.warning,
     ),
-    DashboardKpiTone.success => _ToneColors(
-      background: _toneWash(AppColors.successSoft),
+    DashboardKpiTone.success => const _ToneColors(
+      background: AppColors.white,
       accent: AppColors.success,
       icon: AppColors.success,
       pill: AppColors.successSoft,
       iconTone: IconTone.success,
     ),
-    DashboardKpiTone.danger => _ToneColors(
-      background: _toneWash(AppColors.dangerSoft),
-      accent: AppColors.danger,
-      icon: AppColors.danger,
-      pill: AppColors.dangerSoft,
+    DashboardKpiTone.danger => const _ToneColors(
+      background: AppColors.white,
+      accent: AppColors.coral,
+      icon: AppColors.coralDeep,
+      pill: AppColors.coralSoft,
       iconTone: IconTone.danger,
     ),
   };
 }
 
 const dashboardCardShadow = [
-  BoxShadow(color: Color(0x0F142426), blurRadius: 2, offset: Offset(0, 1)),
-  BoxShadow(color: Color(0x0F142426), blurRadius: 24, offset: Offset(0, 8)),
+  BoxShadow(color: Color(0x1414110F), blurRadius: 2, offset: Offset(0, 1)),
+  BoxShadow(color: Color(0x1014110F), blurRadius: 18, offset: Offset(0, 8)),
 ];
 
 const dashboardCardHoverShadow = [
-  BoxShadow(color: Color(0x1A142426), blurRadius: 22, offset: Offset(0, 10)),
+  BoxShadow(color: Color(0x1A14110F), blurRadius: 20, offset: Offset(0, 10)),
 ];
 
 const dashboardPanelDecoration = BoxDecoration(

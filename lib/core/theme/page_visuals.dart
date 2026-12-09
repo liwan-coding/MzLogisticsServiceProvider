@@ -144,7 +144,7 @@ class PageVisuals {
 extension IconToneColors on IconTone {
   Color get foreground {
     return switch (this) {
-      IconTone.teal => AppColors.teal800,
+      IconTone.teal => AppColors.ink,
       IconTone.coral => AppColors.coralDeep,
       IconTone.info => AppColors.info,
       IconTone.success => AppColors.success,
@@ -156,8 +156,8 @@ extension IconToneColors on IconTone {
 
   Color get onDark {
     return switch (this) {
-      IconTone.teal => const Color(0xFFB8F0F0),
-      IconTone.coral => const Color(0xFFFFE3A3),
+      IconTone.teal => const Color(0xFFE8E2D2),
+      IconTone.coral => const Color(0xFFFFC7B8),
       IconTone.info => const Color(0xFFC9E4F8),
       IconTone.success => const Color(0xFFC6ECD8),
       IconTone.warning => const Color(0xFFFFE0A8),
