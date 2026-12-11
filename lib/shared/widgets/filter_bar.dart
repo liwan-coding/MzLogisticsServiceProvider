@@ -280,7 +280,7 @@ class FilterSelect extends StatelessWidget {
           maxWidth: 280,
         ),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(16),
           side: const BorderSide(color: _border),
         ),
         onSelected: (next) => onChanged(next.isEmpty ? null : next),
@@ -460,7 +460,7 @@ class _FilterLookupState extends State<FilterLookup> {
       child: Tooltip(
         message: context.tr('common.job'),
         child: InkWell(
-          borderRadius: BorderRadius.circular(compact ? 999 : 8),
+          borderRadius: BorderRadius.circular(AppColors.controlRadius),
           onTap: _open,
           child: _AdminControl(
             focused: _entry != null,
@@ -776,7 +776,7 @@ class _FilterDateRangeState extends State<FilterDateRange> {
     return Tooltip(
       message: context.tr('common.dateRange'),
       child: InkWell(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppColors.controlRadius),
         onTap: _open,
         child: _AdminControl(
           focused: _entry != null,
@@ -1114,10 +1114,10 @@ class _AdminControl extends StatelessWidget {
     return Container(
       width: double.infinity,
       height: compact ? _phoneControlHeight : _controlHeight,
-      padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         color: compact ? AppColors.chipBg : _card,
-        borderRadius: BorderRadius.circular(compact ? 999 : 8),
+        borderRadius: BorderRadius.circular(AppColors.controlRadius),
         border: Border.all(color: focused ? _accent : _border),
         boxShadow: focused && !compact
             ? const [

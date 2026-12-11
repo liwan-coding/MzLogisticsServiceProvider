@@ -43,6 +43,9 @@ class AppColors {
   static const Color focusRing = Color(0x330D9488);
   static const double radius = 16;
 
+  /// Stadium / pill ends for text fields, dropdowns, and primary buttons.
+  static const double controlRadius = 999;
+
   static const Color navy = teal;
   static const Color amber = coral;
   static const Color accentFrom = tealMid;

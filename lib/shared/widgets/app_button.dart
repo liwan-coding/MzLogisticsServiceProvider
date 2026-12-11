@@ -11,7 +11,7 @@ class AppButton extends StatelessWidget {
     this.expanded = false,
     this.amber = false,
     this.outlined = false,
-    this.pill = false,
+    this.pill = true,
     this.icon,
   });
 
@@ -21,13 +21,15 @@ class AppButton extends StatelessWidget {
   final bool expanded;
   final bool amber;
   final bool outlined;
-  /// Fully stadium / pill ends (circular radius).
+  /// Fully stadium / pill ends (circular radius). Defaults on for primary CTAs.
   final bool pill;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
-    final radius = pill ? const StadiumBorder() : null;
+    final shape = pill
+        ? const StadiumBorder()
+        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
     final child = loading
         ? SizedBox(
             width: 18,
@@ -51,9 +53,7 @@ class AppButton extends StatelessWidget {
     final button = outlined
         ? OutlinedButton(
             onPressed: loading ? null : onPressed,
-            style: radius == null
-                ? null
-                : OutlinedButton.styleFrom(shape: radius),
+            style: OutlinedButton.styleFrom(shape: shape),
             child: child,
           )
         : amber
@@ -68,19 +68,14 @@ class AppButton extends StatelessWidget {
                     backgroundColor: Colors.transparent,
                     foregroundColor: AppColors.onAccent,
                     shadowColor: Colors.transparent,
-                    shape: radius ??
-                        RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
+                    shape: shape,
                   ),
                   child: child,
                 ),
               )
             : FilledButton(
                 onPressed: loading ? null : onPressed,
-                style: radius == null
-                    ? null
-                    : FilledButton.styleFrom(shape: radius),
+                style: FilledButton.styleFrom(shape: shape),
                 child: child,
               );
 
@@ -98,15 +93,6 @@ class _ButtonIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glyph = Icon(icon, size: 18);
-    final rtl = Directionality.of(context) == TextDirection.rtl;
-    final mirror = rtl &&
-        (icon == Icons.arrow_back ||
-            icon == Icons.arrow_forward ||
-            icon == Icons.arrow_outward_rounded);
-    if (!mirror) {
-      return glyph;
-    }
-    return Transform.flip(flipX: true, child: glyph);
+    return Icon(icon, size: 18);
   }
 }

@@ -88,6 +88,13 @@ class AppTheme {
         );
 
     final radius = BorderRadius.circular(AppColors.radius);
+    final controlRadius = BorderRadius.circular(AppColors.controlRadius);
+    const controlShape = StadiumBorder();
+    OutlineInputBorder inputBorder(Color color, {double width = 1}) =>
+        OutlineInputBorder(
+          borderRadius: controlRadius,
+          borderSide: BorderSide(color: color, width: width),
+        );
 
     return base.copyWith(
       textTheme: textTheme,
@@ -123,24 +130,27 @@ class AppTheme {
         floatingLabelBehavior: FloatingLabelBehavior.never,
         alignLabelWithHint: true,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
+          horizontal: 18,
           vertical: 16,
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.teal, width: 1.4),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.danger),
+        border: inputBorder(AppColors.border),
+        enabledBorder: inputBorder(AppColors.border),
+        focusedBorder: inputBorder(AppColors.teal, width: 1.4),
+        errorBorder: inputBorder(AppColors.danger),
+        focusedErrorBorder: inputBorder(AppColors.danger, width: 1.4),
+        disabledBorder: inputBorder(AppColors.border),
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: AppColors.white,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 18,
+            vertical: 16,
+          ),
+          border: inputBorder(AppColors.border),
+          enabledBorder: inputBorder(AppColors.border),
+          focusedBorder: inputBorder(AppColors.teal, width: 1.4),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -148,10 +158,17 @@ class AppTheme {
           backgroundColor: AppColors.teal,
           foregroundColor: AppColors.white,
           minimumSize: const Size(48, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape: controlShape,
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.teal,
+          foregroundColor: AppColors.white,
+          minimumSize: const Size(48, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape: controlShape,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -159,10 +176,8 @@ class AppTheme {
           foregroundColor: AppColors.teal800,
           side: const BorderSide(color: AppColors.border),
           minimumSize: const Size(48, 44),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          shape: controlShape,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -172,7 +187,7 @@ class AppTheme {
         backgroundColor: AppColors.chipBg,
         side: const BorderSide(color: AppColors.border),
         labelStyle: textTheme.labelMedium,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: const StadiumBorder(),
       ),
       dataTableTheme: DataTableThemeData(
         headingRowColor: const WidgetStatePropertyAll(AppColors.surface),
