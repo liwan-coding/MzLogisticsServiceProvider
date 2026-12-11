@@ -527,19 +527,8 @@ class _Sidebar extends ConsumerWidget {
         .toList();
 
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.sidebar,
-        border: const BorderDirectional(end: BorderSide(color: AppColors.border)),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0x0A0F172A),
-            blurRadius: 18,
-            offset: Offset(
-              Directionality.of(context) == TextDirection.rtl ? -4 : 4,
-              0,
-            ),
-          ),
-        ],
+      decoration: const BoxDecoration(
+        gradient: AppColors.sidebarGradient,
       ),
       child: Material(
         color: Colors.transparent,
@@ -562,7 +551,7 @@ class _Sidebar extends ConsumerWidget {
                             Text(
                               context.tr('app.name'),
                               style: const TextStyle(
-                                color: AppColors.ink,
+                                color: AppColors.onSidebar,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 17,
                                 height: 1.2,
@@ -574,7 +563,7 @@ class _Sidebar extends ConsumerWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: AppColors.muted,
+                                color: AppColors.onSidebarMuted,
                                 fontWeight: FontWeight.w500,
                                 fontSize: 12,
                                 height: 1.25,
@@ -586,7 +575,10 @@ class _Sidebar extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(
+                  height: 1,
+                  color: AppColors.onSidebar.withValues(alpha: 0.08),
+                ),
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
@@ -597,7 +589,7 @@ class _Sidebar extends ConsumerWidget {
                           child: Text(
                             context.tr(navSectionLabel(group.section)).toUpperCase(),
                             style: const TextStyle(
-                              color: AppColors.muted,
+                              color: AppColors.onSidebarMuted,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.6,
@@ -615,7 +607,10 @@ class _Sidebar extends ConsumerWidget {
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: AppColors.border),
+                Divider(
+                  height: 1,
+                  color: AppColors.onSidebar.withValues(alpha: 0.08),
+                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
                   child: TextButton.icon(
@@ -629,10 +624,10 @@ class _Sidebar extends ConsumerWidget {
                         await ref.read(sessionProvider.notifier).logout();
                       }
                     },
-                    icon: const Icon(Icons.logout, color: AppColors.muted),
+                    icon: const Icon(Icons.logout, color: AppColors.onSidebarMuted),
                     label: Text(
                       context.tr('nav.logout'),
-                      style: const TextStyle(color: AppColors.muted),
+                      style: const TextStyle(color: AppColors.onSidebarMuted),
                     ),
                   ),
                 ),
@@ -641,15 +636,18 @@ class _Sidebar extends ConsumerWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
-                      color: AppColors.coralSoft,
+                      color: AppColors.sidebarHover,
                       borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.onSidebar.withValues(alpha: 0.08),
+                      ),
                     ),
                     child: Text(
                       user?.organization?.name ?? '',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: AppColors.coralDeep,
+                        color: AppColors.onSidebar,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -683,17 +681,14 @@ class _SideItem extends StatelessWidget {
           }
         },
         borderRadius: BorderRadius.circular(12),
+        hoverColor: AppColors.sidebarHover,
+        splashColor: AppColors.sidebarActiveSoft,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? AppColors.tealSoft : Colors.transparent,
+            color: selected ? AppColors.sidebarActive : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
-            border: selected
-                ? const BorderDirectional(
-                    start: BorderSide(color: AppColors.coral, width: 3),
-                  )
-                : null,
           ),
           child: Row(
             children: [
@@ -702,18 +697,17 @@ class _SideItem extends StatelessWidget {
                 height: 32,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.white : AppColors.chipBg,
+                  color: selected
+                      ? AppColors.white.withValues(alpha: 0.18)
+                      : AppColors.white.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: selected ? AppColors.teal.withValues(alpha: 0.25) : AppColors.border,
-                  ),
                 ),
                 child: Icon(
                   selected ? item.selectedIcon : item.icon,
                   size: 18,
                   color: selected
-                      ? AppColors.teal800
-                      : PageVisuals.of(item.path).tone.foreground,
+                      ? AppColors.white
+                      : AppColors.onSidebarMuted,
                 ),
               ),
               const SizedBox(width: 10),
@@ -721,7 +715,9 @@ class _SideItem extends StatelessWidget {
                 child: Text(
                   context.tr(item.labelKey),
                   style: TextStyle(
-                    color: selected ? AppColors.tealDeep : AppColors.ink,
+                    color: selected
+                        ? AppColors.white
+                        : AppColors.onSidebar.withValues(alpha: 0.88),
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     fontSize: 13.5,
                   ),

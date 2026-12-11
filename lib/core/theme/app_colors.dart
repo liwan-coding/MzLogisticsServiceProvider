@@ -24,11 +24,13 @@ class AppColors {
   static const Color muted = Color(0xFF64748B);
   static const Color white = Color(0xFFFFFFFF);
 
-  /// Light sidebar (not dark nav).
-  static const Color sidebar = white;
-  static const Color sidebarHover = Color(0xFFF8FAFC);
-  static const Color onSidebar = ink;
-  static const Color onSidebarMuted = Color(0xFF64748B);
+  /// Easy Van–style dark navy sidebar.
+  static const Color sidebar = Color(0xFF0B1C2C);
+  static const Color sidebarHover = Color(0xFF132636);
+  static const Color onSidebar = Color(0xFFF8FAFC);
+  static const Color onSidebarMuted = Color(0xFF94A3B8);
+  static const Color sidebarActive = teal;
+  static const Color sidebarActiveSoft = Color(0x332DD4BF);
 
   static const Color success = Color(0xFF15803D);
   static const Color successSoft = Color(0xFFDCFCE7);
@@ -46,7 +48,7 @@ class AppColors {
   /// Stadium / pill ends for text fields, dropdowns, and primary buttons.
   static const double controlRadius = 999;
 
-  static const Color navy = teal;
+  static const Color navy = sidebar;
   static const Color amber = coral;
   static const Color accentFrom = tealMid;
   static const Color accentTo = teal;
@@ -62,10 +64,10 @@ class AppColors {
   static const LinearGradient sidebarGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [white, white],
+    colors: [Color(0xFF102536), sidebar],
   );
 
-  /// Auth / splash brand panel (kept teal; shell sidebar is light).
+  /// Auth / splash brand panel (kept teal).
   static const LinearGradient brandPanelGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
