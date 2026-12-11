@@ -62,9 +62,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(context.tr('auth.loginTitle'), style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
+          Text(
+            context.tr('auth.loginTitle'),
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.tealDeep,
+                ),
+          ),
           const SizedBox(height: 8),
-          Text(context.tr('auth.loginSubtitle'), style: const TextStyle(color: AppColors.muted)),
+          Container(
+            width: 36,
+            height: 3,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: const LinearGradient(
+                colors: [AppColors.teal, Color(0xFF3B82F6)],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            context.tr('auth.loginSubtitle'),
+            style: const TextStyle(color: AppColors.muted),
+          ),
           const SizedBox(height: 24),
           AppTextField(
             label: context.tr('auth.email'),
@@ -86,6 +106,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton(
               onPressed: () => context.go('/forgot-password'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.teal800),
               child: Text(context.tr('auth.forgotPassword')),
             ),
           ),
@@ -106,6 +127,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           const SizedBox(height: 20),
           TextButton(
             onPressed: () => context.go('/register'),
+            style: TextButton.styleFrom(foregroundColor: AppColors.coralDeep),
             child: Text(context.tr('auth.registerCta')),
           ),
         ],

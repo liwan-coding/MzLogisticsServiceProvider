@@ -21,6 +21,18 @@ class AuthScaffold extends ConsumerWidget {
   static const double _splitBreakpoint = 960;
   static const double _minUsableSize = 32;
 
+  /// Soft teal → slate-blue wash behind the auth form (not pink/amber).
+  static const authCanvasGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Color(0xFFE6FFFA),
+      Color(0xFFEFF6FF),
+      Color(0xFFF3F4F6),
+    ],
+    stops: [0.0, 0.45, 1.0],
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
@@ -50,8 +62,8 @@ class AuthScaffold extends ConsumerWidget {
             );
           }
 
-          return ColoredBox(
-            color: AppColors.surface,
+          return DecoratedBox(
+            decoration: const BoxDecoration(gradient: authCanvasGradient),
             child: SafeArea(
               child: Column(
                 children: [
@@ -90,9 +102,11 @@ class _CompactAuthHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: AppColors.white.withValues(alpha: 0.92),
+        border: Border(
+          bottom: BorderSide(color: AppColors.teal.withValues(alpha: 0.18)),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
@@ -109,11 +123,13 @@ class _CompactAuthHeader extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                   fontSize: 18,
                   height: 1.25,
+                  color: AppColors.tealDeep,
                 ),
               ),
             ),
             TextButton.icon(
               onPressed: onToggleLocale,
+              style: TextButton.styleFrom(foregroundColor: AppColors.teal800),
               icon: const Icon(Icons.language, size: 18),
               label: Text(context.tr('nav.language')),
             ),
@@ -149,47 +165,95 @@ class _AuthFormPane extends StatelessWidget {
         final vertical = compact ? 16.0 : 28.0;
         final cardPadding = compact ? 20.0 : 28.0;
 
-        return ColoredBox(
-          color: AppColors.surface,
-          child: SingleChildScrollView(
-            primary: true,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.fromLTRB(horizontal, vertical, horizontal, vertical),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: (constraints.maxHeight - vertical * 2).clamp(0.0, constraints.maxHeight).toDouble(),
-                maxWidth: constraints.maxWidth,
-              ),
-              child: Align(
-                alignment: Alignment.center,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: maxWidth),
-                  child: DecoratedBox(
+        return DecoratedBox(
+          decoration: const BoxDecoration(gradient: AuthScaffold.authCanvasGradient),
+          child: Stack(
+            children: [
+              Positioned(
+                top: -80,
+                right: -60,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 220,
+                    height: 220,
                     decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(AppColors.radius),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Padding(
-                      padding: EdgeInsets.all(cardPadding),
-                      child: footer == null
-                          ? child
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                child,
-                                const SizedBox(height: 24),
-                                const Divider(height: 1),
-                                const SizedBox(height: 20),
-                                footer!,
-                              ],
-                            ),
+                      shape: BoxShape.circle,
+                      color: AppColors.teal.withValues(alpha: 0.10),
                     ),
                   ),
                 ),
               ),
-            ),
+              Positioned(
+                bottom: -40,
+                left: -40,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 180,
+                    height: 180,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.coral.withValues(alpha: 0.10),
+                    ),
+                  ),
+                ),
+              ),
+              SingleChildScrollView(
+                primary: true,
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsets.fromLTRB(horizontal, vertical, horizontal, vertical),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: (constraints.maxHeight - vertical * 2)
+                        .clamp(0.0, constraints.maxHeight)
+                        .toDouble(),
+                    maxWidth: constraints.maxWidth,
+                  ),
+                  child: Align(
+                    alignment: Alignment.center,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxWidth),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.white.withValues(alpha: 0.96),
+                          borderRadius: BorderRadius.circular(AppColors.radius + 4),
+                          border: Border.all(
+                            color: AppColors.teal.withValues(alpha: 0.22),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.teal.withValues(alpha: 0.08),
+                              blurRadius: 28,
+                              offset: const Offset(0, 12),
+                            ),
+                            BoxShadow(
+                              color: AppColors.coral.withValues(alpha: 0.06),
+                              blurRadius: 18,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Padding(
+                          padding: EdgeInsets.all(cardPadding),
+                          child: footer == null
+                              ? child
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    child,
+                                    const SizedBox(height: 24),
+                                    const Divider(height: 1),
+                                    const SizedBox(height: 20),
+                                    footer!,
+                                  ],
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         );
       },
@@ -269,7 +333,7 @@ class _BrandPanel extends ConsumerWidget {
                       width: 40,
                       height: 3,
                       decoration: BoxDecoration(
-                        color: AppColors.coral,
+                        color: const Color(0xFFBFDBFE),
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ),
@@ -301,12 +365,16 @@ class _BrandPoint extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: AppColors.coral),
+        Icon(icon, size: 18, color: const Color(0xFF99F6E4)),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(color: AppColors.onSidebarMuted, height: 1.5, fontSize: 13.5),
+            style: const TextStyle(
+              color: Color(0xFFCCFBF1),
+              height: 1.5,
+              fontSize: 13.5,
+            ),
           ),
         ),
       ],
