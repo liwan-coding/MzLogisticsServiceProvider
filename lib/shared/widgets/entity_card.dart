@@ -176,106 +176,164 @@ class _PhoneEntityCard extends StatelessWidget {
     final leadingWidget = leading ??
         (icon == null
             ? null
-            : IconWell(icon: icon!, tone: tone, size: IconWellSize.sm));
-    final subtitleLine = [
-      if (subtitle != null && subtitle!.trim().isNotEmpty) subtitle!.trim(),
-      ...meta.map((line) => line.trim()).where(_hasText),
-    ].take(1).join(' · ');
+            : _PhoneLeadingIcon(icon: icon!, tone: tone));
     final visibleFacts = [
       for (final fact in facts)
         if (_hasText(fact.value)) fact,
-    ].take(2).toList(growable: false);
+    ];
+    final subtitleTrim = subtitle?.trim();
+    final hasSubtitle = subtitleTrim != null && subtitleTrim.isNotEmpty;
+    final metaLines = meta.map((line) => line.trim()).where(_hasText).toList();
+
+    // Prefer human content over raw IDs when facts exist and no subtitle.
+    final String primary;
+    final String? caption;
+    final String secondary;
+    if (hasSubtitle) {
+      primary = title.trim();
+      caption = null;
+      secondary = [
+        subtitleTrim,
+        ...metaLines.take(1),
+        ...visibleFacts.take(1).map((f) => f.value.trim()),
+      ].where(_hasText).take(1).join();
+    } else if (visibleFacts.isNotEmpty) {
+      caption = title.trim();
+      primary = visibleFacts.first.value.trim();
+      secondary = [
+        ...visibleFacts.skip(1).take(2).map((f) => f.value.trim()),
+        ...metaLines.take(1),
+      ].where(_hasText).join(' · ');
+    } else {
+      primary = title.trim();
+      caption = null;
+      secondary = metaLines.take(2).join(' · ');
+    }
+
+    final status = trailing == null
+        ? null
+        : IconTheme.merge(
+            data: const IconThemeData(size: 14),
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+              child: trailing!,
+            ),
+          );
+
+    final quietAction = footer == null
+        ? null
+        : Theme(
+            data: phoneQuietActionTheme(context),
+            child: footer!,
+          );
 
     return Material(
       color: AppColors.white,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 56),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 6, 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    if (leadingWidget != null) ...[
-                      leadingWidget,
-                      const SizedBox(width: 10),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 15,
-                              height: 1.25,
-                              color: AppColors.ink,
-                            ),
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (leadingWidget != null) ...[
+                  leadingWidget,
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (caption != null && caption.isNotEmpty) ...[
+                        Text(
+                          caption,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            height: 1.2,
+                            letterSpacing: 0.1,
                           ),
-                          if (subtitleLine.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              subtitleLine,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.muted,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                height: 1.25,
-                              ),
-                            ),
-                          ],
-                          if (visibleFacts.isNotEmpty) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              visibleFacts
-                                  .map((f) => '${f.label}: ${f.value.trim()}')
-                                  .join(' · '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.muted,
-                                fontSize: 11.5,
-                                height: 1.25,
-                              ),
-                            ),
-                          ],
-                        ],
+                        ),
+                        const SizedBox(height: 2),
+                      ],
+                      Text(
+                        primary,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 14,
+                          height: 1.25,
+                          color: AppColors.ink,
+                        ),
                       ),
-                    ),
-                    if (trailing != null) ...[
-                      const SizedBox(width: 6),
-                      trailing!,
+                      if (secondary.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          secondary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            height: 1.25,
+                          ),
+                        ),
+                      ],
+                      if (quietAction != null) ...[
+                        const SizedBox(height: 2),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: quietAction,
+                        ),
+                      ],
                     ],
-                    if (onTap != null)
-                      Icon(
-                        phoneChevronOf(context),
-                        size: 22,
-                        color: AppColors.muted.withValues(alpha: 0.85),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(width: 6),
+                if (status != null) ...[
+                  status,
+                  const SizedBox(width: 2),
+                ],
+                if (onTap != null)
+                  Icon(
+                    phoneChevronOf(context),
+                    size: 20,
+                    color: AppColors.muted.withValues(alpha: 0.75),
+                  ),
+              ],
             ),
           ),
-          if (footer != null) ...[
-            const Divider(height: 1, color: AppColors.border),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 2, 8, 4),
-              child: footer,
-            ),
-          ],
-        ],
+        ),
       ),
+    );
+  }
+}
+
+class _PhoneLeadingIcon extends StatelessWidget {
+  const _PhoneLeadingIcon({required this.icon, required this.tone});
+
+  final IconData icon;
+  final IconTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 28,
+      height: 28,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: tone.background,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(icon, size: 15, color: tone.foreground),
     );
   }
 }

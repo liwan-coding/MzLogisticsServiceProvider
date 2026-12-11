@@ -55,7 +55,7 @@ class ResponsiveDataView<T> extends StatelessWidget {
           final phone = isPhoneWidth(constraints.maxWidth);
           final list = phone
               ? MobileGroupedShell(
-                  dividerIndent: 52,
+                  dividerIndent: 50,
                   children: [for (final item in items) cardBuilder(item)],
                 )
               : Column(

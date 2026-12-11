@@ -11,12 +11,27 @@ const Color _border = AppColors.border;
 const Color _card = AppColors.white;
 const Color _accent = AppColors.teal;
 const double _controlHeight = 40;
+const double _phoneControlHeight = 34;
 const double _gap = 8;
 const double _searchMin = 220;
 const double _searchMax = 480;
 const double _selectWidth = 160;
 const double _lookupWidth = 220;
 const double _dateRangeWidth = 240;
+
+class _FilterDensity extends InheritedWidget {
+  const _FilterDensity({required this.compact, required super.child});
+
+  final bool compact;
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_FilterDensity>()?.compact ??
+      false;
+
+  @override
+  bool updateShouldNotify(covariant _FilterDensity oldWidget) =>
+      compact != oldWidget.compact;
+}
 
 class FilterBar extends StatelessWidget {
   const FilterBar({super.key, required this.children});
@@ -25,6 +40,13 @@ class FilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phone = MediaQuery.sizeOf(context).width < 600;
+    if (phone) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: _PhoneFilterBar(children: children),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: LayoutBuilder(
@@ -242,8 +264,9 @@ class FilterSelect extends StatelessWidget {
     final resolvedAll = allLabel ?? context.tr('common.allStatuses');
     final label = empty ? resolvedAll : labelOf(value!);
 
+    final compact = _FilterDensity.of(context);
     return SizedBox(
-      height: _controlHeight,
+      height: compact ? _phoneControlHeight : _controlHeight,
       width: double.infinity,
       child: PopupMenuButton<String>(
         tooltip: resolvedAll,
@@ -274,13 +297,13 @@ class FilterSelect extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: compact ? 12.5 : 14,
                     height: 1.2,
                     color: empty ? _muted : _ink,
                   ),
                 ),
               ),
-              const Icon(Icons.arrow_drop_down, size: 20, color: _ink),
+              Icon(Icons.arrow_drop_down, size: compact ? 18 : 20, color: _ink),
             ],
           ),
         ),
@@ -430,13 +453,14 @@ class _FilterLookupState extends State<FilterLookup> {
     final allLabel = widget.allLabel ?? context.tr('common.allJobs');
     final label = empty ? allLabel : (widget.selectedLabel ?? '…');
 
+    final compact = _FilterDensity.of(context);
     return SizedBox(
-      height: _controlHeight,
+      height: compact ? _phoneControlHeight : _controlHeight,
       width: double.infinity,
       child: Tooltip(
         message: context.tr('common.job'),
         child: InkWell(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(compact ? 999 : 8),
           onTap: _open,
           child: _AdminControl(
             focused: _entry != null,
@@ -448,7 +472,7 @@ class _FilterLookupState extends State<FilterLookup> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: compact ? 12.5 : 14,
                       height: 1.2,
                       color: empty ? _muted : _ink,
                     ),
@@ -466,7 +490,7 @@ class _FilterLookupState extends State<FilterLookup> {
                       ),
                     ),
                   ),
-                const Icon(Icons.arrow_drop_down, size: 20, color: _ink),
+                Icon(Icons.arrow_drop_down, size: compact ? 18 : 20, color: _ink),
               ],
             ),
           ),
@@ -1086,15 +1110,16 @@ class _AdminControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = _FilterDensity.of(context);
     return Container(
       width: double.infinity,
-      height: _controlHeight,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      height: compact ? _phoneControlHeight : _controlHeight,
+      padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 10),
       decoration: BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(8),
+        color: compact ? AppColors.chipBg : _card,
+        borderRadius: BorderRadius.circular(compact ? 999 : 8),
         border: Border.all(color: focused ? _accent : _border),
-        boxShadow: focused
+        boxShadow: focused && !compact
             ? const [
                 BoxShadow(
                   color: AppColors.focusRing,
@@ -1106,6 +1131,58 @@ class _AdminControl extends StatelessWidget {
       ),
       alignment: AlignmentDirectional.centerStart,
       child: child,
+    );
+  }
+}
+
+/// Phone filters: primary search + horizontal chip-style controls; overflow in a sheet.
+class _PhoneFilterBar extends StatelessWidget {
+  const _PhoneFilterBar({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    FilterSearchField? primarySearch;
+    final chips = <Widget>[];
+    for (final child in children) {
+      if (child is FilterSearchField && primarySearch == null) {
+        primarySearch = child;
+      } else {
+        chips.add(child);
+      }
+    }
+
+    return _FilterDensity(
+      compact: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (primarySearch != null) primarySearch,
+          if (chips.isNotEmpty) ...[
+            if (primarySearch != null) const SizedBox(height: 8),
+            SizedBox(
+              height: _phoneControlHeight,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: chips.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                itemBuilder: (context, index) {
+                  final chip = chips[index];
+                  final width = chip is FilterDateRange
+                      ? 148.0
+                      : chip is FilterLookup
+                          ? 140.0
+                          : chip is FilterSearchField
+                              ? 132.0
+                              : 118.0;
+                  return SizedBox(width: width, child: chip);
+                },
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

@@ -15,6 +15,7 @@ import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/entity_card.dart';
 import '../../../shared/widgets/filter_bar.dart';
 import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/samples/sample_data.dart';
@@ -232,20 +233,21 @@ class ShipmentsScreen extends ConsumerWidget {
       return null;
     }
     if (item.quotedBy(orgId)) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        child: Row(
-          children: [
-            const Icon(Icons.check_circle_outline, size: 18, color: AppColors.success),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                context.tr('shipments.alreadyQuoted'),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          ],
+      return Text(
+        context.tr('shipments.alreadyQuoted'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: isPhoneLayout(context) ? 12 : 13,
+          color: AppColors.success,
+          fontWeight: FontWeight.w600,
         ),
+      );
+    }
+    if (isPhoneLayout(context)) {
+      return TextButton(
+        onPressed: () => context.go('/shipments/${item.id}/quote'),
+        child: Text(context.tr('shipments.quote')),
       );
     }
     return Align(

@@ -10,12 +10,12 @@ bool isPhoneLayout(BuildContext context) =>
 
 bool isPhoneWidth(double width) => width < kPhoneBreakpoint;
 
-/// Grouped iOS/Android-style list shell used on phone widths.
+/// Grouped iOS/Android-style inset list: one shell, hairline dividers, no card gaps.
 class MobileGroupedShell extends StatelessWidget {
   const MobileGroupedShell({
     super.key,
     required this.children,
-    this.dividerIndent = 58,
+    this.dividerIndent = 52,
   });
 
   final List<Widget> children;
@@ -26,12 +26,12 @@ class MobileGroupedShell extends StatelessWidget {
     if (children.isEmpty) return const SizedBox.shrink();
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.chipBg,
-        borderRadius: BorderRadius.circular(14),
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.border),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -57,3 +57,33 @@ IconData phoneChevronOf(BuildContext context) =>
     Directionality.of(context) == TextDirection.rtl
         ? Icons.chevron_left
         : Icons.chevron_right;
+
+/// Compact text-button theme for row-trailing actions on phone lists.
+ThemeData phoneQuietActionTheme(BuildContext context) {
+  final base = Theme.of(context);
+  return base.copyWith(
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.teal800,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
+        minimumSize: const Size(0, 28),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+        textStyle: const TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          height: 1.1,
+        ),
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        foregroundColor: AppColors.teal800,
+        minimumSize: const Size(32, 32),
+        padding: const EdgeInsets.all(4),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+      ),
+    ),
+  );
+}

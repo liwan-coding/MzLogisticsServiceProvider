@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
+import 'phone_list.dart';
 
 class StatusBadge extends StatelessWidget {
   const StatusBadge({super.key, required this.status, this.organization = false});
@@ -14,9 +15,13 @@ class StatusBadge extends StatelessWidget {
     final l10n = context.l10n;
     final label = organization ? l10n.organizationStatus(status) : l10n.status(status);
     final tone = _tone(status);
+    final compact = isPhoneLayout(context);
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 7 : 8,
+        vertical: compact ? 2 : 4,
+      ),
       decoration: BoxDecoration(
         color: tone.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(999),
@@ -24,10 +29,14 @@ class StatusBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: tone,
-              fontWeight: FontWeight.w600,
-            ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: tone,
+          fontWeight: FontWeight.w600,
+          fontSize: compact ? 11 : 12,
+          height: 1.15,
+        ),
       ),
     );
   }
