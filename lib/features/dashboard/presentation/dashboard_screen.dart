@@ -460,33 +460,16 @@ class _SampleActivityChart extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    isArabic
-                        ? 'حجم الرحلات اليومية (معاينة)'
-                        : 'Daily trip volume (preview)',
-                    style: const TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    isArabic
-                        ? 'مقياس موحّد باللون الأساسي — ذروة الأسبوع أوضح'
-                        : 'Single teal scale — weekly peak is highlighted',
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      height: 1.35,
-                    ),
-                  ),
-                ],
+              child: Text(
+                isArabic
+                    ? 'حجم الرحلات اليومية (معاينة)'
+                    : 'Daily trip volume (preview)',
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  height: 1.3,
+                ),
               ),
             ),
             const SizedBox(width: 12),
