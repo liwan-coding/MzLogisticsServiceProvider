@@ -50,7 +50,12 @@ class DispatchScreen extends ConsumerWidget {
             title: context.tr('dispatch.title'),
             subtitle: context.tr('dispatch.subtitle'),
           ),
-          if (ref.watch(unassignedTripsProvider).maybeWhen(data: (page) => page.items.isNotEmpty && isSampleEntityId(page.items.first.id), orElse: () => false)) ...[
+          if (ref.watch(unassignedTripsProvider).maybeWhen(
+                data: (page) =>
+                    page.items.isNotEmpty &&
+                    isSampleEntityId(page.items.first.id),
+                orElse: () => false,
+              )) ...[
             const SizedBox(height: 12),
             const SamplePreviewBanner(),
           ],
@@ -114,9 +119,10 @@ class DispatchScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   EqualGrid(
-                    minItemWidth: phone ? 148 : 200,
-                    maxColumns: phone ? 3 : 3,
-                    gap: phone ? 8 : 16,
+                    // Phone: one column so 3 KPIs stay even (no 2+1 orphan).
+                    minItemWidth: phone ? 280 : 200,
+                    maxColumns: phone ? 1 : 3,
+                    gap: phone ? 10 : 16,
                     children: [
                       MetricCard(
                         label: context.tr('dispatch.waitingJobs'),
@@ -138,9 +144,9 @@ class DispatchScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  SizedBox(height: phone ? 12 : 16),
+                  SizedBox(height: phone ? 16 : 16),
                   for (var i = 0; i < groups.length; i++) ...[
-                    if (i > 0) SizedBox(height: phone ? 8 : 12),
+                    if (i > 0) SizedBox(height: phone ? 12 : 12),
                     _DispatchGroupCard(group: groups[i]),
                   ],
                 ],
@@ -164,129 +170,78 @@ class _DispatchGroupCard extends ConsumerWidget {
     final first = group.trips.first;
     final route = routeLabelOf(context, first.pickupCity, first.deliveryCity);
     final quoted = job?.quotation?.dispatchTruckCount ?? group.trips.length;
-
     final phone = isPhoneLayout(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: EdgeInsets.all(phone ? 12 : 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+
+    final header = Padding(
+      padding: EdgeInsets.fromLTRB(phone ? 14 : 16, phone ? 14 : 16, phone ? 14 : 16, phone ? 10 : 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconWell(
+            icon: Icons.assignment_ind_outlined,
+            tone: IconTone.warning,
+            size: phone ? IconWellSize.sm : IconWellSize.md,
+          ),
+          SizedBox(width: phone ? 10 : 12),
+          Expanded(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                IconWell(
-                  icon: Icons.assignment_ind_outlined,
-                  tone: IconTone.warning,
-                  size: phone ? IconWellSize.sm : IconWellSize.md,
-                ),
-                SizedBox(width: phone ? 10 : 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        job?.reference ??
-                            first.reference ??
-                            context.tr('dispatch.queue'),
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          fontSize: phone ? 15 : null,
-                        ),
+                Text(
+                  job?.reference ??
+                      first.reference ??
+                      context.tr('dispatch.queue'),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontSize: phone ? 15 : null,
                       ),
-                      SizedBox(height: phone ? 4 : 6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          StatusBadge(status: job?.status ?? first.status),
-                          if (route != null)
-                            DetailChip(
-                              label: route,
-                              icon: Icons.route_outlined,
-                            ),
-                          DetailChip(
-                            label: context.tr('dispatch.quotedTrucks', {
-                              'count': '$quoted',
-                              'waiting': '${group.trips.length}',
-                            }),
-                            icon: Icons.local_shipping_outlined,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
                 ),
-              ],
-            ),
-            SizedBox(height: phone ? 10 : 14),
-            Text(
-              context.tr('dispatch.tripsInQueue'),
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: AppColors.muted,
-                fontWeight: FontWeight.w600,
-                fontSize: phone ? 12 : null,
-              ),
-            ),
-            SizedBox(height: phone ? 6 : 8),
-            if (phone)
-              MobileGroupedShell(
-                dividerIndent: 50,
-                children: [
-                  for (final trip in group.trips)
-                    _TripQueueTile(
-                      trip: trip,
-                      onTap: () => context.go('/trips/${trip.id}'),
-                    ),
-                ],
-              )
-            else
-              for (final trip in group.trips) ...[
-                _TripQueueTile(
-                  trip: trip,
-                  onTap: () => context.go('/trips/${trip.id}'),
-                ),
-                const SizedBox(height: 8),
-              ],
-            const SizedBox(height: 8),
-            if (phone)
-              Row(
-                children: [
-                  Expanded(
-                    child: AppButton(
-                      label: group.assignableNow > 1
-                          ? context.tr('dispatch.assignAll', {
-                              'count': '${group.assignableNow}',
-                            })
-                          : context.tr('common.assign'),
-                      amber: true,
-                      icon: Icons.assignment_turned_in_outlined,
-                      onPressed: () => showAssignSheet(
-                        context,
-                        ref,
-                        trip: group.trips.first,
-                        job: job,
+                SizedBox(height: phone ? 6 : 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    StatusBadge(status: job?.status ?? first.status),
+                    if (route != null)
+                      DetailChip(
+                        label: route,
+                        icon: Icons.route_outlined,
                       ),
-                    ),
-                  ),
-                  if (job != null) ...[
-                    const SizedBox(width: 8),
-                    IconButton(
-                      tooltip: context.tr('dispatch.openJob'),
-                      onPressed: () => context.go('/jobs/${job.id}'),
-                      icon: const Icon(Icons.work_outline_rounded),
+                    DetailChip(
+                      label: context.tr('dispatch.quotedTrucks', {
+                        'count': '$quoted',
+                        'waiting': '${group.trips.length}',
+                      }),
+                      icon: Icons.local_shipping_outlined,
                     ),
                   ],
-                ],
-              )
-            else
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  AppButton(
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+
+    final tripSectionLabel = Padding(
+      padding: EdgeInsets.fromLTRB(phone ? 14 : 16, 0, phone ? 14 : 16, phone ? 4 : 8),
+      child: Text(
+        context.tr('dispatch.tripsInQueue'),
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: AppColors.muted,
+              fontWeight: FontWeight.w600,
+              fontSize: phone ? 12 : null,
+            ),
+      ),
+    );
+
+    final actions = Padding(
+      padding: EdgeInsets.fromLTRB(phone ? 14 : 16, phone ? 10 : 8, phone ? 14 : 16, phone ? 14 : 16),
+      child: phone
+          ? Row(
+              children: [
+                Expanded(
+                  child: AppButton(
                     label: group.assignableNow > 1
                         ? context.tr('dispatch.assignAll', {
                             'count': '${group.assignableNow}',
@@ -301,17 +256,107 @@ class _DispatchGroupCard extends ConsumerWidget {
                       job: job,
                     ),
                   ),
-                  if (job != null)
-                    AppButton(
-                      label: context.tr('dispatch.openJob'),
-                      outlined: true,
-                      icon: Icons.work_outline_rounded,
-                      onPressed: () => context.go('/jobs/${job.id}'),
-                    ),
+                ),
+                if (job != null) ...[
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: context.tr('dispatch.openJob'),
+                    onPressed: () => context.go('/jobs/${job.id}'),
+                    icon: const Icon(Icons.work_outline_rounded),
+                  ),
                 ],
-              ),
-          ],
+              ],
+            )
+          : Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                AppButton(
+                  label: group.assignableNow > 1
+                      ? context.tr('dispatch.assignAll', {
+                          'count': '${group.assignableNow}',
+                        })
+                      : context.tr('common.assign'),
+                  amber: true,
+                  icon: Icons.assignment_turned_in_outlined,
+                  onPressed: () => showAssignSheet(
+                    context,
+                    ref,
+                    trip: group.trips.first,
+                    job: job,
+                  ),
+                ),
+                if (job != null)
+                  AppButton(
+                    label: context.tr('dispatch.openJob'),
+                    outlined: true,
+                    icon: Icons.work_outline_rounded,
+                    onPressed: () => context.go('/jobs/${job.id}'),
+                  ),
+              ],
+            ),
+    );
+
+    if (phone) {
+      // One inset shell only — header + hairline trip rows (no nested cards).
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border),
         ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              header,
+              tripSectionLabel,
+              for (var i = 0; i < group.trips.length; i++) ...[
+                if (i > 0)
+                  const Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: 52,
+                    endIndent: 12,
+                    color: AppColors.border,
+                  ),
+                _TripQueueTile(
+                  trip: group.trips[i],
+                  onTap: () => context.go('/trips/${group.trips[i].id}'),
+                ),
+              ],
+              const Divider(height: 1, color: AppColors.border),
+              actions,
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          tripSectionLabel,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                for (final trip in group.trips) ...[
+                  _TripQueueTile(
+                    trip: trip,
+                    onTap: () => context.go('/trips/${trip.id}'),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ],
+            ),
+          ),
+          actions,
+        ],
       ),
     );
   }
@@ -328,35 +373,26 @@ class _TripQueueTile extends StatelessWidget {
     final phone = isPhoneLayout(context);
     final row = Padding(
       padding: EdgeInsets.symmetric(
-        horizontal: phone ? 12 : 12,
-        vertical: phone ? 10 : 12,
+        horizontal: phone ? 14 : 12,
+        vertical: phone ? 12 : 12,
       ),
       child: Row(
         children: [
-          if (!phone) ...[
-            const IconWell(
-              icon: Icons.route_outlined,
-              tone: IconTone.success,
-              size: IconWellSize.sm,
+          Container(
+            width: phone ? 28 : 32,
+            height: phone ? 28 : 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: IconTone.success.background,
+              borderRadius: BorderRadius.circular(phone ? 8 : 10),
             ),
-            const SizedBox(width: 10),
-          ] else ...[
-            Container(
-              width: 28,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: IconTone.success.background,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(
-                Icons.route_outlined,
-                size: 15,
-                color: IconTone.success.foreground,
-              ),
+            child: Icon(
+              Icons.route_outlined,
+              size: phone ? 15 : 18,
+              color: IconTone.success.foreground,
             ),
-            const SizedBox(width: 10),
-          ],
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -411,10 +447,14 @@ class _TripQueueTile extends StatelessWidget {
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         side: const BorderSide(color: AppColors.border),
       ),
-      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(10), child: row),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: row,
+      ),
     );
   }
 }

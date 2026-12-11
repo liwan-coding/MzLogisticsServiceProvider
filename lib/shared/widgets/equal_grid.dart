@@ -42,30 +42,60 @@ class EqualGrid extends StatelessWidget {
           columns = math.min(columns, maxColumns!);
         }
         columns = math.min(columns, children.length);
+
+        // Prefer a column count that divides the child count evenly when the
+        // natural pick would leave a single orphan on the last row.
+        if (children.length > columns && children.length % columns == 1 && columns > 1) {
+          for (var candidate = columns - 1; candidate >= 1; candidate--) {
+            if (children.length % candidate != 1 || candidate == 1) {
+              columns = candidate;
+              break;
+            }
+          }
+        }
+
+        final tileWidth =
+            (width - gap * (columns - 1)) / columns;
         final rows = <Widget>[];
         for (var index = 0; index < children.length; index += columns) {
           final end = math.min(index + columns, children.length);
+          final count = end - index;
           if (rows.isNotEmpty) {
             rows.add(SizedBox(height: gap));
           }
-          final rowStart = index;
-          rows.add(
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var slot = 0; slot < columns; slot++) ...[
-                    if (slot > 0) SizedBox(width: gap),
-                    Expanded(
-                      child: rowStart + slot < end
-                          ? children[rowStart + slot]
-                          : const SizedBox.shrink(),
-                    ),
+          if (count == columns) {
+            rows.add(
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var slot = 0; slot < columns; slot++) ...[
+                      if (slot > 0) SizedBox(width: gap),
+                      Expanded(child: children[index + slot]),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          );
+            );
+          } else {
+            // Incomplete last row: fixed tile width, start-aligned (no orphan stretch).
+            rows.add(
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var slot = 0; slot < count; slot++) ...[
+                      if (slot > 0) SizedBox(width: gap),
+                      SizedBox(
+                        width: tileWidth,
+                        child: children[index + slot],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
