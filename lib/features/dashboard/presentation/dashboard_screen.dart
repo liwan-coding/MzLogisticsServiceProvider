@@ -12,6 +12,7 @@ import '../../../shared/providers/session_provider.dart';
 import '../../../shared/widgets/account_restricted_view.dart';
 import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
+import '../../../shared/widgets/info_grid.dart';
 import '../../../shared/widgets/page_header.dart';
 import 'sample_dashboard.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
@@ -125,29 +126,44 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-                if (attention.isNotEmpty) ...[
-                  const SizedBox(height: 24),
+                // 4-up KPI strip (Easy Van–style compact white cards).
+                if (operations.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  DashboardSection(
+                    title: context.tr('dashboard.operations'),
+                    framed: false,
+                    child: DashboardKpiGrid(metrics: operations),
+                  ),
+                ],
+                // Chart + attention list side-by-side (Easy Van chart+list feel).
+                if (usingSamples && attention.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  ResponsiveSplit(
+                    breakpoint: 900,
+                    primary: DashboardSection(
+                      title: isArabic ? 'نشاط الأسبوع' : 'Weekly activity',
+                      child: _SampleActivityChart(isArabic: isArabic),
+                    ),
+                    secondary: DashboardSection(
+                      title: context.tr('dashboard.attention'),
+                      child: DashboardAttentionList(items: attention),
+                    ),
+                  ),
+                ] else if (usingSamples) ...[
+                  const SizedBox(height: 18),
+                  DashboardSection(
+                    title: isArabic ? 'نشاط الأسبوع' : 'Weekly activity',
+                    child: _SampleActivityChart(isArabic: isArabic),
+                  ),
+                ] else if (attention.isNotEmpty) ...[
+                  const SizedBox(height: 18),
                   DashboardSection(
                     title: context.tr('dashboard.attention'),
                     child: DashboardAttentionList(items: attention),
                   ),
                 ],
-                if (operations.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  DashboardSection(
-                    title: context.tr('dashboard.operations'),
-                    child: DashboardKpiGrid(metrics: operations),
-                  ),
-                ],
-                if (usingSamples) ...[
-                  const SizedBox(height: 24),
-                  DashboardSection(
-                    title: isArabic ? 'نشاط الأسبوع' : 'Weekly activity',
-                    child: _SampleActivityChart(isArabic: isArabic),
-                  ),
-                ],
                 if (canShipments || canJobs || canTrips) ...[
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 18),
                   DashboardQueueGrid(
                     showShipments: canShipments,
                     showJobs: canJobs,
@@ -155,14 +171,15 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                 ],
                 if (finance.isNotEmpty) ...[
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 18),
                   DashboardSection(
                     title: context.tr('dashboard.finance'),
+                    framed: false,
                     child: DashboardKpiGrid(metrics: finance),
                   ),
                 ],
                 if (links.isNotEmpty) ...[
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 18),
                   DashboardSection(
                     title: context.tr('dashboard.quickLinks'),
                     child: DashboardQuickLinkGrid(links: links),
@@ -636,7 +653,16 @@ class _ActivityBar extends StatelessWidget {
                 width: double.infinity,
                 decoration: BoxDecoration(
                   color: isPeak ? AppColors.tealDeep : AppColors.teal,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: isPeak
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x330D9488),
+                            blurRadius: 10,
+                            offset: Offset(0, 4),
+                          ),
+                        ]
+                      : null,
                 ),
                 alignment: Alignment.topCenter,
                 padding: const EdgeInsets.only(top: 6),
