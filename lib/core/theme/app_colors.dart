@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Kargolink-inspired light SaaS tokens: gray canvas, teal primary, soft pink accent.
+/// Kargolink-inspired light SaaS tokens: gray canvas, teal primary, amber accent.
 class AppColors {
   const AppColors._();
 
@@ -11,10 +11,10 @@ class AppColors {
   static const Color tealDeep = Color(0xFF115E59);
   static const Color tealSoft = Color(0xFFCCFBF1);
 
-  /// Soft pink accent (Kargolink-style highlight).
-  static const Color coral = Color(0xFFF472B6);
-  static const Color coralDeep = Color(0xFFDB2777);
-  static const Color coralSoft = Color(0xFFFCE7F3);
+  /// Amber / warm coral-orange accent (not pink).
+  static const Color coral = Color(0xFFF59E0B);
+  static const Color coralDeep = Color(0xFFB45309);
+  static const Color coralSoft = Color(0xFFFEF3C7);
   static const Color onAccent = Color(0xFFFFFFFF);
 
   static const Color surface = Color(0xFFF3F4F6);
@@ -39,7 +39,7 @@ class AppColors {
   static const Color info = Color(0xFF0284C7);
   static const Color infoSoft = Color(0xFFE0F2FE);
   static const Color chipBg = Color(0xFFF1F5F9);
-  static const Color accentSoft = Color(0x33F472B6);
+  static const Color accentSoft = Color(0x33F59E0B);
   static const Color focusRing = Color(0x330D9488);
   static const double radius = 16;
 
@@ -76,9 +76,12 @@ class AppColors {
     colors: [tealMid, teal],
   );
 
-  static const LinearGradient pinkSoftGradient = LinearGradient(
+  static const LinearGradient accentWashGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFBCFE8), coralSoft],
+    colors: [Color(0xFFFDE68A), coralSoft],
   );
+
+  @Deprecated('Use accentWashGradient')
+  static const LinearGradient pinkSoftGradient = accentWashGradient;
 }
