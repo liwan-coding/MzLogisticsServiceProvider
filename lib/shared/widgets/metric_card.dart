@@ -147,59 +147,63 @@ class MetricCard extends StatelessWidget {
   }
 
   Widget _tightCard({required bool rtl}) {
+    // Mid-size compact chip: denser than full MetricCard, larger than micro strip.
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       side: BorderSide(color: tone.foreground.withValues(alpha: 0.16)),
     );
-    final body = Padding(
-      padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Container(
-              width: 22,
-              height: 22,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: tone.background,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(icon, size: 12, color: tone.foreground),
-            ),
-            const SizedBox(width: 8),
-          ],
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                maxLines: 1,
-                softWrap: false,
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 11,
-                  height: 1.2,
+    final body = ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 148, minHeight: 64),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: tone.background,
+                  borderRadius: BorderRadius.circular(9),
                 ),
+                child: Icon(icon, size: 15, color: tone.foreground),
               ),
-              const SizedBox(height: 2),
-              Text(
-                value,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  height: 1.1,
-                  letterSpacing: rtl ? 0 : -0.2,
-                  color: AppColors.ink,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
+              const SizedBox(width: 10),
             ],
-          ),
-        ],
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  value,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                    letterSpacing: rtl ? 0 : -0.25,
+                    color: AppColors.ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
 

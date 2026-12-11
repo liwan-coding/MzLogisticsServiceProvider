@@ -121,8 +121,8 @@ class DispatchScreen extends ConsumerWidget {
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                      spacing: 10,
+                      runSpacing: 10,
                       children: [
                         MetricCard(
                           label: context.tr('dispatch.waitingTrips'),
