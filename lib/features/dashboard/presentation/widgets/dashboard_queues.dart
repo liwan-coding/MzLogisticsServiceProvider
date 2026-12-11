@@ -10,22 +10,26 @@ import '../../../../shared/providers/session_provider.dart';
 import '../../../../shared/widgets/equal_grid.dart';
 import '../../../../shared/widgets/icon_well.dart';
 import '../../../../shared/widgets/status_badge.dart';
+import '../sample_dashboard.dart';
 import 'dashboard_kpi.dart';
 
-final dashboardOpenShipmentsProvider = FutureProvider.autoDispose((ref) {
-  return ref
+final dashboardOpenShipmentsProvider = FutureProvider.autoDispose((ref) async {
+  final page = await ref
       .watch(shipmentRepositoryProvider)
       .list(status: 'published', page: 1);
+  return page.isEmpty ? sampleOpenShipments() : page;
 });
 
-final dashboardActiveJobsProvider = FutureProvider.autoDispose((ref) {
-  return ref.watch(jobRepositoryProvider).list(page: 1);
+final dashboardActiveJobsProvider = FutureProvider.autoDispose((ref) async {
+  final page = await ref.watch(jobRepositoryProvider).list(page: 1);
+  return page.isEmpty ? sampleActiveJobs() : page;
 });
 
-final dashboardTransitTripsProvider = FutureProvider.autoDispose((ref) {
-  return ref
+final dashboardTransitTripsProvider = FutureProvider.autoDispose((ref) async {
+  final page = await ref
       .watch(tripRepositoryProvider)
       .list(status: 'in_transit', page: 1, perPage: 5);
+  return page.isEmpty ? sampleTransitTrips() : page;
 });
 
 class DashboardQueueGrid extends StatelessWidget {
@@ -79,7 +83,11 @@ class _ShipmentQueue extends ConsumerWidget {
               item.deliveryCity,
             ),
             status: item.status,
-            onTap: () => context.go('/shipments/${item.id}'),
+            onTap: () => _openOrSampleSnack(
+              context,
+              id: item.id,
+              path: '/shipments/${item.id}',
+            ),
           );
         }).toList();
       },
@@ -119,7 +127,11 @@ class _JobQueue extends ConsumerWidget {
                   job.shipment?.deliveryCity,
                 ),
                 status: job.status,
-                onTap: () => context.go('/jobs/${job.id}'),
+                onTap: () => _openOrSampleSnack(
+                  context,
+                  id: job.id,
+                  path: '/jobs/${job.id}',
+                ),
               );
             })
             .toList();
@@ -153,7 +165,11 @@ class _TripQueue extends ConsumerWidget {
               trip.deliveryCity,
             ),
             status: trip.status,
-            onTap: () => context.go('/trips/${trip.id}'),
+            onTap: () => _openOrSampleSnack(
+              context,
+              id: trip.id,
+              path: '/trips/${trip.id}',
+            ),
           );
         }).toList();
       },
@@ -373,6 +389,29 @@ class _QueueRow extends StatelessWidget {
       ),
     );
   }
+}
+
+void _openOrSampleSnack(
+  BuildContext context, {
+  required int id,
+  required String path,
+}) {
+  if (isSampleEntityId(id)) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isArabic
+              ? 'بيانات تجريبية للمعاينة فقط'
+              : 'Sample preview data only',
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.ink,
+      ),
+    );
+    return;
+  }
+  context.go(path);
 }
 
 String _reference(String? value) {

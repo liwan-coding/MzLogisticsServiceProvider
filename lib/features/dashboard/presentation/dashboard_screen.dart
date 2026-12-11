@@ -13,13 +13,31 @@ import '../../../shared/widgets/account_restricted_view.dart';
 import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/page_header.dart';
+import 'sample_dashboard.dart';
 import 'widgets/dashboard_kpi.dart';
 import 'widgets/dashboard_queues.dart';
 
 final dashboardUpdatedAtProvider = StateProvider<DateTime?>((ref) => null);
 
-final dashboardProvider = FutureProvider.autoDispose<DashboardSnapshot>((ref) {
-  return ref.watch(dashboardRepositoryProvider).fetch();
+class DashboardViewData {
+  const DashboardViewData({
+    required this.snapshot,
+    required this.usingSamples,
+  });
+
+  final DashboardSnapshot snapshot;
+  final bool usingSamples;
+}
+
+final dashboardProvider = FutureProvider.autoDispose<DashboardViewData>((ref) async {
+  final live = await ref.watch(dashboardRepositoryProvider).fetch();
+  if (isEmptyDashboardSnapshot(live)) {
+    return DashboardViewData(
+      snapshot: sampleDashboardSnapshot(),
+      usingSamples: true,
+    );
+  }
+  return DashboardViewData(snapshot: live, usingSamples: false);
 });
 
 class DashboardScreen extends ConsumerWidget {
@@ -38,6 +56,7 @@ class DashboardScreen extends ConsumerWidget {
     });
 
     final locale = Localizations.localeOf(context).languageCode;
+    final isArabic = locale == 'ar';
     final canShipments = session.permissions.can(AppPermissions.shipmentsView);
     final canJobs = session.permissions.can(AppPermissions.jobsView);
     final canTrips = session.permissions.can(AppPermissions.tripsView);
@@ -53,7 +72,9 @@ class DashboardScreen extends ConsumerWidget {
           value: ref.watch(dashboardProvider),
           skipLoadingOnReload: true,
           onRetry: () => ref.invalidate(dashboardProvider),
-          builder: (data) {
+          builder: (view) {
+            final data = view.snapshot;
+            final usingSamples = view.usingSamples;
             final attention = _attention(context, data, session, locale);
             final operations = _operations(context, data, session, locale);
             final finance = _finance(context, data, session, locale);
@@ -70,6 +91,10 @@ class DashboardScreen extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (usingSamples) ...[
+                  _SamplePreviewBanner(isArabic: isArabic),
+                  const SizedBox(height: 16),
+                ],
                 PageHeader(
                   title: context.tr(_greetingKey(), {
                     'name': _firstName(context, session),
@@ -111,6 +136,13 @@ class DashboardScreen extends ConsumerWidget {
                   DashboardSection(
                     title: context.tr('dashboard.operations'),
                     child: DashboardKpiGrid(metrics: operations),
+                  ),
+                ],
+                if (usingSamples) ...[
+                  const SizedBox(height: 24),
+                  DashboardSection(
+                    title: isArabic ? 'نشاط الأسبوع' : 'Weekly activity',
+                    child: _SampleActivityChart(isArabic: isArabic),
                   ),
                 ],
                 if (canShipments || canJobs || canTrips) ...[
@@ -401,6 +433,120 @@ class DashboardScreen extends ConsumerWidget {
           onTap: () => context.go('/finance'),
         ),
     ];
+  }
+}
+
+class _SamplePreviewBanner extends StatelessWidget {
+  const _SamplePreviewBanner({required this.isArabic});
+
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.coralSoft,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.coral.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.visibility_outlined, color: AppColors.coralDeep, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              isArabic
+                  ? 'معاينة بعينات — تُستبدل عند وصول بيانات حقيقية'
+                  : 'Sample preview — replaced when live dashboard data arrives',
+              style: const TextStyle(
+                color: AppColors.coralDeep,
+                fontWeight: FontWeight.w600,
+                height: 1.35,
+                fontSize: 13,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SampleActivityChart extends StatelessWidget {
+  const _SampleActivityChart({required this.isArabic});
+
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          isArabic
+              ? 'حجم الرحلات اليومية (معاينة)'
+              : 'Daily trip volume (preview)',
+          style: const TextStyle(
+            color: AppColors.muted,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 140,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var i = 0; i < sampleActivityBars.length; i++) ...[
+                if (i > 0) const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: FractionallySizedBox(
+                            heightFactor: sampleActivityBars[i].clamp(0.12, 1),
+                            widthFactor: 1,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                gradient: LinearGradient(
+                                  begin: Alignment.bottomCenter,
+                                  end: Alignment.topCenter,
+                                  colors: [
+                                    AppColors.teal,
+                                    i.isEven
+                                        ? AppColors.coral
+                                        : AppColors.tealMid,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        sampleActivityLabels[i],
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
   }
 }
 
