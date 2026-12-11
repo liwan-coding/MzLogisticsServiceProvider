@@ -377,132 +377,100 @@ class _TopBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(sessionProvider).user;
     final initials = _initials(user?.name ?? '');
-    final now = DateTime.now();
-    final clock = '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          height: 60,
-          padding: EdgeInsets.symmetric(horizontal: Breakpoints.isLarge(context) ? 28 : 18),
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(bottom: BorderSide(color: AppColors.border)),
+    return Container(
+      height: 64,
+      padding: EdgeInsets.symmetric(horizontal: Breakpoints.isLarge(context) ? 32 : 20),
+      decoration: const BoxDecoration(
+        color: AppColors.white,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: Row(
+        children: [
+          IconWell(
+            icon: PageVisuals.of(location).icon,
+            tone: PageVisuals.of(location).tone,
+            size: IconWellSize.sm,
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Container(
-                    constraints: const BoxConstraints(maxWidth: 320),
-                    height: 38,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.search, size: 18, color: AppColors.muted),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            context.tr(_desktopTitle(location)),
-                            style: const TextStyle(
-                              color: AppColors.muted,
-                              fontSize: 13,
-                              height: 1.2,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                clock,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                  fontFeatures: [FontFeature.tabularFigures()],
-                ),
-              ),
-              const SizedBox(width: 8),
-              TextButton.icon(
-                onPressed: () => ref.read(localeControllerProvider.notifier).toggle(),
-                icon: const Icon(Icons.language, size: 18),
-                label: Text(context.tr('nav.language')),
-              ),
-              if (!ref.watch(sessionProvider).isAccountRestricted)
-                IconButton(
-                  tooltip: context.tr('nav.notifications'),
-                  onPressed: () => context.go('/notifications'),
-                  icon: Badge(
-                    smallSize: 8,
-                    backgroundColor: AppColors.coral,
-                    child: const Icon(Icons.notifications_outlined),
-                  ),
-                ),
-              const SizedBox(width: 4),
-              InkWell(
-                onTap: () => context.go('/profile'),
-                borderRadius: BorderRadius.circular(20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              context.tr(_desktopTitle(location)),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.3),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 1,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerEnd,
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    CircleAvatar(
-                      radius: 15,
-                      backgroundColor: AppColors.coral,
-                      child: Text(
-                        initials,
-                        style: const TextStyle(
-                          color: AppColors.onAccent,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 11,
-                        ),
-                      ),
+                    TextButton.icon(
+                      onPressed: () => ref.read(localeControllerProvider.notifier).toggle(),
+                      icon: const Icon(Icons.language, size: 18),
+                      label: Text(context.tr('nav.language')),
                     ),
+                    if (!ref.watch(sessionProvider).isAccountRestricted)
+                      IconButton(
+                        tooltip: context.tr('nav.notifications'),
+                        onPressed: () => context.go('/notifications'),
+                        icon: const Icon(Icons.notifications_outlined),
+                      ),
                     const SizedBox(width: 8),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 160),
-                      child: Text(
-                        user?.name ?? '',
-                        style: const TextStyle(fontWeight: FontWeight.w600, height: 1.2, fontSize: 13),
-                        overflow: TextOverflow.ellipsis,
-                        maxLines: 1,
+                    InkWell(
+                      onTap: () => context.go('/profile'),
+                      borderRadius: BorderRadius.circular(24),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 16,
+                            backgroundColor: AppColors.tealSoft,
+                            child: Text(
+                              initials,
+                              style: const TextStyle(
+                                color: AppColors.teal800,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 180),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  user?.name ?? '',
+                                  style: const TextStyle(fontWeight: FontWeight.w600, height: 1.3),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
+                                ),
+                                Text(
+                                  user?.organization?.name ?? user?.primaryRole ?? '',
+                                  style: const TextStyle(color: AppColors.muted, fontSize: 12, height: 1.3),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
-        ),
-        Container(
-          height: 28,
-          width: double.infinity,
-          color: AppColors.ink,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(
-            '${context.tr('app.name').toUpperCase()}  ·  ${user?.organization?.name ?? context.tr('app.tagline')}  ·  ${context.tr(_desktopTitle(location))}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF9AE6A0),
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.6,
-              fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -546,15 +514,13 @@ class _Sidebar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(sessionProvider).user;
-    final orgName = user?.organization?.name ?? context.tr('app.tagline');
-    final orgInitials = _orgInitials(orgName);
     final sections = NavSection.values
         .map((section) => (section: section, items: items.where((item) => item.section == section).toList()))
         .where((group) => group.items.isNotEmpty)
         .toList();
 
-    return ColoredBox(
-      color: AppColors.sidebar,
+    return DecoratedBox(
+      decoration: const BoxDecoration(gradient: AppColors.sidebarGradient),
       child: Material(
         color: Colors.transparent,
         child: SafeArea(
@@ -564,113 +530,41 @@ class _Sidebar extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
                   child: Row(
                     children: [
-                      Text(
-                        context.tr('app.name'),
-                        style: const TextStyle(
-                          color: AppColors.onSidebar,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 22,
-                          height: 1.1,
-                          letterSpacing: -0.4,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: const Color(0x33FFFFFF)),
-                        ),
+                      const BrandMark(),
+                      const SizedBox(width: 12),
+                      Expanded(
                         child: Text(
-                          (user?.primaryRole ?? 'PROVIDER').toUpperCase(),
+                          context.tr('app.tagline'),
                           style: const TextStyle(
-                            color: AppColors.onSidebarMuted,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.8,
+                            color: AppColors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18,
+                            height: 1.25,
+                            letterSpacing: 0,
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 14),
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0x14FFFFFF),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0x18FFFFFF)),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: AppColors.coral,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            orgInitials,
-                            style: const TextStyle(
-                              color: AppColors.onAccent,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                context.tr('nav.company').toUpperCase(),
-                                style: const TextStyle(
-                                  color: AppColors.onSidebarMuted,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.9,
-                                ),
-                              ),
-                              Text(
-                                orgName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.onSidebar,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
-                                  height: 1.25,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                const Divider(height: 1, color: Color(0x14FFFFFF)),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(10, 4, 10, 16),
+                    padding: const EdgeInsets.fromLTRB(10, 12, 10, 16),
                     children: [
                       for (final group in sections) ...[
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 12, 10, 6),
+                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
                           child: Text(
-                            context.tr(navSectionLabel(group.section)).toUpperCase(),
+                            context.tr(navSectionLabel(group.section)),
                             style: const TextStyle(
                               color: AppColors.onSidebarMuted,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 1.1,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0,
                               height: 1.35,
                             ),
                           ),
@@ -680,6 +574,7 @@ class _Sidebar extends ConsumerWidget {
                             item: item,
                             selected: location == item.path || location.startsWith('${item.path}/'),
                           ),
+                        const SizedBox(height: 8),
                       ],
                     ],
                   ),
@@ -707,30 +602,11 @@ class _Sidebar extends ConsumerWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 12,
-                        backgroundColor: AppColors.coral,
-                        child: Text(
-                          _initialsOf(user?.name ?? ''),
-                          style: const TextStyle(
-                            color: AppColors.onAccent,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          user?.name ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: AppColors.onSidebarMuted, fontSize: 12),
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    user?.organization?.name ?? '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppColors.onSidebarMuted, fontSize: 12),
                   ),
                 ),
               ],
@@ -739,23 +615,6 @@ class _Sidebar extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  String _orgInitials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    if (parts.isEmpty) return 'MX';
-    if (parts.length == 1) {
-      final s = parts.first;
-      return s.substring(0, s.length >= 2 ? 2 : 1).toUpperCase();
-    }
-    return '${parts.first.substring(0, 1)}${parts.last.substring(0, 1)}'.toUpperCase();
-  }
-
-  String _initialsOf(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((part) => part.isNotEmpty).toList();
-    if (parts.isEmpty) return 'MX';
-    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
-    return '${parts.first.substring(0, 1)}${parts.last.substring(0, 1)}'.toUpperCase();
   }
 }
 
@@ -768,7 +627,7 @@ class _SideItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 3),
+      padding: const EdgeInsets.only(bottom: 4),
       child: InkWell(
         onTap: () {
           context.go(item.path);
@@ -776,30 +635,44 @@ class _SideItem extends StatelessWidget {
             Navigator.of(context).pop();
           }
         },
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(10),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? AppColors.coral : Colors.transparent,
-            borderRadius: BorderRadius.circular(999),
+            color: selected ? const Color(0x22FFFFFF) : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            border: selected
+                ? const BorderDirectional(start: BorderSide(color: AppColors.coral, width: 3))
+                : null,
           ),
           child: Row(
             children: [
-              Icon(
-                selected ? item.selectedIcon : item.icon,
-                size: 18,
-                color: selected ? AppColors.onAccent : AppColors.onSidebarMuted,
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppColors.coral.withValues(alpha: 0.22)
+                      : Colors.white.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  selected ? item.selectedIcon : item.icon,
+                  size: 18,
+                  color: selected
+                      ? const Color(0xFFFFE3A3)
+                      : PageVisuals.of(item.path).tone.onDark,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   context.tr(item.labelKey),
                   style: TextStyle(
-                    color: selected ? AppColors.onAccent : AppColors.onSidebarMuted,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: 13.5,
-                    height: 1.2,
+                    color: selected ? AppColors.white : AppColors.onSidebarMuted,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
                   ),
                 ),
               ),
@@ -860,7 +733,8 @@ class _MobileNavButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = context.tr(item.shortLabelKey ?? item.labelKey);
     final fullLabel = context.tr(item.labelKey);
-    final color = selected ? AppColors.coralDeep : AppColors.muted;
+    final tone = PageVisuals.of(item.path).tone.foreground;
+    final color = selected ? AppColors.teal800 : tone;
     return Semantics(
       button: true,
       selected: selected,
@@ -875,7 +749,7 @@ class _MobileNavButton extends StatelessWidget {
             children: [
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.coralSoft : Colors.transparent,
+                  color: selected ? AppColors.tealSoft : Colors.transparent,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: SizedBox(

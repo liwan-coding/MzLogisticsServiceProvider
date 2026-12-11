@@ -19,10 +19,10 @@ class AppTheme {
 
   static ThemeData _build() {
     final scheme = const ColorScheme.light(
-      primary: AppColors.coral,
-      onPrimary: AppColors.onAccent,
-      secondary: AppColors.ink,
-      onSecondary: AppColors.white,
+      primary: AppColors.teal,
+      onPrimary: AppColors.white,
+      secondary: AppColors.coral,
+      onSecondary: AppColors.onAccent,
       surface: AppColors.white,
       onSurface: AppColors.ink,
       error: AppColors.danger,
@@ -62,23 +62,23 @@ class AppTheme {
         .copyWith(
           headlineSmall: withMetrics(
             seeded.headlineSmall,
-            weight: FontWeight.w700,
-            height: 1.25,
+            weight: FontWeight.w600,
+            height: 1.35,
           ),
           titleLarge: withMetrics(
             seeded.titleLarge,
-            weight: FontWeight.w700,
-            height: 1.3,
+            weight: FontWeight.w600,
+            height: 1.35,
           ),
           titleMedium: withMetrics(
             seeded.titleMedium,
             weight: FontWeight.w600,
-            height: 1.35,
+            height: 1.4,
           ),
           titleSmall: withMetrics(
             seeded.titleSmall,
             weight: FontWeight.w600,
-            height: 1.35,
+            height: 1.4,
           ),
           bodyLarge: withMetrics(seeded.bodyLarge),
           bodyMedium: withMetrics(seeded.bodyMedium),
@@ -98,7 +98,7 @@ class AppTheme {
         },
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.surface,
+        backgroundColor: AppColors.white,
         foregroundColor: AppColors.ink,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -127,52 +127,52 @@ class AppTheme {
           vertical: 16,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
-          borderSide: const BorderSide(color: AppColors.coral, width: 1.4),
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.teal, width: 1.4),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppColors.danger),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.coral,
-          foregroundColor: AppColors.onAccent,
+          backgroundColor: AppColors.teal,
+          foregroundColor: AppColors.white,
           minimumSize: const Size(48, 44),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(10),
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.ink,
+          foregroundColor: AppColors.teal800,
           side: const BorderSide(color: AppColors.border),
           minimumSize: const Size(48, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(6),
+            borderRadius: BorderRadius.circular(10),
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: AppColors.ink),
+        style: TextButton.styleFrom(foregroundColor: AppColors.teal800),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.chipBg,
         side: const BorderSide(color: AppColors.border),
         labelStyle: textTheme.labelMedium,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       dataTableTheme: DataTableThemeData(
         headingRowColor: const WidgetStatePropertyAll(AppColors.surface),
@@ -180,8 +180,8 @@ class AppTheme {
         headingTextStyle: textTheme.labelMedium?.copyWith(
           color: AppColors.muted,
           fontWeight: FontWeight.w600,
-          letterSpacing: 0.4,
-          fontSize: 12,
+          letterSpacing: 0,
+          fontSize: 13,
         ),
         dataTextStyle: textTheme.bodyMedium,
       ),
@@ -197,20 +197,20 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: radius),
       ),
       tabBarTheme: const TabBarThemeData(
-        labelColor: AppColors.ink,
+        labelColor: AppColors.teal800,
         unselectedLabelColor: AppColors.muted,
         indicatorColor: AppColors.coral,
         dividerColor: AppColors.border,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.white,
-        indicatorColor: AppColors.coralSoft,
+        indicatorColor: AppColors.tealSoft,
         surfaceTintColor: Colors.transparent,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 22,
-            color: selected ? AppColors.coralDeep : AppColors.muted,
+            color: selected ? AppColors.teal800 : AppColors.muted,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -220,7 +220,7 @@ class AppTheme {
             fontFamilyFallback: _fallbacks,
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? AppColors.coralDeep : AppColors.muted,
+            color: selected ? AppColors.teal800 : AppColors.muted,
           );
         }),
       ),

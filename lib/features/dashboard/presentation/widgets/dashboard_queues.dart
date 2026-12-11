@@ -8,6 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/page_visuals.dart';
 import '../../../../shared/providers/session_provider.dart';
 import '../../../../shared/widgets/equal_grid.dart';
+import '../../../../shared/widgets/icon_well.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import 'dashboard_kpi.dart';
 
@@ -199,60 +200,32 @@ class _QueueCard<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final viewAll = context.tr('dashboard.viewAll');
     final theme = Theme.of(context);
-    final isTransit = icon == Icons.route_outlined;
     return DecoratedBox(
-      decoration: dashboardSurfaceDecoration.copyWith(
-        color: AppColors.white,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppColors.radius),
-        child: Stack(
-          children: [
-            if (isTransit)
-              Positioned.fill(
-                child: CustomPaint(painter: _MapGridPainter()),
-              ),
-            Padding(
+      decoration: dashboardSurfaceDecoration,
+      child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: isTransit ? AppColors.ink : AppColors.coralSoft,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 16,
-                    color: isTransit ? AppColors.onSidebar : AppColors.coralDeep,
-                  ),
-                ),
+                IconWell(icon: icon, tone: tone, size: IconWellSize.sm),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    title.toUpperCase(),
+                    title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleMedium?.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
                       height: 1.3,
                     ),
                   ),
                 ),
                 TextButton(
                   onPressed: onViewAll,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 40),
-                    foregroundColor: AppColors.coralDeep,
-                  ),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                   child: Text(viewAll, semanticsLabel: '$viewAll, $title'),
                 ),
               ],
@@ -313,31 +286,9 @@ class _QueueCard<T> extends StatelessWidget {
             ),
           ],
         ),
-            ),
-          ],
-        ),
       ),
     );
   }
-}
-
-class _MapGridPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0x14000000)
-      ..strokeWidth = 1;
-    const step = 28.0;
-    for (var x = 0.0; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (var y = 0.0; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _QueuePlaceholder extends StatelessWidget {
@@ -383,7 +334,7 @@ class _QueueRow extends StatelessWidget {
           child: Row(
             children: [
               if (MediaQuery.sizeOf(context).width < 760) ...[
-                Icon(row.icon, size: 18, color: AppColors.coralDeep),
+                Icon(row.icon, size: 18, color: AppColors.teal800),
                 const SizedBox(width: 10),
               ],
               Expanded(
