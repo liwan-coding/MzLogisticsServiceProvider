@@ -11,6 +11,7 @@ class AppButton extends StatelessWidget {
     this.expanded = false,
     this.amber = false,
     this.outlined = false,
+    this.pill = false,
     this.icon,
   });
 
@@ -20,10 +21,13 @@ class AppButton extends StatelessWidget {
   final bool expanded;
   final bool amber;
   final bool outlined;
+  /// Fully stadium / pill ends (circular radius).
+  final bool pill;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
+    final radius = pill ? const StadiumBorder() : null;
     final child = loading
         ? SizedBox(
             width: 18,
@@ -47,13 +51,16 @@ class AppButton extends StatelessWidget {
     final button = outlined
         ? OutlinedButton(
             onPressed: loading ? null : onPressed,
+            style: radius == null
+                ? null
+                : OutlinedButton.styleFrom(shape: radius),
             child: child,
           )
         : amber
             ? DecoratedBox(
                 decoration: BoxDecoration(
                   color: AppColors.coral,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(pill ? 999 : 10),
                 ),
                 child: FilledButton(
                   onPressed: loading ? null : onPressed,
@@ -61,12 +68,19 @@ class AppButton extends StatelessWidget {
                     backgroundColor: Colors.transparent,
                     foregroundColor: AppColors.onAccent,
                     shadowColor: Colors.transparent,
+                    shape: radius ??
+                        RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
                   ),
                   child: child,
                 ),
               )
             : FilledButton(
                 onPressed: loading ? null : onPressed,
+                style: radius == null
+                    ? null
+                    : FilledButton.styleFrom(shape: radius),
                 child: child,
               );
 

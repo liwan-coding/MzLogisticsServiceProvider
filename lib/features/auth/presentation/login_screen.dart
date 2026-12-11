@@ -96,6 +96,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             loading: _loading,
             expanded: true,
             amber: true,
+            pill: true,
           ),
           const SizedBox(height: 12),
           Text(
