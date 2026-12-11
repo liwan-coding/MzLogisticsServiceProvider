@@ -442,73 +442,235 @@ class _SampleActivityChart extends StatelessWidget {
 
   final bool isArabic;
 
+  static const _arDays = ['سبت', 'أحد', 'إثن', 'ثلث', 'أرب', 'خميس', 'جمعة'];
+  static const _scaleMax = 40;
+
   @override
   Widget build(BuildContext context) {
+    final bars = sampleActivityBars;
+    final labels = isArabic ? _arDays : sampleActivityLabels;
+    final peakIndex = bars.indexOf(bars.reduce((a, b) => a > b ? a : b));
+    final peakTrips = (bars[peakIndex] * _scaleMax).round();
+    final yTicks = <int>[_scaleMax, (_scaleMax / 2).round(), 0];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          isArabic
-              ? 'حجم الرحلات اليومية (معاينة)'
-              : 'Daily trip volume (preview)',
-          style: const TextStyle(
-            color: AppColors.muted,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isArabic
+                        ? 'حجم الرحلات اليومية (معاينة)'
+                        : 'Daily trip volume (preview)',
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      height: 1.3,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    isArabic
+                        ? 'مقياس موحّد باللون الأساسي — ذروة الأسبوع أوضح'
+                        : 'Single teal scale — weekly peak is highlighted',
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: AppColors.tealSoft,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: AppColors.teal.withValues(alpha: 0.25)),
+              ),
+              child: Text(
+                isArabic
+                    ? 'ذروة ${labels[peakIndex]} · $peakTrips'
+                    : 'Peak ${labels[peakIndex]} · $peakTrips',
+                style: const TextStyle(
+                  color: AppColors.tealDeep,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 20),
         SizedBox(
-          height: 140,
+          height: 208,
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (var i = 0; i < sampleActivityBars.length; i++) ...[
-                if (i > 0) const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.bottomCenter,
-                          child: FractionallySizedBox(
-                            heightFactor: sampleActivityBars[i].clamp(0.12, 1),
-                            widthFactor: 1,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(10),
-                                gradient: LinearGradient(
-                                  begin: Alignment.bottomCenter,
-                                  end: Alignment.topCenter,
-                                  colors: [
-                                    AppColors.teal,
-                                    i.isEven
-                                        ? AppColors.coral
-                                        : AppColors.tealMid,
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
+              SizedBox(
+                width: 34,
+                child: Column(
+                  children: [
+                    for (var t = 0; t < yTicks.length; t++) ...[
+                      if (t > 0) const Spacer(),
                       Text(
-                        sampleActivityLabels[i],
+                        '${yTicks[t]}',
                         style: const TextStyle(
-                          fontSize: 11,
                           color: AppColors.muted,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          height: 1,
                         ),
                       ),
                     ],
-                  ),
+                    const SizedBox(height: 28),
+                  ],
                 ),
-              ],
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: Stack(
+                        children: [
+                          Positioned.fill(
+                            child: Column(
+                              children: [
+                                for (var t = 0; t < yTicks.length; t++) ...[
+                                  if (t > 0) const Spacer(),
+                                  Container(
+                                    height: 1,
+                                    color: t == yTicks.length - 1
+                                        ? AppColors.border
+                                        : AppColors.border.withValues(alpha: 0.7),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          Positioned.fill(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                for (var i = 0; i < bars.length; i++) ...[
+                                  if (i > 0) const SizedBox(width: 8),
+                                  Expanded(
+                                    child: _ActivityBar(
+                                      factor: bars[i],
+                                      isPeak: i == peakIndex,
+                                      trips: (bars[i] * _scaleMax).round(),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        for (var i = 0; i < labels.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              labels[i],
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: i == peakIndex
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: i == peakIndex
+                                    ? AppColors.ink
+                                    : AppColors.muted,
+                                height: 1.1,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ActivityBar extends StatelessWidget {
+  const _ActivityBar({
+    required this.factor,
+    required this.isPeak,
+    required this.trips,
+  });
+
+  final double factor;
+  final bool isPeak;
+  final int trips;
+
+  @override
+  Widget build(BuildContext context) {
+    final heightFactor = factor.clamp(0.08, 1.0);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final barHeight = constraints.maxHeight * heightFactor;
+        return Stack(
+          alignment: Alignment.bottomCenter,
+          children: [
+            Positioned.fill(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: AppColors.tealSoft.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Container(
+                height: barHeight,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: isPeak ? AppColors.tealDeep : AppColors.teal,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                alignment: Alignment.topCenter,
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  '$trips',
+                  style: TextStyle(
+                    color: AppColors.white.withValues(alpha: isPeak ? 1 : 0.95),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    height: 1,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
