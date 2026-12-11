@@ -248,9 +248,10 @@ class _MobileAttentionRow extends StatelessWidget {
                 ),
                 const SizedBox(width: 2),
                 Icon(
-                  Icons.chevron_right,
+                  Directionality.of(context) == TextDirection.rtl
+                      ? Icons.chevron_left
+                      : Icons.chevron_right,
                   size: 22,
-                  matchTextDirection: true,
                   color: AppColors.muted.withValues(alpha: 0.85),
                 ),
               ],
