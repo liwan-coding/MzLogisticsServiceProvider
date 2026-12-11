@@ -24,6 +24,8 @@ import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
 import 'request_withdrawal_dialog.dart';
+import '../../../shared/samples/sample_data.dart';
+import '../../../shared/widgets/sample_preview_banner.dart';
 
 final paymentStatusProvider = StateProvider<String?>((ref) => null);
 final paymentMethodProvider = StateProvider<String?>((ref) => null);
@@ -48,8 +50,8 @@ final ledgerDateFromProvider = StateProvider<String?>((ref) => null);
 final ledgerDateToProvider = StateProvider<String?>((ref) => null);
 final ledgerPageProvider = StateProvider<int>((ref) => 1);
 
-final paymentsProvider = FutureProvider.autoDispose((ref) {
-  return ref
+final paymentsProvider = FutureProvider.autoDispose((ref) async {
+  final page = await ref
       .watch(financeRepositoryProvider)
       .payments(
         page: ref.watch(paymentPageProvider),
@@ -59,10 +61,11 @@ final paymentsProvider = FutureProvider.autoDispose((ref) {
         dateFrom: ref.watch(paymentDateFromProvider),
         dateTo: ref.watch(paymentDateToProvider),
       );
+  return page.isEmpty ? samplePaymentsPage() : page;
 });
 
-final invoicesProvider = FutureProvider.autoDispose((ref) {
-  return ref
+final invoicesProvider = FutureProvider.autoDispose((ref) async {
+  final page = await ref
       .watch(financeRepositoryProvider)
       .invoices(
         page: ref.watch(invoicePageProvider),
@@ -72,10 +75,11 @@ final invoicesProvider = FutureProvider.autoDispose((ref) {
         dateFrom: ref.watch(invoiceDateFromProvider),
         dateTo: ref.watch(invoiceDateToProvider),
       );
+  return page.isEmpty ? sampleInvoicesPage() : page;
 });
 
-final settlementsProvider = FutureProvider.autoDispose((ref) {
-  return ref
+final settlementsProvider = FutureProvider.autoDispose((ref) async {
+  final page = await ref
       .watch(financeRepositoryProvider)
       .settlements(
         page: ref.watch(settlementPageProvider),
@@ -84,24 +88,22 @@ final settlementsProvider = FutureProvider.autoDispose((ref) {
         dateFrom: ref.watch(settlementDateFromProvider),
         dateTo: ref.watch(settlementDateToProvider),
       );
+  return page.isEmpty ? sampleSettlementsPage() : page;
 });
 
-final walletProvider = FutureProvider.autoDispose((ref) {
-  return ref.watch(financeRepositoryProvider).wallet();
+final walletProvider = FutureProvider.autoDispose((ref) async {
+  final wallet = await ref.watch(financeRepositoryProvider).wallet();
+  if (wallet == null) return sampleWallet();
+  final empty = wallet.availableBalance == 0 &&
+      wallet.pendingBalance == 0 &&
+      wallet.lifetimeEarned == 0 &&
+      wallet.outstandingBalance == 0;
+  return empty ? sampleWallet() : wallet;
 });
 
 final walletLedgerProvider = FutureProvider.autoDispose((ref) async {
   final wallet = await ref.watch(walletProvider.future);
-  if (wallet == null) {
-    return const Paginated<WalletTransaction>(
-      items: [],
-      currentPage: 1,
-      lastPage: 1,
-      perPage: 15,
-      total: 0,
-    );
-  }
-  return ref
+  final page = await ref
       .watch(financeRepositoryProvider)
       .walletTransactions(
         wallet.id,
@@ -111,6 +113,7 @@ final walletLedgerProvider = FutureProvider.autoDispose((ref) async {
         dateFrom: ref.watch(ledgerDateFromProvider),
         dateTo: ref.watch(ledgerDateToProvider),
       );
+  return page.isEmpty ? sampleWalletTransactionsPage() : page;
 });
 
 class FinanceScreen extends ConsumerStatefulWidget {
@@ -210,6 +213,14 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen>
                 ),
             ],
           ),
+          if (ref.watch(paymentsProvider).maybeWhen(
+                data: (page) =>
+                    page.items.isNotEmpty && isSampleEntityId(page.items.first.id),
+                orElse: () => false,
+              )) ...[
+            const SizedBox(height: 12),
+            const SamplePreviewBanner(),
+          ],
           if (permissions.can(AppPermissions.walletsView)) ...[
             const SizedBox(height: 16),
             const _WalletHeader(),

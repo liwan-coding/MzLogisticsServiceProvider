@@ -18,17 +18,21 @@ import '../../../shared/widgets/metric_card.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../../shared/samples/sample_data.dart';
 
-final fleetTrucksProvider = FutureProvider.autoDispose((ref) {
-  return ref.watch(fleetRepositoryProvider).trucks(page: 1);
+final fleetTrucksProvider = FutureProvider.autoDispose((ref) async {
+  final page = await ref.watch(fleetRepositoryProvider).trucks(page: 1);
+  return page.isEmpty ? sampleTrucksPage() : page;
 });
 
-final fleetDriversProvider = FutureProvider.autoDispose((ref) {
-  return ref.watch(fleetRepositoryProvider).drivers(page: 1);
+final fleetDriversProvider = FutureProvider.autoDispose((ref) async {
+  final page = await ref.watch(fleetRepositoryProvider).drivers(page: 1);
+  return page.isEmpty ? sampleDriversPage() : page;
 });
 
-final fleetEquipmentProvider = FutureProvider.autoDispose((ref) {
-  return ref.watch(fleetRepositoryProvider).equipment(page: 1);
+final fleetEquipmentProvider = FutureProvider.autoDispose((ref) async {
+  final page = await ref.watch(fleetRepositoryProvider).equipment(page: 1);
+  return page.isEmpty ? sampleEquipmentPage() : page;
 });
 
 class FleetScreen extends ConsumerWidget {

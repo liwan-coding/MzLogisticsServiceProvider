@@ -17,6 +17,8 @@ import '../../../shared/widgets/filter_bar.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../../shared/samples/sample_data.dart';
+import '../../../shared/widgets/sample_preview_banner.dart';
 
 final quotationStatusProvider = StateProvider<String?>((ref) => null);
 final quotationSearchProvider = StateProvider<String>((ref) => '');
@@ -24,8 +26,8 @@ final quotationDateFromProvider = StateProvider<String?>((ref) => null);
 final quotationDateToProvider = StateProvider<String?>((ref) => null);
 final quotationPageProvider = StateProvider<int>((ref) => 1);
 
-final quotationsProvider = FutureProvider.autoDispose((ref) {
-  return ref
+final quotationsProvider = FutureProvider.autoDispose((ref) async {
+  final page = await ref
       .watch(quotationRepositoryProvider)
       .list(
         page: ref.watch(quotationPageProvider),
@@ -34,6 +36,7 @@ final quotationsProvider = FutureProvider.autoDispose((ref) {
         dateFrom: ref.watch(quotationDateFromProvider),
         dateTo: ref.watch(quotationDateToProvider),
       );
+  return page.isEmpty ? sampleQuotationsPage() : page;
 });
 
 class QuotationsScreen extends ConsumerWidget {
@@ -55,6 +58,10 @@ class QuotationsScreen extends ConsumerWidget {
             title: context.tr('quotations.title'),
             subtitle: context.tr('quotations.subtitle'),
           ),
+          if (ref.watch(quotationsProvider).maybeWhen(data: (page) => page.items.isNotEmpty && isSampleEntityId(page.items.first.id), orElse: () => false)) ...[
+            const SizedBox(height: 12),
+            const SamplePreviewBanner(),
+          ],
           const SizedBox(height: 12),
           FilterBar(
             children: [

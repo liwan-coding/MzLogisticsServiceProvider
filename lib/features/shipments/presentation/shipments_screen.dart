@@ -17,6 +17,8 @@ import '../../../shared/widgets/filter_bar.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../../shared/samples/sample_data.dart';
+import '../../../shared/widgets/sample_preview_banner.dart';
 
 final shipmentSearchProvider = StateProvider<String>((ref) => '');
 final shipmentCityProvider = StateProvider<String>((ref) => '');
@@ -25,8 +27,8 @@ final shipmentDateFromProvider = StateProvider<String?>((ref) => null);
 final shipmentDateToProvider = StateProvider<String?>((ref) => null);
 final shipmentPageProvider = StateProvider<int>((ref) => 1);
 
-final shipmentsProvider = FutureProvider.autoDispose((ref) {
-  return ref
+final shipmentsProvider = FutureProvider.autoDispose((ref) async {
+  final page = await ref
       .watch(shipmentRepositoryProvider)
       .list(
         page: ref.watch(shipmentPageProvider),
@@ -36,6 +38,7 @@ final shipmentsProvider = FutureProvider.autoDispose((ref) {
         dateFrom: ref.watch(shipmentDateFromProvider),
         dateTo: ref.watch(shipmentDateToProvider),
       );
+  return page.isEmpty ? sampleShipmentsPage() : page;
 });
 
 class ShipmentsScreen extends ConsumerWidget {
@@ -59,6 +62,10 @@ class ShipmentsScreen extends ConsumerWidget {
             title: context.tr('shipments.title'),
             subtitle: context.tr('shipments.subtitle'),
           ),
+          if (ref.watch(shipmentsProvider).maybeWhen(data: (page) => page.items.isNotEmpty && isSampleEntityId(page.items.first.id), orElse: () => false)) ...[
+            const SizedBox(height: 12),
+            const SamplePreviewBanner(),
+          ],
           const SizedBox(height: 12),
           FilterBar(
             children: [

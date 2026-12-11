@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/api/paginated.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/utils/directional_text.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/page_visuals.dart';
+import '../../../../shared/models/job.dart';
+import '../../../../shared/models/shipment.dart';
+import '../../../../shared/models/trip.dart';
 import '../../../../shared/providers/session_provider.dart';
 import '../../../../shared/widgets/equal_grid.dart';
 import '../../../../shared/widgets/icon_well.dart';
@@ -13,19 +17,22 @@ import '../../../../shared/widgets/status_badge.dart';
 import '../sample_dashboard.dart';
 import 'dashboard_kpi.dart';
 
-final dashboardOpenShipmentsProvider = FutureProvider.autoDispose((ref) async {
+final dashboardOpenShipmentsProvider =
+    FutureProvider.autoDispose<Paginated<Shipment>>((ref) async {
   final page = await ref
       .watch(shipmentRepositoryProvider)
       .list(status: 'published', page: 1);
   return page.isEmpty ? sampleOpenShipments() : page;
 });
 
-final dashboardActiveJobsProvider = FutureProvider.autoDispose((ref) async {
+final dashboardActiveJobsProvider =
+    FutureProvider.autoDispose<Paginated<TransportJob>>((ref) async {
   final page = await ref.watch(jobRepositoryProvider).list(page: 1);
   return page.isEmpty ? sampleActiveJobs() : page;
 });
 
-final dashboardTransitTripsProvider = FutureProvider.autoDispose((ref) async {
+final dashboardTransitTripsProvider =
+    FutureProvider.autoDispose<Paginated<Trip>>((ref) async {
   final page = await ref
       .watch(tripRepositoryProvider)
       .list(status: 'in_transit', page: 1, perPage: 5);

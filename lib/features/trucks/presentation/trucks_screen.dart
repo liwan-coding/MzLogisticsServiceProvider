@@ -23,19 +23,22 @@ import '../../../shared/widgets/record_actions.dart';
 import '../../../shared/widgets/record_details_dialog.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../../shared/samples/sample_data.dart';
+import '../../../shared/widgets/sample_preview_banner.dart';
 
 final truckStatusProvider = StateProvider<String?>((ref) => null);
 final truckSearchProvider = StateProvider<String>((ref) => '');
 final truckPageProvider = StateProvider<int>((ref) => 1);
 
-final trucksProvider = FutureProvider.autoDispose((ref) {
-  return ref
+final trucksProvider = FutureProvider.autoDispose((ref) async {
+  final page = await ref
       .watch(fleetRepositoryProvider)
       .trucks(
         page: ref.watch(truckPageProvider),
         status: ref.watch(truckStatusProvider),
         search: ref.watch(truckSearchProvider),
       );
+  return page.isEmpty ? sampleTrucksPage() : page;
 });
 
 class TrucksScreen extends ConsumerWidget {
@@ -90,6 +93,10 @@ class TrucksScreen extends ConsumerWidget {
               ],
             ],
           ),
+          if (ref.watch(trucksProvider).maybeWhen(data: (page) => page.items.isNotEmpty && isSampleEntityId(page.items.first.id), orElse: () => false)) ...[
+            const SizedBox(height: 12),
+            const SamplePreviewBanner(),
+          ],
           const SizedBox(height: 12),
           FilterBar(
             children: [

@@ -14,6 +14,7 @@ import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/page_header.dart';
 import 'sample_dashboard.dart';
+import '../../../shared/widgets/sample_preview_banner.dart';
 import 'widgets/dashboard_kpi.dart';
 import 'widgets/dashboard_queues.dart';
 
@@ -92,7 +93,7 @@ class DashboardScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (usingSamples) ...[
-                  _SamplePreviewBanner(isArabic: isArabic),
+                  const SamplePreviewBanner(),
                   const SizedBox(height: 16),
                 ],
                 PageHeader(
@@ -433,44 +434,6 @@ class DashboardScreen extends ConsumerWidget {
           onTap: () => context.go('/finance'),
         ),
     ];
-  }
-}
-
-class _SamplePreviewBanner extends StatelessWidget {
-  const _SamplePreviewBanner({required this.isArabic});
-
-  final bool isArabic;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.coralSoft,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.coral.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.visibility_outlined, color: AppColors.coralDeep, size: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              isArabic
-                  ? 'معاينة بعينات — تُستبدل عند وصول بيانات حقيقية'
-                  : 'Sample preview — replaced when live dashboard data arrives',
-              style: const TextStyle(
-                color: AppColors.coralDeep,
-                fontWeight: FontWeight.w600,
-                height: 1.35,
-                fontSize: 13,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 

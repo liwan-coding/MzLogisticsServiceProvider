@@ -23,6 +23,8 @@ import '../../../shared/widgets/status_badge.dart';
 import '../../trips/presentation/trips_screen.dart';
 import '../domain/dispatch_plan.dart';
 import 'assign_sheet.dart';
+import '../../../shared/widgets/sample_preview_banner.dart';
+import '../../../shared/samples/sample_data.dart';
 
 final dispatchSearchProvider = StateProvider<String>((ref) => '');
 
@@ -47,6 +49,10 @@ class DispatchScreen extends ConsumerWidget {
             title: context.tr('dispatch.title'),
             subtitle: context.tr('dispatch.subtitle'),
           ),
+          if (ref.watch(unassignedTripsProvider).maybeWhen(data: (page) => page.items.isNotEmpty && isSampleEntityId(page.items.first.id), orElse: () => false)) ...[
+            const SizedBox(height: 12),
+            const SamplePreviewBanner(),
+          ],
           const SizedBox(height: 12),
           FilterBar(
             children: [

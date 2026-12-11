@@ -27,13 +27,15 @@ import '../../../shared/widgets/status_badge.dart';
 import '../../fleet/presentation/fleet_screen.dart';
 import '../../fleet/presentation/import_fleet_sheet.dart';
 import '../../trucks/presentation/trucks_screen.dart';
+import '../../../shared/samples/sample_data.dart';
+import '../../../shared/widgets/sample_preview_banner.dart';
 
 final equipmentPageProvider = StateProvider<int>((ref) => 1);
 final equipmentSearchProvider = StateProvider<String>((ref) => '');
 final equipmentStatusProvider = StateProvider<String?>((ref) => null);
 final equipmentPlacementProvider = StateProvider<String?>((ref) => null);
-final equipmentListProvider = FutureProvider.autoDispose((ref) {
-  return ref
+final equipmentListProvider = FutureProvider.autoDispose((ref) async {
+  final page = await ref
       .watch(fleetRepositoryProvider)
       .equipment(
         page: ref.watch(equipmentPageProvider),
@@ -41,6 +43,7 @@ final equipmentListProvider = FutureProvider.autoDispose((ref) {
         status: ref.watch(equipmentStatusProvider),
         placement: ref.watch(equipmentPlacementProvider),
       );
+  return page.isEmpty ? sampleEquipmentPage() : page;
 });
 
 class EquipmentScreen extends ConsumerWidget {
@@ -94,6 +97,10 @@ class EquipmentScreen extends ConsumerWidget {
               ],
             ],
           ),
+          if (ref.watch(equipmentListProvider).maybeWhen(data: (page) => page.items.isNotEmpty && isSampleEntityId(page.items.first.id), orElse: () => false)) ...[
+            const SizedBox(height: 12),
+            const SamplePreviewBanner(),
+          ],
           const SizedBox(height: 12),
           FilterBar(
             children: [

@@ -20,6 +20,8 @@ import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
 import 'truck_type_providers.dart';
 import 'truck_type_thumbnail.dart';
+import '../../../shared/widgets/sample_preview_banner.dart';
+import '../../../shared/samples/sample_data.dart';
 
 final truckTypeSearchProvider = StateProvider<String>((ref) => '');
 final truckTypeStatusProvider = StateProvider<String?>((ref) => null);
@@ -51,6 +53,10 @@ class TruckTypesScreen extends ConsumerWidget {
               ),
             ],
           ),
+          if (ref.watch(managedTruckTypesProvider).maybeWhen(data: (items) => items.isNotEmpty && isSampleEntityId(items.first.id ?? 0), orElse: () => false)) ...[
+            const SizedBox(height: 12),
+            const SamplePreviewBanner(),
+          ],
           const SizedBox(height: 12),
           FilterBar(
             children: [
