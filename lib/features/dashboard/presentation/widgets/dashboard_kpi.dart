@@ -112,11 +112,152 @@ class DashboardAttentionList extends StatelessWidget {
 
   final List<DashboardAttentionItem> items;
 
+  static const double _phoneBreakpoint = 600;
+
   @override
   Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < _phoneBreakpoint;
+    if (narrow) {
+      return _MobileAttentionList(items: items);
+    }
     return EqualGrid(
       minItemWidth: 220,
       children: [for (final item in items) _AttentionTile(item: item)],
+    );
+  }
+}
+
+/// Native-style grouped list for phone widths (no floating card grid).
+class _MobileAttentionList extends StatelessWidget {
+  const _MobileAttentionList({required this.items});
+
+  final List<DashboardAttentionItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.chipBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Column(
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0)
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 58,
+                  endIndent: 12,
+                  color: AppColors.border,
+                ),
+              _MobileAttentionRow(item: items[i]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MobileAttentionRow extends StatelessWidget {
+  const _MobileAttentionRow({required this.item});
+
+  final DashboardAttentionItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = _toneColors(item.tone);
+    return Material(
+      color: AppColors.white,
+      child: InkWell(
+        onTap: item.onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 3,
+                  height: 36,
+                  margin: const EdgeInsetsDirectional.only(end: 10),
+                  decoration: BoxDecoration(
+                    color: colors.accent,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+                IconWell(
+                  icon: item.icon,
+                  tone: colors.iconTone,
+                  size: IconWellSize.sm,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        item.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.viewLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.muted,
+                          height: 1.25,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.pill,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    item.count,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: colors.icon,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.chevron_right,
+                  size: 22,
+                  matchTextDirection: true,
+                  color: AppColors.muted.withValues(alpha: 0.85),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
