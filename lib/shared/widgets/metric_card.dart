@@ -13,6 +13,7 @@ class MetricCard extends StatelessWidget {
     this.tone = IconTone.teal,
     this.hint,
     this.onTap,
+    this.compact = false,
   });
 
   final String label;
@@ -21,60 +22,63 @@ class MetricCard extends StatelessWidget {
   final IconTone tone;
   final String? hint;
   final VoidCallback? onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final phone = isPhoneLayout(context);
+    final dense = compact || phone;
     final body = ConstrainedBox(
-      constraints: BoxConstraints(minHeight: phone ? 88 : 132),
+      constraints: BoxConstraints(minHeight: dense ? 72 : 132),
       child: Padding(
         padding: EdgeInsetsDirectional.fromSTEB(
-          phone ? 16 : 18,
-          phone ? 14 : 16,
-          phone ? 16 : 16,
-          phone ? 14 : 14,
+          dense ? 12 : 18,
+          dense ? 10 : 16,
+          dense ? 12 : 16,
+          dense ? 10 : 14,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Row(
               children: [
                 if (icon != null) ...[
                   Container(
-                    width: phone ? 28 : 40,
-                    height: phone ? 28 : 40,
+                    width: dense ? 24 : 40,
+                    height: dense ? 24 : 40,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: tone.background,
                       borderRadius: BorderRadius.circular(
-                        phone ? AppColors.controlRadius : 12,
+                        dense ? AppColors.controlRadius : 12,
                       ),
                     ),
                     child: Icon(
                       icon,
-                      size: phone ? 15 : 20,
+                      size: dense ? 13 : 20,
                       color: tone.foreground,
                     ),
                   ),
-                  SizedBox(width: phone ? 10 : 10),
+                  SizedBox(width: dense ? 8 : 10),
                 ],
                 Expanded(
                   child: Text(
                     label,
-                    maxLines: 2,
+                    maxLines: dense ? 1 : 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: AppColors.ink,
                       fontWeight: FontWeight.w600,
-                      fontSize: phone ? 12.5 : 15,
-                      height: 1.3,
+                      fontSize: dense ? 11.5 : 15,
+                      height: 1.25,
                     ),
                   ),
                 ),
               ],
             ),
-            SizedBox(height: phone ? 12 : 14),
+            SizedBox(height: dense ? 6 : 14),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
@@ -82,9 +86,9 @@ class MetricCard extends StatelessWidget {
                 value,
                 maxLines: 1,
                 style: TextStyle(
-                  fontSize: phone ? 24 : 26,
+                  fontSize: dense ? 20 : 26,
                   fontWeight: FontWeight.w700,
-                  height: 1.15,
+                  height: 1.1,
                   letterSpacing: rtl ? 0 : -0.3,
                   color: AppColors.ink,
                   fontFeatures: const [FontFeature.tabularFigures()],
@@ -92,15 +96,15 @@ class MetricCard extends StatelessWidget {
               ),
             ),
             if (hint != null && hint!.isNotEmpty) ...[
-              SizedBox(height: phone ? 6 : 8),
+              SizedBox(height: dense ? 4 : 8),
               Text(
                 hint!,
-                maxLines: phone ? 1 : 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.muted,
-                  fontSize: phone ? 11.5 : 13,
-                  height: 1.35,
+                  fontSize: dense ? 11 : 13,
+                  height: 1.3,
                 ),
               ),
             ],
@@ -111,10 +115,10 @@ class MetricCard extends StatelessWidget {
 
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(
-        phone ? AppColors.controlRadius : AppColors.radius,
+        dense ? AppColors.controlRadius : AppColors.radius,
       ),
       side: BorderSide(
-        color: phone
+        color: dense
             ? tone.foreground.withValues(alpha: 0.18)
             : AppColors.border,
       ),
@@ -122,7 +126,7 @@ class MetricCard extends StatelessWidget {
 
     return Material(
       color: Color.alphaBlend(
-        tone.background.withValues(alpha: phone ? 0.55 : 0.72),
+        tone.background.withValues(alpha: dense ? 0.5 : 0.72),
         AppColors.white,
       ),
       elevation: 0,

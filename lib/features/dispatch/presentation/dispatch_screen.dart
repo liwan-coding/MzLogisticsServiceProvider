@@ -119,32 +119,35 @@ class DispatchScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   EqualGrid(
-                    // Phone: one column so 3 KPIs stay even (no 2+1 orphan).
-                    minItemWidth: phone ? 280 : 200,
-                    maxColumns: phone ? 1 : 3,
-                    gap: phone ? 10 : 16,
+                    // Phone: dense 2-col (Equal last-row width via EqualGrid).
+                    minItemWidth: phone ? 140 : 200,
+                    maxColumns: phone ? 2 : 3,
+                    gap: phone ? 8 : 16,
                     children: [
-                      MetricCard(
-                        label: context.tr('dispatch.waitingJobs'),
-                        value: '${groups.length}',
-                        icon: Icons.work_outline_rounded,
-                        tone: IconTone.warning,
-                      ),
                       MetricCard(
                         label: context.tr('dispatch.waitingTrips'),
                         value: '$waitingTrips',
                         icon: Icons.route_outlined,
                         tone: IconTone.coral,
+                        compact: phone,
+                      ),
+                      MetricCard(
+                        label: context.tr('dispatch.waitingJobs'),
+                        value: '${groups.length}',
+                        icon: Icons.work_outline_rounded,
+                        tone: IconTone.warning,
+                        compact: phone,
                       ),
                       MetricCard(
                         label: context.tr('dispatch.quotedNeed'),
                         value: '$quotedTrucks',
                         icon: Icons.fire_truck_outlined,
                         tone: IconTone.teal,
+                        compact: phone,
                       ),
                     ],
                   ),
-                  SizedBox(height: phone ? 16 : 16),
+                  SizedBox(height: phone ? 14 : 16),
                   for (var i = 0; i < groups.length; i++) ...[
                     if (i > 0) SizedBox(height: phone ? 12 : 12),
                     _DispatchGroupCard(group: groups[i]),
