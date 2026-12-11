@@ -30,20 +30,32 @@ import '../../documents/presentation/required_documents_section.dart';
 import '../../fleet/presentation/fleet_screen.dart';
 import 'import_drivers_sheet.dart';
 import '../../../shared/samples/sample_data.dart';
+import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
 
 final driverPageProvider = StateProvider<int>((ref) => 1);
 final driverSearchProvider = StateProvider<String>((ref) => '');
 final driverStatusProvider = StateProvider<String?>((ref) => null);
 final driversListProvider = FutureProvider.autoDispose((ref) async {
-  final page = await ref
-      .watch(fleetRepositoryProvider)
-      .drivers(
-        page: ref.watch(driverPageProvider),
-        search: ref.watch(driverSearchProvider),
-        status: ref.watch(driverStatusProvider),
+  final pageNumber = ref.watch(driverPageProvider);
+  final search = ref.watch(driverSearchProvider);
+  final status = ref.watch(driverStatusProvider);
+  final page = await ref.watch(fleetRepositoryProvider).drivers(
+        page: pageNumber,
+        search: search,
+        status: status,
       );
-  return page.isEmpty ? sampleDriversPage() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleDrivers(),
+    page: pageNumber,
+    matches: (item) =>
+        matchesStatus(item.displayStatus, status) &&
+        matchesAnyNeedle(
+          [item.name, item.phone, item.driverProfile?.licenseNumber],
+          search,
+        ),
+  );
 });
 
 class DriversScreen extends ConsumerWidget {

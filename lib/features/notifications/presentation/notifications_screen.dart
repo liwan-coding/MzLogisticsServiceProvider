@@ -14,14 +14,26 @@ import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/filter_bar.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/samples/sample_data.dart';
+import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
 
 final notificationStatusProvider = StateProvider<String?>((ref) => null);
 final notificationsProvider = FutureProvider.autoDispose((ref) async {
+  final status = ref.watch(notificationStatusProvider);
   final page = await ref
       .watch(notificationRepositoryProvider)
-      .list(status: ref.watch(notificationStatusProvider));
-  return page.isEmpty ? sampleNotificationsPage() : page;
+      .list(status: status);
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleNotifications(),
+    page: 1,
+    perPage: 50,
+    matches: (item) {
+      if (status == 'unread') return item.isUnread;
+      if (status == 'read') return !item.isUnread;
+      return true;
+    },
+  );
 });
 
 class NotificationsScreen extends ConsumerWidget {

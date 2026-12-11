@@ -25,6 +25,7 @@ import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
 import 'request_withdrawal_dialog.dart';
 import '../../../shared/samples/sample_data.dart';
+import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
 
 final paymentStatusProvider = StateProvider<String?>((ref) => null);
@@ -51,44 +52,93 @@ final ledgerDateToProvider = StateProvider<String?>((ref) => null);
 final ledgerPageProvider = StateProvider<int>((ref) => 1);
 
 final paymentsProvider = FutureProvider.autoDispose((ref) async {
-  final page = await ref
-      .watch(financeRepositoryProvider)
-      .payments(
-        page: ref.watch(paymentPageProvider),
-        status: ref.watch(paymentStatusProvider),
-        method: ref.watch(paymentMethodProvider),
-        search: ref.watch(paymentSearchProvider),
-        dateFrom: ref.watch(paymentDateFromProvider),
-        dateTo: ref.watch(paymentDateToProvider),
+  final pageNumber = ref.watch(paymentPageProvider);
+  final status = ref.watch(paymentStatusProvider);
+  final method = ref.watch(paymentMethodProvider);
+  final search = ref.watch(paymentSearchProvider);
+  final dateFrom = ref.watch(paymentDateFromProvider);
+  final dateTo = ref.watch(paymentDateToProvider);
+  final page = await ref.watch(financeRepositoryProvider).payments(
+        page: pageNumber,
+        status: status,
+        method: method,
+        search: search,
+        dateFrom: dateFrom,
+        dateTo: dateTo,
       );
-  return page.isEmpty ? samplePaymentsPage() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: samplePayments(),
+    page: pageNumber,
+    matches: (item) =>
+        matchesStatus(item.status, status) &&
+        matchesStatus(item.method, method) &&
+        matchesAnyNeedle([item.reference, item.gateway], search) &&
+        matchesDateRange(
+          item.paidAt ?? item.createdAt,
+          from: dateFrom,
+          to: dateTo,
+        ),
+  );
 });
 
 final invoicesProvider = FutureProvider.autoDispose((ref) async {
-  final page = await ref
-      .watch(financeRepositoryProvider)
-      .invoices(
-        page: ref.watch(invoicePageProvider),
-        status: ref.watch(invoiceStatusProvider),
-        type: ref.watch(invoiceTypeProvider),
-        search: ref.watch(invoiceSearchProvider),
-        dateFrom: ref.watch(invoiceDateFromProvider),
-        dateTo: ref.watch(invoiceDateToProvider),
+  final pageNumber = ref.watch(invoicePageProvider);
+  final status = ref.watch(invoiceStatusProvider);
+  final type = ref.watch(invoiceTypeProvider);
+  final search = ref.watch(invoiceSearchProvider);
+  final dateFrom = ref.watch(invoiceDateFromProvider);
+  final dateTo = ref.watch(invoiceDateToProvider);
+  final page = await ref.watch(financeRepositoryProvider).invoices(
+        page: pageNumber,
+        status: status,
+        type: type,
+        search: search,
+        dateFrom: dateFrom,
+        dateTo: dateTo,
       );
-  return page.isEmpty ? sampleInvoicesPage() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleInvoices(),
+    page: pageNumber,
+    matches: (item) =>
+        matchesStatus(item.status, status) &&
+        matchesStatus(item.type, type) &&
+        matchesAnyNeedle([item.reference, item.type], search) &&
+        matchesDateRange(
+          item.issuedAt ?? item.dueAt,
+          from: dateFrom,
+          to: dateTo,
+        ),
+  );
 });
 
 final settlementsProvider = FutureProvider.autoDispose((ref) async {
-  final page = await ref
-      .watch(financeRepositoryProvider)
-      .settlements(
-        page: ref.watch(settlementPageProvider),
-        status: ref.watch(settlementStatusProvider),
-        search: ref.watch(settlementSearchProvider),
-        dateFrom: ref.watch(settlementDateFromProvider),
-        dateTo: ref.watch(settlementDateToProvider),
+  final pageNumber = ref.watch(settlementPageProvider);
+  final status = ref.watch(settlementStatusProvider);
+  final search = ref.watch(settlementSearchProvider);
+  final dateFrom = ref.watch(settlementDateFromProvider);
+  final dateTo = ref.watch(settlementDateToProvider);
+  final page = await ref.watch(financeRepositoryProvider).settlements(
+        page: pageNumber,
+        status: status,
+        search: search,
+        dateFrom: dateFrom,
+        dateTo: dateTo,
       );
-  return page.isEmpty ? sampleSettlementsPage() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleSettlements(),
+    page: pageNumber,
+    matches: (item) =>
+        matchesStatus(item.status, status) &&
+        matchesAnyNeedle([item.reference], search) &&
+        matchesDateRange(
+          item.settledAt ?? item.periodEnd ?? item.periodStart,
+          from: dateFrom,
+          to: dateTo,
+        ),
+  );
 });
 
 final walletProvider = FutureProvider.autoDispose((ref) async {
@@ -103,17 +153,36 @@ final walletProvider = FutureProvider.autoDispose((ref) async {
 
 final walletLedgerProvider = FutureProvider.autoDispose((ref) async {
   final wallet = await ref.watch(walletProvider.future);
-  final page = await ref
-      .watch(financeRepositoryProvider)
-      .walletTransactions(
+  final pageNumber = ref.watch(ledgerPageProvider);
+  final type = ref.watch(ledgerTypeProvider);
+  final search = ref.watch(ledgerSearchProvider);
+  final dateFrom = ref.watch(ledgerDateFromProvider);
+  final dateTo = ref.watch(ledgerDateToProvider);
+  final page = await ref.watch(financeRepositoryProvider).walletTransactions(
         wallet.id,
-        page: ref.watch(ledgerPageProvider),
-        type: ref.watch(ledgerTypeProvider),
-        search: ref.watch(ledgerSearchProvider),
-        dateFrom: ref.watch(ledgerDateFromProvider),
-        dateTo: ref.watch(ledgerDateToProvider),
+        page: pageNumber,
+        type: type,
+        search: search,
+        dateFrom: dateFrom,
+        dateTo: dateTo,
       );
-  return page.isEmpty ? sampleWalletTransactionsPage() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleWalletTransactions(),
+    page: pageNumber,
+    matches: (item) =>
+        matchesStatus(item.type, type) &&
+        matchesAnyNeedle(
+          [
+            item.reference,
+            item.description,
+            item.paymentReference,
+            item.jobReference,
+          ],
+          search,
+        ) &&
+        matchesDateRange(item.createdAt, from: dateFrom, to: dateTo),
+  );
 });
 
 class FinanceScreen extends ConsumerStatefulWidget {

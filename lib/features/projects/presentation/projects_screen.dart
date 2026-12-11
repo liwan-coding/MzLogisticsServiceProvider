@@ -14,17 +14,28 @@ import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../data/project.dart';
 import '../../../shared/samples/sample_data.dart';
+import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
 
 final projectSearchProvider = StateProvider<String>((ref) => '');
 final projectPageProvider = StateProvider<int>((ref) => 1);
 
 final projectsProvider = FutureProvider.autoDispose((ref) async {
+  final pageNumber = ref.watch(projectPageProvider);
+  final search = ref.watch(projectSearchProvider);
   final page = await ref.watch(projectRepositoryProvider).list(
-        page: ref.watch(projectPageProvider),
-        search: ref.watch(projectSearchProvider),
+        page: pageNumber,
+        search: search,
       );
-  return page.isEmpty ? sampleProjectsPage() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleProjects(),
+    page: pageNumber,
+    matches: (item) => matchesAnyNeedle(
+      [item.projectId, item.nameEn, item.nameAr],
+      search,
+    ),
+  );
 });
 
 final projectDetailProvider = FutureProvider.autoDispose.family((ref, int id) async {

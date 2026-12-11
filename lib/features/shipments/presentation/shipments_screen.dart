@@ -18,6 +18,7 @@ import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/samples/sample_data.dart';
+import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
 
 final shipmentSearchProvider = StateProvider<String>((ref) => '');
@@ -28,17 +29,41 @@ final shipmentDateToProvider = StateProvider<String?>((ref) => null);
 final shipmentPageProvider = StateProvider<int>((ref) => 1);
 
 final shipmentsProvider = FutureProvider.autoDispose((ref) async {
-  final page = await ref
-      .watch(shipmentRepositoryProvider)
-      .list(
-        page: ref.watch(shipmentPageProvider),
-        search: ref.watch(shipmentSearchProvider),
-        city: ref.watch(shipmentCityProvider),
-        status: ref.watch(shipmentStatusProvider),
-        dateFrom: ref.watch(shipmentDateFromProvider),
-        dateTo: ref.watch(shipmentDateToProvider),
+  final pageNumber = ref.watch(shipmentPageProvider);
+  final search = ref.watch(shipmentSearchProvider);
+  final city = ref.watch(shipmentCityProvider);
+  final status = ref.watch(shipmentStatusProvider);
+  final dateFrom = ref.watch(shipmentDateFromProvider);
+  final dateTo = ref.watch(shipmentDateToProvider);
+  final page = await ref.watch(shipmentRepositoryProvider).list(
+        page: pageNumber,
+        search: search,
+        city: city,
+        status: status,
+        dateFrom: dateFrom,
+        dateTo: dateTo,
       );
-  return page.isEmpty ? sampleShipmentsPage() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleShipments(),
+    page: pageNumber,
+    matches: (item) {
+      final cityOk = city.trim().isEmpty ||
+          matchesNeedle(item.pickupCity, city) ||
+          matchesNeedle(item.deliveryCity, city);
+      return matchesStatus(item.status, status) &&
+          matchesAnyNeedle(
+            [item.reference, item.cargoType, item.pickupCity, item.deliveryCity],
+            search,
+          ) &&
+          cityOk &&
+          matchesDateRange(
+            item.requiredDate ?? item.publishedAt ?? item.createdAt,
+            from: dateFrom,
+            to: dateTo,
+          );
+    },
+  );
 });
 
 class ShipmentsScreen extends ConsumerWidget {
@@ -84,7 +109,13 @@ class ShipmentsScreen extends ConsumerWidget {
                 },
               ),
               FilterSelect(
-                options: const ['published', 'awarded', 'cancelled', 'expired'],
+                options: const [
+                  'published',
+                  'quoted',
+                  'awarded',
+                  'cancelled',
+                  'expired',
+                ],
                 value: ref.watch(shipmentStatusProvider),
                 onChanged: (value) {
                   ref.read(shipmentStatusProvider.notifier).state = value;

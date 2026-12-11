@@ -19,6 +19,7 @@ import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/samples/sample_data.dart';
+import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
 
 final tripStatusProvider = StateProvider<String?>((ref) => null);
@@ -35,34 +36,81 @@ final tripJobOptionsProvider = FutureProvider.autoDispose((ref) async {
   if (!ref.watch(sessionProvider).permissions.can(AppPermissions.jobsView)) {
     return const <TransportJob>[];
   }
+  final search = ref.watch(tripJobSearchProvider);
   final page = await ref.watch(jobRepositoryProvider).list(
         page: 1,
         perPage: 30,
-        search: ref.watch(tripJobSearchProvider),
+        search: search,
       );
-  return page.items.isEmpty ? sampleJobs() : page.items;
+  final source = page.items.isEmpty ? sampleJobs() : page.items;
+  return source
+      .where(
+        (item) => matchesAnyNeedle(
+          [item.reference, item.shipment?.reference],
+          search,
+        ),
+      )
+      .toList(growable: false);
 });
 
 final tripsProvider = FutureProvider.autoDispose((ref) async {
-  final page = await ref
-      .watch(tripRepositoryProvider)
-      .list(
-        page: ref.watch(tripPageProvider),
-        status: ref.watch(tripStatusProvider),
-        search: ref.watch(tripSearchProvider),
-        city: ref.watch(tripCityProvider),
-        jobId: ref.watch(tripJobIdProvider),
-        dateFrom: ref.watch(tripDateFromProvider),
-        dateTo: ref.watch(tripDateToProvider),
+  final pageNumber = ref.watch(tripPageProvider);
+  final status = ref.watch(tripStatusProvider);
+  final search = ref.watch(tripSearchProvider);
+  final city = ref.watch(tripCityProvider);
+  final jobId = ref.watch(tripJobIdProvider);
+  final dateFrom = ref.watch(tripDateFromProvider);
+  final dateTo = ref.watch(tripDateToProvider);
+  final page = await ref.watch(tripRepositoryProvider).list(
+        page: pageNumber,
+        status: status,
+        search: search,
+        city: city,
+        jobId: jobId,
+        dateFrom: dateFrom,
+        dateTo: dateTo,
       );
-  return page.isEmpty ? sampleTripsPage() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleAllTrips(),
+    page: pageNumber,
+    matches: (item) {
+      final cityOk = city.trim().isEmpty ||
+          matchesNeedle(item.pickupCity, city) ||
+          matchesNeedle(item.deliveryCity, city);
+      final jobOk = jobId == null || item.job?.id == jobId;
+      return matchesStatus(item.status, status) &&
+          matchesAnyNeedle(
+            [
+              item.reference,
+              item.job?.reference,
+              item.pickupCity,
+              item.deliveryCity,
+            ],
+            search,
+          ) &&
+          cityOk &&
+          jobOk &&
+          matchesDateRange(
+            item.scheduledDepartureAt ?? item.etaAt ?? item.createdAt,
+            from: dateFrom,
+            to: dateTo,
+          );
+    },
+  );
 });
 
 final unassignedTripsProvider = FutureProvider.autoDispose((ref) async {
   final page = await ref
       .watch(tripRepositoryProvider)
       .list(status: 'unassigned', page: 1, perPage: 50);
-  return page.isEmpty ? sampleUnassignedTripsPage() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleUnassignedTrips(),
+    page: 1,
+    perPage: 50,
+    matches: (item) => matchesStatus(item.status, 'unassigned'),
+  );
 });
 
 final tripDetailProvider = FutureProvider.autoDispose.family((ref, int id) async {

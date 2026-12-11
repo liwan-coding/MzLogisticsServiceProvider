@@ -28,6 +28,7 @@ import '../../fleet/presentation/fleet_screen.dart';
 import '../../fleet/presentation/import_fleet_sheet.dart';
 import '../../trucks/presentation/trucks_screen.dart';
 import '../../../shared/samples/sample_data.dart';
+import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
 
 final equipmentPageProvider = StateProvider<int>((ref) => 1);
@@ -35,15 +36,30 @@ final equipmentSearchProvider = StateProvider<String>((ref) => '');
 final equipmentStatusProvider = StateProvider<String?>((ref) => null);
 final equipmentPlacementProvider = StateProvider<String?>((ref) => null);
 final equipmentListProvider = FutureProvider.autoDispose((ref) async {
-  final page = await ref
-      .watch(fleetRepositoryProvider)
-      .equipment(
-        page: ref.watch(equipmentPageProvider),
-        search: ref.watch(equipmentSearchProvider),
-        status: ref.watch(equipmentStatusProvider),
-        placement: ref.watch(equipmentPlacementProvider),
+  final pageNumber = ref.watch(equipmentPageProvider);
+  final search = ref.watch(equipmentSearchProvider);
+  final status = ref.watch(equipmentStatusProvider);
+  final placement = ref.watch(equipmentPlacementProvider);
+  final page = await ref.watch(fleetRepositoryProvider).equipment(
+        page: pageNumber,
+        search: search,
+        status: status,
+        placement: placement,
       );
-  return page.isEmpty ? sampleEquipmentPage() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleEquipment(),
+    page: pageNumber,
+    matches: (item) {
+      final placementOk = placement == null ||
+          placement.isEmpty ||
+          (placement == 'company' && item.isCompanyEquipment) ||
+          (placement == 'truck' && !item.isCompanyEquipment);
+      return matchesStatus(item.status, status) &&
+          matchesAnyNeedle([item.name, item.type, item.truckPlate], search) &&
+          placementOk;
+    },
+  );
 });
 
 class EquipmentScreen extends ConsumerWidget {

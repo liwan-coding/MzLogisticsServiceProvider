@@ -18,6 +18,7 @@ import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/samples/sample_data.dart';
+import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
 
 final quotationStatusProvider = StateProvider<String?>((ref) => null);
@@ -27,16 +28,34 @@ final quotationDateToProvider = StateProvider<String?>((ref) => null);
 final quotationPageProvider = StateProvider<int>((ref) => 1);
 
 final quotationsProvider = FutureProvider.autoDispose((ref) async {
-  final page = await ref
-      .watch(quotationRepositoryProvider)
-      .list(
-        page: ref.watch(quotationPageProvider),
-        status: ref.watch(quotationStatusProvider),
-        search: ref.watch(quotationSearchProvider),
-        dateFrom: ref.watch(quotationDateFromProvider),
-        dateTo: ref.watch(quotationDateToProvider),
+  final pageNumber = ref.watch(quotationPageProvider);
+  final status = ref.watch(quotationStatusProvider);
+  final search = ref.watch(quotationSearchProvider);
+  final dateFrom = ref.watch(quotationDateFromProvider);
+  final dateTo = ref.watch(quotationDateToProvider);
+  final page = await ref.watch(quotationRepositoryProvider).list(
+        page: pageNumber,
+        status: status,
+        search: search,
+        dateFrom: dateFrom,
+        dateTo: dateTo,
       );
-  return page.isEmpty ? sampleQuotationsPage() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleQuotations(),
+    page: pageNumber,
+    matches: (item) =>
+        matchesStatus(item.status, status) &&
+        matchesAnyNeedle(
+          [item.reference, item.shipment?.reference, item.truckTypeLabel],
+          search,
+        ) &&
+        matchesDateRange(
+          item.createdAt ?? item.transportStartDate ?? item.validUntil,
+          from: dateFrom,
+          to: dateTo,
+        ),
+  );
 });
 
 class QuotationsScreen extends ConsumerWidget {

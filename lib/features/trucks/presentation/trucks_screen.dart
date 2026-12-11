@@ -24,6 +24,7 @@ import '../../../shared/widgets/record_details_dialog.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/samples/sample_data.dart';
+import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
 
 final truckStatusProvider = StateProvider<String?>((ref) => null);
@@ -31,14 +32,25 @@ final truckSearchProvider = StateProvider<String>((ref) => '');
 final truckPageProvider = StateProvider<int>((ref) => 1);
 
 final trucksProvider = FutureProvider.autoDispose((ref) async {
-  final page = await ref
-      .watch(fleetRepositoryProvider)
-      .trucks(
-        page: ref.watch(truckPageProvider),
-        status: ref.watch(truckStatusProvider),
-        search: ref.watch(truckSearchProvider),
+  final pageNumber = ref.watch(truckPageProvider);
+  final status = ref.watch(truckStatusProvider);
+  final search = ref.watch(truckSearchProvider);
+  final page = await ref.watch(fleetRepositoryProvider).trucks(
+        page: pageNumber,
+        status: status,
+        search: search,
       );
-  return page.isEmpty ? sampleTrucksPage() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleTrucks(),
+    page: pageNumber,
+    matches: (item) =>
+        matchesStatus(item.status, status) &&
+        matchesAnyNeedle(
+          [item.plateNumber, item.make, item.model, item.typeLabel, item.type],
+          search,
+        ),
+  );
 });
 
 class TrucksScreen extends ConsumerWidget {

@@ -16,6 +16,7 @@ import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/samples/sample_data.dart';
+import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
 
 final jobStatusProvider = StateProvider<String?>((ref) => null);
@@ -25,16 +26,34 @@ final jobDateToProvider = StateProvider<String?>((ref) => null);
 final jobPageProvider = StateProvider<int>((ref) => 1);
 
 final jobsProvider = FutureProvider.autoDispose((ref) async {
-  final page = await ref
-      .watch(jobRepositoryProvider)
-      .list(
-        page: ref.watch(jobPageProvider),
-        status: ref.watch(jobStatusProvider),
-        search: ref.watch(jobSearchProvider),
-        dateFrom: ref.watch(jobDateFromProvider),
-        dateTo: ref.watch(jobDateToProvider),
+  final pageNumber = ref.watch(jobPageProvider);
+  final status = ref.watch(jobStatusProvider);
+  final search = ref.watch(jobSearchProvider);
+  final dateFrom = ref.watch(jobDateFromProvider);
+  final dateTo = ref.watch(jobDateToProvider);
+  final page = await ref.watch(jobRepositoryProvider).list(
+        page: pageNumber,
+        status: status,
+        search: search,
+        dateFrom: dateFrom,
+        dateTo: dateTo,
       );
-  return page.isEmpty ? sampleJobsPage() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleJobs(),
+    page: pageNumber,
+    matches: (item) =>
+        matchesStatus(item.status, status) &&
+        matchesAnyNeedle(
+          [item.reference, item.shipment?.reference, item.shipment?.pickupCity],
+          search,
+        ) &&
+        matchesDateRange(
+          item.shipment?.requiredDate ?? item.shipment?.createdAt,
+          from: dateFrom,
+          to: dateTo,
+        ),
+  );
 });
 
 final jobDetailProvider = FutureProvider.autoDispose.family((ref, int id) async {

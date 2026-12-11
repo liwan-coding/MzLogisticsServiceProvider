@@ -146,7 +146,11 @@ Shipment? sampleShipmentById(int id) {
 }
 
 Paginated<Shipment> sampleShipmentsPage() => samplePage(sampleShipments());
-Paginated<Shipment> sampleOpenShipments() => sampleShipmentsPage();
+Paginated<Shipment> sampleOpenShipments() => samplePage(
+      sampleShipments()
+          .where((item) => item.status == 'published')
+          .toList(growable: false),
+    );
 
 List<Quotation> sampleQuotations() => [
       Quotation(
@@ -240,7 +244,15 @@ TransportJob? sampleJobById(int id) {
 }
 
 Paginated<TransportJob> sampleJobsPage() => samplePage(sampleJobs());
-Paginated<TransportJob> sampleActiveJobs() => sampleJobsPage();
+Paginated<TransportJob> sampleActiveJobs() => samplePage(
+      sampleJobs()
+          .where(
+            (item) =>
+                item.status == 'pending_dispatch' ||
+                item.status == 'in_progress',
+          )
+          .toList(growable: false),
+    );
 
 List<AppUser> sampleDrivers() => const [
       AppUser(

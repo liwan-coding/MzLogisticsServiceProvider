@@ -14,6 +14,7 @@ import '../../../../shared/providers/session_provider.dart';
 import '../../../../shared/widgets/equal_grid.dart';
 import '../../../../shared/widgets/icon_well.dart';
 import '../../../../shared/widgets/status_badge.dart';
+import '../../../../shared/samples/sample_filters.dart';
 import '../sample_dashboard.dart';
 import 'dashboard_kpi.dart';
 
@@ -22,13 +23,24 @@ final dashboardOpenShipmentsProvider =
   final page = await ref
       .watch(shipmentRepositoryProvider)
       .list(status: 'published', page: 1);
-  return page.isEmpty ? sampleOpenShipments() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleShipments(),
+    page: 1,
+    matches: (item) => matchesStatus(item.status, 'published'),
+  );
 });
 
 final dashboardActiveJobsProvider =
     FutureProvider.autoDispose<Paginated<TransportJob>>((ref) async {
   final page = await ref.watch(jobRepositoryProvider).list(page: 1);
-  return page.isEmpty ? sampleActiveJobs() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleJobs(),
+    page: 1,
+    matches: (item) =>
+        item.status == 'pending_dispatch' || item.status == 'in_progress',
+  );
 });
 
 final dashboardTransitTripsProvider =
@@ -36,7 +48,13 @@ final dashboardTransitTripsProvider =
   final page = await ref
       .watch(tripRepositoryProvider)
       .list(status: 'in_transit', page: 1, perPage: 5);
-  return page.isEmpty ? sampleTransitTrips() : page;
+  return resolveFilteredPage(
+    live: page,
+    samples: sampleTransitTripsList(),
+    page: 1,
+    perPage: 5,
+    matches: (item) => matchesStatus(item.status, 'in_transit'),
+  );
 });
 
 class DashboardQueueGrid extends StatelessWidget {
