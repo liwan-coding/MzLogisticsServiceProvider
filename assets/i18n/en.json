@@ -188,6 +188,7 @@
   "status": {
     "draft": "Draft",
     "published": "Published",
+    "quoted": "Quoted",
     "awarded": "Awarded",
     "cancelled": "Cancelled",
     "expired": "Expired",

@@ -188,6 +188,7 @@
   "status": {
     "draft": "مسودة",
     "published": "منشور",
+    "quoted": "تم التسعير",
     "awarded": "تم الترسية",
     "cancelled": "ملغى",
     "expired": "منتهٍ",
