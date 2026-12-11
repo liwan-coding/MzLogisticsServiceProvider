@@ -157,7 +157,7 @@ extension IconToneColors on IconTone {
   Color get onDark {
     return switch (this) {
       IconTone.teal => const Color(0xFFB8F0F0),
-      IconTone.coral => const Color(0xFFFDE68A),
+      IconTone.coral => const Color(0xFFBFDBFE),
       IconTone.info => const Color(0xFFC9E4F8),
       IconTone.success => const Color(0xFFC6ECD8),
       IconTone.warning => const Color(0xFFFFE0A8),
