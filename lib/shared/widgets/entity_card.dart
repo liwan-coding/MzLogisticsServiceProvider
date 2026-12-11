@@ -287,17 +287,14 @@ class _PhoneEntityCard extends StatelessWidget {
                           ),
                         ),
                       ],
-                      if (quietAction != null) ...[
-                        const SizedBox(height: 2),
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: quietAction,
-                        ),
-                      ],
                     ],
                   ),
                 ),
-                const SizedBox(width: 6),
+                if (quietAction != null) ...[
+                  const SizedBox(width: 4),
+                  quietAction,
+                ],
+                const SizedBox(width: 4),
                 if (status != null) ...[
                   status,
                   const SizedBox(width: 2),
