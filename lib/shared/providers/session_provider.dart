@@ -117,16 +117,22 @@ class SessionNotifier extends Notifier<SessionState> {
   }
 
   Future<void> restore() async {
+    var finished = false;
+    // Hard deadline so a hung web storage /auth/me call cannot pin Splash forever.
+    final watchdog = Timer(const Duration(seconds: 8), () {
+      if (!finished && !state.ready) {
+        state = const SessionState(ready: true);
+      }
+    });
     try {
-      await _restore().timeout(
-        const Duration(seconds: 12),
-        onTimeout: () {
-          if (!state.ready) {
-            state = const SessionState(ready: true);
-          }
-        },
-      );
+      await _restore().timeout(const Duration(seconds: 8));
     } catch (_) {
+      if (!state.ready) {
+        state = const SessionState(ready: true);
+      }
+    } finally {
+      finished = true;
+      watchdog.cancel();
       if (!state.ready) {
         state = const SessionState(ready: true);
       }
@@ -141,7 +147,10 @@ class SessionNotifier extends Notifier<SessionState> {
       return;
     }
     try {
-      final user = await ref.read(authRepositoryProvider).me();
+      final user = await ref
+          .read(authRepositoryProvider)
+          .me()
+          .timeout(const Duration(seconds: 6));
       state = SessionState(ready: true, token: token, user: user);
     } catch (_) {
       await storage.clear();

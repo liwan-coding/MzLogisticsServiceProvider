@@ -138,6 +138,9 @@
     }
     window.addEventListener('flutter-first-frame', hideSplash);
     document.addEventListener('flutter-first-frame', hideSplash);
+    // If the engine never paints (stale DWDS / failed load), don't leave the
+    // HTML splash covering the page forever.
+    setTimeout(hideSplash, 10000);
   </script>
 </body>
 </html>
