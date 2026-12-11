@@ -37,7 +37,7 @@ class IconWell extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: tone.background,
-        borderRadius: BorderRadius.circular(AppColors.radius),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(icon, size: _icon, color: tone.foreground),
     );
@@ -57,11 +57,11 @@ class BrandMark extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         gradient: AppColors.accentGradient,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x33FFC107),
-            blurRadius: 10,
+            color: Color(0x330D9488),
+            blurRadius: 12,
             offset: Offset(0, 4),
           ),
         ],
@@ -69,7 +69,7 @@ class BrandMark extends StatelessWidget {
       child: Text(
         'MX',
         style: TextStyle(
-          color: AppColors.onAccent,
+          color: AppColors.white,
           fontWeight: FontWeight.w800,
           fontSize: size * 0.33,
           height: 1,

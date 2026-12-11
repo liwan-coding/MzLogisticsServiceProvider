@@ -378,11 +378,18 @@ class _TopBar extends ConsumerWidget {
     final user = ref.watch(sessionProvider).user;
     final initials = _initials(user?.name ?? '');
     return Container(
-      height: 64,
+      height: 68,
       padding: EdgeInsets.symmetric(horizontal: Breakpoints.isLarge(context) ? 32 : 20),
       decoration: const BoxDecoration(
         color: AppColors.white,
         border: Border(bottom: BorderSide(color: AppColors.border)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x060F172A),
+            blurRadius: 10,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -520,7 +527,20 @@ class _Sidebar extends ConsumerWidget {
         .toList();
 
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: AppColors.sidebarGradient),
+      decoration: BoxDecoration(
+        color: AppColors.sidebar,
+        border: const BorderDirectional(end: BorderSide(color: AppColors.border)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0x0A0F172A),
+            blurRadius: 18,
+            offset: Offset(
+              Directionality.of(context) == TextDirection.rtl ? -4 : 4,
+              0,
+            ),
+          ),
+        ],
+      ),
       child: Material(
         color: Colors.transparent,
         child: SafeArea(
@@ -530,41 +550,57 @@ class _Sidebar extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
                   child: Row(
                     children: [
                       const BrandMark(),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: Text(
-                          context.tr('app.tagline'),
-                          style: const TextStyle(
-                            color: AppColors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 18,
-                            height: 1.25,
-                            letterSpacing: 0,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.tr('app.name'),
+                              style: const TextStyle(
+                                color: AppColors.ink,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 17,
+                                height: 1.2,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              context.tr('app.tagline'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontWeight: FontWeight.w500,
+                                fontSize: 12,
+                                height: 1.25,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: Color(0x14FFFFFF)),
+                const Divider(height: 1, color: AppColors.border),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(10, 12, 10, 16),
+                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
                     children: [
                       for (final group in sections) ...[
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+                          padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
                           child: Text(
-                            context.tr(navSectionLabel(group.section)),
+                            context.tr(navSectionLabel(group.section)).toUpperCase(),
                             style: const TextStyle(
-                              color: AppColors.onSidebarMuted,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0,
+                              color: AppColors.muted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.6,
                               height: 1.35,
                             ),
                           ),
@@ -574,12 +610,12 @@ class _Sidebar extends ConsumerWidget {
                             item: item,
                             selected: location == item.path || location.startsWith('${item.path}/'),
                           ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                       ],
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: Color(0x14FFFFFF)),
+                const Divider(height: 1, color: AppColors.border),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
                   child: TextButton.icon(
@@ -593,20 +629,31 @@ class _Sidebar extends ConsumerWidget {
                         await ref.read(sessionProvider.notifier).logout();
                       }
                     },
-                    icon: const Icon(Icons.logout, color: AppColors.onSidebarMuted),
+                    icon: const Icon(Icons.logout, color: AppColors.muted),
                     label: Text(
                       context.tr('nav.logout'),
-                      style: const TextStyle(color: AppColors.onSidebarMuted),
+                      style: const TextStyle(color: AppColors.muted),
                     ),
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: Text(
-                    user?.organization?.name ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: AppColors.onSidebarMuted, fontSize: 12),
+                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppColors.coralSoft,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      user?.organization?.name ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.coralDeep,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -635,15 +682,17 @@ class _SideItem extends StatelessWidget {
             Navigator.of(context).pop();
           }
         },
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? const Color(0x22FFFFFF) : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
+            color: selected ? AppColors.tealSoft : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
             border: selected
-                ? const BorderDirectional(start: BorderSide(color: AppColors.coral, width: 3))
+                ? const BorderDirectional(
+                    start: BorderSide(color: AppColors.coral, width: 3),
+                  )
                 : null,
           ),
           child: Row(
@@ -653,17 +702,18 @@ class _SideItem extends StatelessWidget {
                 height: 32,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: selected
-                      ? AppColors.coral.withValues(alpha: 0.22)
-                      : Colors.white.withValues(alpha: 0.10),
+                  color: selected ? AppColors.white : AppColors.chipBg,
                   borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: selected ? AppColors.teal.withValues(alpha: 0.25) : AppColors.border,
+                  ),
                 ),
                 child: Icon(
                   selected ? item.selectedIcon : item.icon,
                   size: 18,
                   color: selected
-                      ? const Color(0xFFFFE3A3)
-                      : PageVisuals.of(item.path).tone.onDark,
+                      ? AppColors.teal800
+                      : PageVisuals.of(item.path).tone.foreground,
                 ),
               ),
               const SizedBox(width: 10),
@@ -671,8 +721,9 @@ class _SideItem extends StatelessWidget {
                 child: Text(
                   context.tr(item.labelKey),
                   style: TextStyle(
-                    color: selected ? AppColors.white : AppColors.onSidebarMuted,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    color: selected ? AppColors.tealDeep : AppColors.ink,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    fontSize: 13.5,
                   ),
                 ),
               ),

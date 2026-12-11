@@ -1,64 +1,84 @@
 import 'package:flutter/material.dart';
 
+/// Kargolink-inspired light SaaS tokens: gray canvas, teal primary, soft pink accent.
 class AppColors {
   const AppColors._();
 
-  static const Color ink = Color(0xFF142426);
-  static const Color teal = Color(0xFF00A6A6);
-  static const Color teal800 = Color(0xFF008C8C);
-  static const Color tealMid = Color(0xFF006666);
-  static const Color tealDeep = Color(0xFF003D3D);
-  static const Color tealSoft = Color(0xFFE3F6F6);
-  static const Color coral = Color(0xFFFFC107);
-  static const Color coralDeep = Color(0xFFC49200);
-  static const Color coralSoft = Color(0xFFFFF6E0);
-  static const Color onAccent = Color(0xFF142426);
-  static const Color surface = Color(0xFFF3F8F8);
-  static const Color border = Color(0xFFD4E3E3);
-  static const Color hoverBorder = Color(0xFFB7CECE);
-  static const Color rowHover = Color(0xFFE7F5F5);
-  static const Color muted = Color(0xFF5C6D6D);
+  static const Color ink = Color(0xFF0F172A);
+  static const Color teal = Color(0xFF0D9488);
+  static const Color teal800 = Color(0xFF0F766E);
+  static const Color tealMid = Color(0xFF14B8A6);
+  static const Color tealDeep = Color(0xFF115E59);
+  static const Color tealSoft = Color(0xFFCCFBF1);
+
+  /// Soft pink accent (Kargolink-style highlight).
+  static const Color coral = Color(0xFFF472B6);
+  static const Color coralDeep = Color(0xFFDB2777);
+  static const Color coralSoft = Color(0xFFFCE7F3);
+  static const Color onAccent = Color(0xFFFFFFFF);
+
+  static const Color surface = Color(0xFFF3F4F6);
+  static const Color border = Color(0xFFE5E7EB);
+  static const Color hoverBorder = Color(0xFFCBD5E1);
+  static const Color rowHover = Color(0xFFF0FDFA);
+  static const Color muted = Color(0xFF64748B);
   static const Color white = Color(0xFFFFFFFF);
-  static const Color sidebar = tealDeep;
-  static const Color sidebarHover = Color(0xFF0A5555);
-  static const Color onSidebar = Color(0xFFF3FFFF);
-  static const Color onSidebarMuted = Color(0xFFB5D6D6);
-  static const Color success = Color(0xFF2F6B4F);
-  static const Color successSoft = Color(0xFFE5F2EA);
-  static const Color danger = Color(0xFFB42318);
-  static const Color dangerSoft = Color(0xFFFEECEC);
-  static const Color warning = Color(0xFFB7791F);
-  static const Color warningSoft = Color(0xFFF7EFD9);
-  static const Color info = Color(0xFF1F6F8F);
-  static const Color infoSoft = Color(0xFFE4F3F6);
-  static const Color chipBg = Color(0xFFE8F2F2);
-  static const Color accentSoft = Color(0x33FFC107);
-  static const Color focusRing = Color(0x3300A6A6);
-  static const double radius = 12;
+
+  /// Light sidebar (not dark nav).
+  static const Color sidebar = white;
+  static const Color sidebarHover = Color(0xFFF8FAFC);
+  static const Color onSidebar = ink;
+  static const Color onSidebarMuted = Color(0xFF64748B);
+
+  static const Color success = Color(0xFF15803D);
+  static const Color successSoft = Color(0xFFDCFCE7);
+  static const Color danger = Color(0xFFDC2626);
+  static const Color dangerSoft = Color(0xFFFEE2E2);
+  static const Color warning = Color(0xFFD97706);
+  static const Color warningSoft = Color(0xFFFEF3C7);
+  static const Color info = Color(0xFF0284C7);
+  static const Color infoSoft = Color(0xFFE0F2FE);
+  static const Color chipBg = Color(0xFFF1F5F9);
+  static const Color accentSoft = Color(0x33F472B6);
+  static const Color focusRing = Color(0x330D9488);
+  static const double radius = 16;
 
   static const Color navy = teal;
   static const Color amber = coral;
-  static const Color accentFrom = Color(0xFF2EC4C4);
+  static const Color accentFrom = tealMid;
   static const Color accentTo = teal;
   static const Color navyMuted = onSidebarMuted;
 
   static const LinearGradient accentGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFFFD54F), coral],
-    stops: [0.05, 0.86],
+    colors: [Color(0xFF2DD4BF), teal],
+    stops: [0.05, 0.9],
   );
 
   static const LinearGradient sidebarGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [teal800, tealMid, tealDeep],
-    stops: [0, 0.42, 1],
+    colors: [white, white],
+  );
+
+  /// Auth / splash brand panel (kept teal; shell sidebar is light).
+  static const LinearGradient brandPanelGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF14B8A6), teal800, tealDeep],
+    stops: [0, 0.55, 1],
   );
 
   static const LinearGradient primaryGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF2EC4C4), teal],
+    colors: [tealMid, teal],
+  );
+
+  static const LinearGradient pinkSoftGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFBCFE8), coralSoft],
   );
 }

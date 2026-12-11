@@ -77,14 +77,14 @@ class DashboardSection extends StatelessWidget {
             Text(
               title,
               style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
                 letterSpacing: 0,
                 color: AppColors.ink,
                 height: 1.35,
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             child,
           ],
         ),
@@ -148,9 +148,10 @@ class _KpiTile extends StatelessWidget {
       onTap: metric.onTap,
       radius: AppColors.radius,
       decoration: BoxDecoration(
-        color: colors.background,
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(AppColors.radius),
         border: Border.all(color: AppColors.border),
+        boxShadow: dashboardCardShadow,
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 148),
@@ -168,23 +169,30 @@ class _KpiTile extends StatelessWidget {
                         tone: colors.iconTone,
                         size: IconWellSize.md,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          metric.label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            height: 1.35,
-                            color: AppColors.ink,
-                          ),
+                      const Spacer(),
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: colors.accent,
+                          shape: BoxShape.circle,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 14),
+                  Text(
+                    metric.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      height: 1.35,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
@@ -192,10 +200,10 @@ class _KpiTile extends StatelessWidget {
                       metric.value,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 30,
+                        fontWeight: FontWeight.w700,
                         height: 1.15,
-                        letterSpacing: rtl ? 0 : -0.4,
+                        letterSpacing: rtl ? 0 : -0.5,
                         color: AppColors.ink,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -207,7 +215,7 @@ class _KpiTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 12.5,
                       height: 1.45,
                       color: AppColors.muted,
                     ),
@@ -217,10 +225,15 @@ class _KpiTile extends StatelessWidget {
             ),
             PositionedDirectional(
               start: 0,
-              top: 0,
-              bottom: 0,
+              top: 18,
+              bottom: 18,
               width: 4,
-              child: ColoredBox(color: colors.accent),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.accent,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
             ),
           ],
         ),
@@ -241,9 +254,10 @@ class _AttentionTile extends StatelessWidget {
       onTap: item.onTap,
       radius: AppColors.radius,
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.white,
         borderRadius: BorderRadius.circular(AppColors.radius),
         border: Border.all(color: AppColors.border),
+        boxShadow: dashboardCardShadow,
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 84),
@@ -310,10 +324,15 @@ class _AttentionTile extends StatelessWidget {
             ),
             PositionedDirectional(
               start: 0,
-              top: 0,
-              bottom: 0,
+              top: 14,
+              bottom: 14,
               width: 4,
-              child: ColoredBox(color: colors.accent),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.accent,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
             ),
           ],
         ),
@@ -456,42 +475,38 @@ class _ToneColors {
   final IconTone iconTone;
 }
 
-Color _toneWash(Color soft) {
-  return Color.alphaBlend(soft.withValues(alpha: 0.72), AppColors.white);
-}
-
 _ToneColors _toneColors(DashboardKpiTone tone) {
   return switch (tone) {
     DashboardKpiTone.neutral => const _ToneColors(
-      background: AppColors.surface,
+      background: AppColors.white,
       accent: AppColors.teal,
       icon: AppColors.teal800,
-      pill: AppColors.chipBg,
+      pill: AppColors.tealSoft,
       iconTone: IconTone.teal,
     ),
-    DashboardKpiTone.info => _ToneColors(
-      background: _toneWash(AppColors.infoSoft),
+    DashboardKpiTone.info => const _ToneColors(
+      background: AppColors.white,
       accent: AppColors.info,
       icon: AppColors.info,
       pill: AppColors.infoSoft,
       iconTone: IconTone.info,
     ),
-    DashboardKpiTone.warning => _ToneColors(
-      background: _toneWash(AppColors.warningSoft),
-      accent: AppColors.warning,
-      icon: AppColors.warning,
-      pill: AppColors.warningSoft,
-      iconTone: IconTone.warning,
+    DashboardKpiTone.warning => const _ToneColors(
+      background: AppColors.white,
+      accent: AppColors.coral,
+      icon: AppColors.coralDeep,
+      pill: AppColors.coralSoft,
+      iconTone: IconTone.coral,
     ),
-    DashboardKpiTone.success => _ToneColors(
-      background: _toneWash(AppColors.successSoft),
+    DashboardKpiTone.success => const _ToneColors(
+      background: AppColors.white,
       accent: AppColors.success,
       icon: AppColors.success,
       pill: AppColors.successSoft,
       iconTone: IconTone.success,
     ),
-    DashboardKpiTone.danger => _ToneColors(
-      background: _toneWash(AppColors.dangerSoft),
+    DashboardKpiTone.danger => const _ToneColors(
+      background: AppColors.white,
       accent: AppColors.danger,
       icon: AppColors.danger,
       pill: AppColors.dangerSoft,
@@ -501,12 +516,12 @@ _ToneColors _toneColors(DashboardKpiTone tone) {
 }
 
 const dashboardCardShadow = [
-  BoxShadow(color: Color(0x0F142426), blurRadius: 2, offset: Offset(0, 1)),
-  BoxShadow(color: Color(0x0F142426), blurRadius: 24, offset: Offset(0, 8)),
+  BoxShadow(color: Color(0x080F172A), blurRadius: 2, offset: Offset(0, 1)),
+  BoxShadow(color: Color(0x0A0F172A), blurRadius: 20, offset: Offset(0, 8)),
 ];
 
 const dashboardCardHoverShadow = [
-  BoxShadow(color: Color(0x1A142426), blurRadius: 22, offset: Offset(0, 10)),
+  BoxShadow(color: Color(0x140F172A), blurRadius: 24, offset: Offset(0, 10)),
 ];
 
 const dashboardPanelDecoration = BoxDecoration(

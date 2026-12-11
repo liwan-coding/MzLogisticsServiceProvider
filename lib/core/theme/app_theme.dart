@@ -22,7 +22,7 @@ class AppTheme {
       primary: AppColors.teal,
       onPrimary: AppColors.white,
       secondary: AppColors.coral,
-      onSecondary: AppColors.onAccent,
+      onSecondary: AppColors.white,
       surface: AppColors.white,
       onSurface: AppColors.ink,
       error: AppColors.danger,

@@ -66,7 +66,7 @@ class _SplashMark extends StatelessWidget {
       height: 1.2,
     );
     final taglineStyle = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(color: AppColors.onSidebarMuted, height: 1.4);
+        ?.copyWith(color: const Color(0xFFCCFBF1), height: 1.4);
 
     return Column(
       mainAxisSize: MainAxisSize.min,

@@ -205,7 +205,7 @@ class _BrandPanel extends ConsumerWidget {
     final wide = MediaQuery.sizeOf(context).width >= 1100;
 
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: AppColors.sidebarGradient),
+      decoration: const BoxDecoration(gradient: AppColors.brandPanelGradient),
       child: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth < AuthScaffold._minUsableSize ||
