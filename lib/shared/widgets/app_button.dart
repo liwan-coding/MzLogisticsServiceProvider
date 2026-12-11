@@ -12,6 +12,7 @@ class AppButton extends StatelessWidget {
     this.amber = false,
     this.outlined = false,
     this.pill = true,
+    this.compact = false,
     this.icon,
   });
 
@@ -23,6 +24,8 @@ class AppButton extends StatelessWidget {
   final bool outlined;
   /// Fully stadium / pill ends (circular radius). Defaults on for primary CTAs.
   final bool pill;
+  /// Dense phone CTA — shorter padding, intrinsic width.
+  final bool compact;
   final IconData? icon;
 
   @override
@@ -30,10 +33,14 @@ class AppButton extends StatelessWidget {
     final shape = pill
         ? const StadiumBorder()
         : RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
+    final minSize = compact ? const Size(0, 36) : const Size(48, 44);
+    final padding = compact
+        ? const EdgeInsets.symmetric(horizontal: 14, vertical: 8)
+        : const EdgeInsets.symmetric(horizontal: 18, vertical: 12);
     final child = loading
         ? SizedBox(
-            width: 18,
-            height: 18,
+            width: compact ? 16 : 18,
+            height: compact ? 16 : 18,
             child: CircularProgressIndicator(
               strokeWidth: 2,
               color: amber ? AppColors.onAccent : AppColors.white,
@@ -43,17 +50,48 @@ class AppButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                _ButtonIcon(icon: icon!),
-                const SizedBox(width: 8),
+                Icon(icon, size: compact ? 16 : 18),
+                SizedBox(width: compact ? 6 : 8),
               ],
-              Text(label),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: compact ? 13 : null,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ],
           );
+
+    ButtonStyle styleFor({Color? background, Color? foreground}) {
+      return (outlined
+              ? OutlinedButton.styleFrom(
+                  foregroundColor: foreground ?? AppColors.teal800,
+                  minimumSize: minSize,
+                  tapTargetSize: compact
+                      ? MaterialTapTargetSize.shrinkWrap
+                      : MaterialTapTargetSize.padded,
+                  padding: padding,
+                  shape: shape,
+                )
+              : FilledButton.styleFrom(
+                  backgroundColor: background,
+                  foregroundColor: foreground,
+                  minimumSize: minSize,
+                  tapTargetSize: compact
+                      ? MaterialTapTargetSize.shrinkWrap
+                      : MaterialTapTargetSize.padded,
+                  padding: padding,
+                  shape: shape,
+                  shadowColor: Colors.transparent,
+                ))
+          as ButtonStyle;
+    }
 
     final button = outlined
         ? OutlinedButton(
             onPressed: loading ? null : onPressed,
-            style: OutlinedButton.styleFrom(shape: shape),
+            style: styleFor(),
             child: child,
           )
         : amber
@@ -64,18 +102,19 @@ class AppButton extends StatelessWidget {
                 ),
                 child: FilledButton(
                   onPressed: loading ? null : onPressed,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    foregroundColor: AppColors.onAccent,
-                    shadowColor: Colors.transparent,
-                    shape: shape,
+                  style: styleFor(
+                    background: Colors.transparent,
+                    foreground: AppColors.onAccent,
                   ),
                   child: child,
                 ),
               )
             : FilledButton(
                 onPressed: loading ? null : onPressed,
-                style: FilledButton.styleFrom(shape: shape),
+                style: styleFor(
+                  background: AppColors.teal,
+                  foreground: AppColors.white,
+                ),
                 child: child,
               );
 
@@ -83,16 +122,5 @@ class AppButton extends StatelessWidget {
       return button;
     }
     return SizedBox(width: double.infinity, child: button);
-  }
-}
-
-class _ButtonIcon extends StatelessWidget {
-  const _ButtonIcon({required this.icon});
-
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Icon(icon, size: 18);
   }
 }

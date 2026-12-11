@@ -180,7 +180,9 @@ class PageHeader extends StatelessWidget {
             AppButton(
               label: action.label,
               icon: action.icon,
-              outlined: action.outlined || (!action.primary && headerActions.length > 1),
+              compact: phone,
+              outlined: action.outlined ||
+                  (!action.primary && headerActions.length > 1),
               onPressed: action.onPressed,
             ),
         ];
@@ -189,11 +191,13 @@ class PageHeader extends StatelessWidget {
         (a) => a.primary,
         orElse: () => headerActions.last,
       );
-      final secondary = headerActions.where((a) => !identical(a, primary)).toList();
+      final secondary =
+          headerActions.where((a) => !identical(a, primary)).toList();
       return [
         AppButton(
           label: primary.label,
           icon: primary.icon,
+          compact: true,
           onPressed: primary.onPressed,
         ),
         if (secondary.isNotEmpty)
@@ -221,9 +225,9 @@ class PageHeader extends StatelessWidget {
                 side: BorderSide(color: AppColors.border),
               ),
               child: const SizedBox(
-                width: 40,
-                height: 40,
-                child: Icon(Icons.more_horiz, color: AppColors.ink),
+                width: 36,
+                height: 36,
+                child: Icon(Icons.more_horiz, color: AppColors.ink, size: 20),
               ),
             ),
           ),
