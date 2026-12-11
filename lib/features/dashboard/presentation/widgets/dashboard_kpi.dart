@@ -4,6 +4,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/page_visuals.dart';
 import '../../../../shared/widgets/equal_grid.dart';
 import '../../../../shared/widgets/icon_well.dart';
+import '../../../../shared/widgets/phone_list.dart';
 
 enum DashboardKpiTone { neutral, info, warning, success, danger }
 
@@ -67,24 +68,30 @@ class DashboardSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phone = isPhoneLayout(context);
     return DecoratedBox(
       decoration: dashboardPanelDecoration,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+        padding: EdgeInsets.fromLTRB(
+          phone ? 14 : 20,
+          phone ? 14 : 18,
+          phone ? 14 : 20,
+          phone ? 14 : 18,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               title,
-              style: const TextStyle(
-                fontSize: 17,
+              style: TextStyle(
+                fontSize: phone ? 16 : 17,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0,
                 color: AppColors.ink,
                 height: 1.35,
               ),
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: phone ? 12 : 18),
             child,
           ],
         ),
@@ -100,9 +107,12 @@ class DashboardKpiGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phone = isPhoneLayout(context);
     return EqualGrid(
-      minItemWidth: 220,
-      children: [for (final metric in metrics) _KpiTile(metric: metric)],
+      minItemWidth: phone ? 148 : 220,
+      children: [
+        for (final metric in metrics) _KpiTile(metric: metric, compact: phone),
+      ],
     );
   }
 }
@@ -112,53 +122,16 @@ class DashboardAttentionList extends StatelessWidget {
 
   final List<DashboardAttentionItem> items;
 
-  static const double _phoneBreakpoint = 600;
-
   @override
   Widget build(BuildContext context) {
-    final narrow = MediaQuery.sizeOf(context).width < _phoneBreakpoint;
-    if (narrow) {
-      return _MobileAttentionList(items: items);
+    if (isPhoneLayout(context)) {
+      return MobileGroupedShell(
+        children: [for (final item in items) _MobileAttentionRow(item: item)],
+      );
     }
     return EqualGrid(
       minItemWidth: 220,
       children: [for (final item in items) _AttentionTile(item: item)],
-    );
-  }
-}
-
-/// Native-style grouped list for phone widths (no floating card grid).
-class _MobileAttentionList extends StatelessWidget {
-  const _MobileAttentionList({required this.items});
-
-  final List<DashboardAttentionItem> items;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.chipBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: Column(
-          children: [
-            for (var i = 0; i < items.length; i++) ...[
-              if (i > 0)
-                const Divider(
-                  height: 1,
-                  thickness: 1,
-                  indent: 58,
-                  endIndent: 12,
-                  color: AppColors.border,
-                ),
-              _MobileAttentionRow(item: items[i]),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }
@@ -248,9 +221,7 @@ class _MobileAttentionRow extends StatelessWidget {
                 ),
                 const SizedBox(width: 2),
                 Icon(
-                  Directionality.of(context) == TextDirection.rtl
-                      ? Icons.chevron_left
-                      : Icons.chevron_right,
+                  phoneChevronOf(context),
                   size: 22,
                   color: AppColors.muted.withValues(alpha: 0.85),
                 ),
@@ -270,6 +241,12 @@ class DashboardQuickLinkGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isPhoneLayout(context)) {
+      return MobileGroupedShell(
+        dividerIndent: 52,
+        children: [for (final link in links) _MobileQuickLinkRow(link: link)],
+      );
+    }
     return EqualGrid(
       minItemWidth: 220,
       children: [for (final link in links) _QuickLinkTile(link: link)],
@@ -277,30 +254,101 @@ class DashboardQuickLinkGrid extends StatelessWidget {
   }
 }
 
+class _MobileQuickLinkRow extends StatelessWidget {
+  const _MobileQuickLinkRow({required this.link});
+
+  final DashboardQuickLink link;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.white,
+      child: InkWell(
+        onTap: link.onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
+            child: Row(
+              children: [
+                IconWell(icon: link.icon, tone: link.tone, size: IconWellSize.sm),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        link.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        link.hint,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.muted,
+                          height: 1.25,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  phoneChevronOf(context),
+                  size: 22,
+                  color: AppColors.muted.withValues(alpha: 0.85),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _KpiTile extends StatelessWidget {
-  const _KpiTile({required this.metric});
+  const _KpiTile({required this.metric, this.compact = false});
 
   final DashboardKpi metric;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final colors = _toneColors(metric.tone);
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final radius = compact ? 14.0 : AppColors.radius;
     return _DashboardCard(
       onTap: metric.onTap,
-      radius: AppColors.radius,
+      radius: radius,
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppColors.radius),
+        borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: AppColors.border),
-        boxShadow: dashboardCardShadow,
+        boxShadow: compact ? const [] : dashboardCardShadow,
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 148),
+        constraints: BoxConstraints(minHeight: compact ? 108 : 148),
         child: Stack(
           children: [
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(18, 16, 16, 14),
+              padding: EdgeInsetsDirectional.fromSTEB(
+                compact ? 14 : 18,
+                compact ? 12 : 16,
+                compact ? 12 : 16,
+                compact ? 10 : 14,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -309,12 +357,12 @@ class _KpiTile extends StatelessWidget {
                       IconWell(
                         icon: metric.icon,
                         tone: colors.iconTone,
-                        size: IconWellSize.md,
+                        size: compact ? IconWellSize.sm : IconWellSize.md,
                       ),
                       const Spacer(),
                       Container(
-                        width: 8,
-                        height: 8,
+                        width: compact ? 7 : 8,
+                        height: compact ? 7 : 8,
                         decoration: BoxDecoration(
                           color: colors.accent,
                           shape: BoxShape.circle,
@@ -322,19 +370,19 @@ class _KpiTile extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: compact ? 10 : 14),
                   Text(
                     metric.label,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
+                    style: TextStyle(
+                      fontSize: compact ? 12 : 13,
                       fontWeight: FontWeight.w600,
-                      height: 1.35,
+                      height: 1.3,
                       color: AppColors.muted,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: compact ? 6 : 8),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
@@ -342,7 +390,7 @@ class _KpiTile extends StatelessWidget {
                       metric.value,
                       maxLines: 1,
                       style: TextStyle(
-                        fontSize: 30,
+                        fontSize: compact ? 24 : 30,
                         fontWeight: FontWeight.w700,
                         height: 1.15,
                         letterSpacing: rtl ? 0 : -0.5,
@@ -351,25 +399,27 @@ class _KpiTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    metric.hint ?? '',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      height: 1.45,
-                      color: AppColors.muted,
+                  if (!compact || (metric.hint != null && metric.hint!.isNotEmpty)) ...[
+                    SizedBox(height: compact ? 4 : 8),
+                    Text(
+                      metric.hint ?? '',
+                      maxLines: compact ? 1 : 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: compact ? 11.5 : 12.5,
+                        height: 1.35,
+                        color: AppColors.muted,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
             PositionedDirectional(
               start: 0,
-              top: 18,
-              bottom: 18,
-              width: 4,
+              top: compact ? 12 : 18,
+              bottom: compact ? 12 : 18,
+              width: compact ? 3 : 4,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: colors.accent,

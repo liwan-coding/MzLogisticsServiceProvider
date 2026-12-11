@@ -13,6 +13,7 @@ import '../../../../shared/models/trip.dart';
 import '../../../../shared/providers/session_provider.dart';
 import '../../../../shared/widgets/equal_grid.dart';
 import '../../../../shared/widgets/icon_well.dart';
+import '../../../../shared/widgets/phone_list.dart';
 import '../../../../shared/widgets/status_badge.dart';
 import '../../../../shared/samples/sample_filters.dart';
 import '../sample_dashboard.dart';
@@ -79,7 +80,13 @@ class DashboardQueueGrid extends StatelessWidget {
     if (panels.isEmpty) {
       return const SizedBox.shrink();
     }
-    return EqualGrid(minItemWidth: 320, maxColumns: 3, children: panels);
+    final phone = isPhoneLayout(context);
+    return EqualGrid(
+      minItemWidth: phone ? 280 : 320,
+      maxColumns: phone ? 1 : 3,
+      gap: phone ? 10 : 16,
+      children: panels,
+    );
   }
 }
 
@@ -364,18 +371,19 @@ class _QueueRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final phone = isPhoneLayout(context);
     return InkWell(
       onTap: row.onTap,
       mouseCursor: SystemMouseCursors.click,
       hoverColor: AppColors.rowHover,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: BoxConstraints(minHeight: phone ? 56 : 48),
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(4, 10, 8, 10),
+          padding: EdgeInsetsDirectional.fromSTEB(4, phone ? 12 : 10, 4, phone ? 12 : 10),
           child: Row(
             children: [
-              if (MediaQuery.sizeOf(context).width < 760) ...[
-                Icon(row.icon, size: 18, color: AppColors.teal800),
+              if (phone || MediaQuery.sizeOf(context).width < 760) ...[
+                Icon(row.icon, size: phone ? 20 : 18, color: AppColors.teal800),
                 const SizedBox(width: 10),
               ],
               Expanded(
@@ -387,27 +395,37 @@ class _QueueRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        height: 1.3,
+                        fontWeight: FontWeight.w700,
+                        fontSize: phone ? 15 : null,
+                        height: 1.25,
                       ),
                     ),
                     if (row.meta.isNotEmpty) ...[
                       const SizedBox(height: 2),
                       Text(
                         row.meta,
-                        maxLines: 2,
+                        maxLines: phone ? 1 : 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: AppColors.muted,
-                          height: 1.4,
+                          fontSize: phone ? 12 : null,
+                          height: 1.3,
                         ),
                       ),
                     ],
                   ],
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               StatusBadge(status: row.status),
+              if (phone) ...[
+                const SizedBox(width: 2),
+                Icon(
+                  phoneChevronOf(context),
+                  size: 22,
+                  color: AppColors.muted.withValues(alpha: 0.85),
+                ),
+              ],
             ],
           ),
         ),

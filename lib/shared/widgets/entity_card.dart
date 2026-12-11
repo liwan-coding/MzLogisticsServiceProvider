@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/page_visuals.dart';
 import 'icon_well.dart';
+import 'phone_list.dart';
 
 class EntityFact {
   const EntityFact({
@@ -44,6 +45,21 @@ class EntityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isPhoneLayout(context)) {
+      return _PhoneEntityCard(
+        title: title,
+        subtitle: subtitle,
+        meta: meta,
+        facts: facts,
+        icon: icon,
+        leading: leading,
+        tone: tone,
+        trailing: trailing,
+        footer: footer,
+        onTap: onTap,
+      );
+    }
+
     final leadingWidget =
         leading ??
         (icon == null
@@ -121,6 +137,140 @@ class EntityCard extends StatelessWidget {
             const Divider(height: 1, color: AppColors.border),
             Padding(
               padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
+              child: footer,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PhoneEntityCard extends StatelessWidget {
+  const _PhoneEntityCard({
+    required this.title,
+    required this.subtitle,
+    required this.meta,
+    required this.facts,
+    required this.icon,
+    required this.leading,
+    required this.tone,
+    required this.trailing,
+    required this.footer,
+    required this.onTap,
+  });
+
+  final String title;
+  final String? subtitle;
+  final List<String> meta;
+  final List<EntityFact> facts;
+  final IconData? icon;
+  final Widget? leading;
+  final IconTone tone;
+  final Widget? trailing;
+  final Widget? footer;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final leadingWidget = leading ??
+        (icon == null
+            ? null
+            : IconWell(icon: icon!, tone: tone, size: IconWellSize.sm));
+    final subtitleLine = [
+      if (subtitle != null && subtitle!.trim().isNotEmpty) subtitle!.trim(),
+      ...meta.map((line) => line.trim()).where(_hasText),
+    ].take(1).join(' · ');
+    final visibleFacts = [
+      for (final fact in facts)
+        if (_hasText(fact.value)) fact,
+    ].take(2).toList(growable: false);
+
+    return Material(
+      color: AppColors.white,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 6, 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    if (leadingWidget != null) ...[
+                      leadingWidget,
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                              height: 1.25,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                          if (subtitleLine.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              subtitleLine,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                height: 1.25,
+                              ),
+                            ),
+                          ],
+                          if (visibleFacts.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              visibleFacts
+                                  .map((f) => '${f.label}: ${f.value.trim()}')
+                                  .join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 11.5,
+                                height: 1.25,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (trailing != null) ...[
+                      const SizedBox(width: 6),
+                      trailing!,
+                    ],
+                    if (onTap != null)
+                      Icon(
+                        phoneChevronOf(context),
+                        size: 22,
+                        color: AppColors.muted.withValues(alpha: 0.85),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (footer != null) ...[
+            const Divider(height: 1, color: AppColors.border),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 2, 8, 4),
               child: footer,
             ),
           ],

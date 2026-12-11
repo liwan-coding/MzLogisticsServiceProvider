@@ -15,6 +15,7 @@ import '../../../shared/widgets/filter_bar.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/samples/sample_data.dart';
 import '../../../shared/samples/sample_filters.dart';
+import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
 
 final notificationStatusProvider = StateProvider<String?>((ref) => null);
@@ -85,27 +86,37 @@ class NotificationsScreen extends ConsumerWidget {
               icon: Icons.notifications_outlined,
             ),
             builder: (data) {
+              final cards = [
+                for (final item in data.items)
+                  EntityCard(
+                    title: _title(context, item),
+                    subtitle: _body(context, item),
+                    icon: item.isUnread
+                        ? Icons.notifications_active_rounded
+                        : Icons.notifications_outlined,
+                    tone: item.isUnread ? IconTone.coral : IconTone.muted,
+                    facts: [
+                      EntityFact(
+                        icon: Icons.schedule_outlined,
+                        label: context.tr('common.createdAt'),
+                        value: Formatters.dateTime(item.createdAt, locale: locale),
+                      ),
+                    ],
+                    onTap: () => _open(context, ref, item),
+                  ),
+              ];
+              if (isPhoneLayout(context)) {
+                return MobileGroupedShell(
+                  dividerIndent: 52,
+                  children: cards,
+                );
+              }
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (var index = 0; index < data.items.length; index++) ...[
+                  for (var index = 0; index < cards.length; index++) ...[
                     if (index > 0) const SizedBox(height: 10),
-                    EntityCard(
-                      title: _title(context, data.items[index]),
-                      subtitle: _body(context, data.items[index]),
-                      icon: data.items[index].isUnread
-                          ? Icons.notifications_active_rounded
-                          : Icons.notifications_outlined,
-                      tone: data.items[index].isUnread ? IconTone.coral : IconTone.muted,
-                      facts: [
-                        EntityFact(
-                          icon: Icons.schedule_outlined,
-                          label: context.tr('common.createdAt'),
-                          value: Formatters.dateTime(data.items[index].createdAt, locale: locale),
-                        ),
-                      ],
-                      onTap: () => _open(context, ref, data.items[index]),
-                    ),
+                    cards[index],
                   ],
                 ],
               );

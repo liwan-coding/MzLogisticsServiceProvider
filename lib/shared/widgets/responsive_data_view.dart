@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import 'phone_list.dart';
 
 class DataColumnSpec {
   const DataColumnSpec(this.label, {this.flex = 1});
@@ -51,13 +52,25 @@ class ResponsiveDataView<T> extends StatelessWidget {
       builder: (context, constraints) {
         final table = constraints.maxWidth >= 720;
         if (!table) {
+          final phone = isPhoneWidth(constraints.maxWidth);
+          final list = phone
+              ? MobileGroupedShell(
+                  dividerIndent: 52,
+                  children: [for (final item in items) cardBuilder(item)],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final item in items) ...[
+                      cardBuilder(item),
+                      const SizedBox(height: 10),
+                    ],
+                  ],
+                );
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final item in items) ...[
-                cardBuilder(item),
-                const SizedBox(height: 10),
-              ],
+              list,
               if (pagination != null) ...[
                 const SizedBox(height: 6),
                 PaginationBar(pagination: pagination!),

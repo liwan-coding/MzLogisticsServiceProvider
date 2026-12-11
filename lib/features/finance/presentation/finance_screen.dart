@@ -26,6 +26,7 @@ import '../../../shared/widgets/status_badge.dart';
 import 'request_withdrawal_dialog.dart';
 import '../../../shared/samples/sample_data.dart';
 import '../../../shared/samples/sample_filters.dart';
+import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
 
 final paymentStatusProvider = StateProvider<String?>((ref) => null);
@@ -376,9 +377,11 @@ class _WalletHeader extends ConsumerWidget {
             IconTone.info,
           ),
         ];
+        final phone = isPhoneLayout(context);
         return EqualGrid(
-          minItemWidth: 200,
-          maxColumns: 4,
+          minItemWidth: phone ? 148 : 200,
+          maxColumns: phone ? 2 : 4,
+          gap: phone ? 8 : 16,
           children: [
             for (final card in cards)
               MetricCard(

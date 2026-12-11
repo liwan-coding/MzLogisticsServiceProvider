@@ -21,6 +21,7 @@ import '../../../shared/widgets/icon_well.dart';
 import '../../../shared/widgets/info_grid.dart';
 import '../../../shared/widgets/metric_card.dart';
 import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../company/presentation/company_screen.dart';
@@ -757,38 +758,65 @@ class _UserRoster extends ConsumerWidget {
           if (filtered.isEmpty)
             EmptyState(message: context.tr('users.empty'), icon: Icons.groups_outlined)
           else
-            for (final user in filtered)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: EntityCard(
-                  title: user.name?.trim().isNotEmpty == true ? user.name! : (user.email ?? '—'),
-                  icon: Icons.person_outline_rounded,
-                  tone: user.isActive ? IconTone.teal : IconTone.muted,
-                  trailing: StatusBadge(status: user.isActive ? 'active' : 'inactive'),
-                  facts: [
-                    EntityFact(
-                      icon: Icons.mail_outline,
-                      label: context.tr('auth.email'),
-                      value: user.email ?? '',
+            Builder(
+              builder: (context) {
+                final cards = [
+                  for (final user in filtered)
+                    EntityCard(
+                      title: user.name?.trim().isNotEmpty == true
+                          ? user.name!
+                          : (user.email ?? '—'),
+                      icon: Icons.person_outline_rounded,
+                      tone: user.isActive ? IconTone.teal : IconTone.muted,
+                      trailing: StatusBadge(
+                        status: user.isActive ? 'active' : 'inactive',
+                      ),
+                      facts: [
+                        EntityFact(
+                          icon: Icons.mail_outline,
+                          label: context.tr('auth.email'),
+                          value: user.email ?? '',
+                        ),
+                        EntityFact(
+                          icon: Icons.badge_outlined,
+                          label: context.tr('common.type'),
+                          value: _userTypeLabel(context, user.userType),
+                        ),
+                        EntityFact(
+                          icon: Icons.shield_outlined,
+                          label: context.tr('users.roles'),
+                          value: user.roles
+                              .map((role) => _roleTitleForName(context, roles, role))
+                              .join(' · '),
+                        ),
+                        EntityFact(
+                          icon: Icons.schedule_outlined,
+                          label: context.tr('users.lastLogin'),
+                          value: Formatters.dateTime(
+                            user.lastLoginAt,
+                            locale: locale,
+                          ),
+                        ),
+                      ],
                     ),
-                    EntityFact(
-                      icon: Icons.badge_outlined,
-                      label: context.tr('common.type'),
-                      value: _userTypeLabel(context, user.userType),
-                    ),
-                    EntityFact(
-                      icon: Icons.shield_outlined,
-                      label: context.tr('users.roles'),
-                      value: user.roles.map((role) => _roleTitleForName(context, roles, role)).join(' · '),
-                    ),
-                    EntityFact(
-                      icon: Icons.schedule_outlined,
-                      label: context.tr('users.lastLogin'),
-                      value: Formatters.dateTime(user.lastLoginAt, locale: locale),
-                    ),
+                ];
+                if (isPhoneLayout(context)) {
+                  return MobileGroupedShell(
+                    dividerIndent: 52,
+                    children: cards,
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final card in cards)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: card,
+                      ),
                   ],
-                ),
-              ),
+                );
+              },
+            ),
         ],
       ),
     );

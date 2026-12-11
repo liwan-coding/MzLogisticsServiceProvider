@@ -19,6 +19,7 @@ import '../../../shared/widgets/icon_well.dart';
 import '../../../shared/widgets/info_grid.dart';
 import '../../../shared/widgets/metric_card.dart';
 import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../trips/presentation/trips_screen.dart';
 import '../domain/dispatch_plan.dart';
@@ -107,12 +108,15 @@ class DispatchScreen extends ConsumerWidget {
                         group.trips.length),
               );
 
+              final phone = isPhoneLayout(context);
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   EqualGrid(
-                    maxColumns: 3,
+                    minItemWidth: phone ? 148 : 200,
+                    maxColumns: phone ? 3 : 3,
+                    gap: phone ? 8 : 16,
                     children: [
                       MetricCard(
                         label: context.tr('dispatch.waitingJobs'),
@@ -134,9 +138,9 @@ class DispatchScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: phone ? 12 : 16),
                   for (var i = 0; i < groups.length; i++) ...[
-                    if (i > 0) const SizedBox(height: 12),
+                    if (i > 0) SizedBox(height: phone ? 8 : 12),
                     _DispatchGroupCard(group: groups[i]),
                   ],
                 ],
@@ -161,22 +165,23 @@ class _DispatchGroupCard extends ConsumerWidget {
     final route = routeLabelOf(context, first.pickupCity, first.deliveryCity);
     final quoted = job?.quotation?.dispatchTruckCount ?? group.trips.length;
 
+    final phone = isPhoneLayout(context);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(phone ? 12 : 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const IconWell(
+                IconWell(
                   icon: Icons.assignment_ind_outlined,
                   tone: IconTone.warning,
-                  size: IconWellSize.md,
+                  size: phone ? IconWellSize.sm : IconWellSize.md,
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: phone ? 10 : 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,12 +191,15 @@ class _DispatchGroupCard extends ConsumerWidget {
                             first.reference ??
                             context.tr('dispatch.queue'),
                         style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
+                            ?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontSize: phone ? 15 : null,
+                        ),
                       ),
-                      const SizedBox(height: 6),
+                      SizedBox(height: phone ? 4 : 6),
                       Wrap(
                         spacing: 8,
-                        runSpacing: 8,
+                        runSpacing: 6,
                         children: [
                           StatusBadge(status: job?.status ?? first.status),
                           if (route != null)
@@ -213,18 +221,19 @@ class _DispatchGroupCard extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 14),
+            SizedBox(height: phone ? 10 : 14),
             Text(
               context.tr('dispatch.tripsInQueue'),
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                 color: AppColors.muted,
                 fontWeight: FontWeight.w600,
+                fontSize: phone ? 12 : null,
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: phone ? 6 : 8),
             for (final trip in group.trips) ...[
               _TripQueueTile(trip: trip),
-              const SizedBox(height: 8),
+              SizedBox(height: phone ? 6 : 8),
             ],
             const SizedBox(height: 4),
             Wrap(
@@ -269,12 +278,16 @@ class _TripQueueTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phone = isPhoneLayout(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.symmetric(
+        horizontal: phone ? 10 : 12,
+        vertical: phone ? 10 : 12,
+      ),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(phone ? 12 : 10),
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -291,7 +304,12 @@ class _TripQueueTile extends StatelessWidget {
               children: [
                 Text(
                   trip.reference ?? context.tr('trips.detailTitle'),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: phone ? 14 : null,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -301,12 +319,25 @@ class _TripQueueTile extends StatelessWidget {
                     unit: trip.quantityUnit,
                     weightTons: trip.plannedWeightTons,
                   ),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: phone ? 12 : 13,
+                  ),
                 ),
               ],
             ),
           ),
           StatusBadge(status: trip.status),
+          if (phone) ...[
+            const SizedBox(width: 2),
+            Icon(
+              phoneChevronOf(context),
+              size: 20,
+              color: AppColors.muted.withValues(alpha: 0.85),
+            ),
+          ],
         ],
       ),
     );
