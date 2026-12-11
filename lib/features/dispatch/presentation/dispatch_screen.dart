@@ -13,7 +13,6 @@ import '../../../shared/providers/session_provider.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
-import '../../../shared/widgets/equal_grid.dart';
 import '../../../shared/widgets/filter_bar.dart';
 import '../../../shared/widgets/icon_well.dart';
 import '../../../shared/widgets/info_grid.dart';
@@ -118,36 +117,38 @@ class DispatchScreen extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  EqualGrid(
-                    // Phone: dense 2-col (Equal last-row width via EqualGrid).
-                    minItemWidth: phone ? 140 : 200,
-                    maxColumns: phone ? 2 : 3,
-                    gap: phone ? 8 : 16,
-                    children: [
-                      MetricCard(
-                        label: context.tr('dispatch.waitingTrips'),
-                        value: '$waitingTrips',
-                        icon: Icons.route_outlined,
-                        tone: IconTone.coral,
-                        compact: phone,
-                      ),
-                      MetricCard(
-                        label: context.tr('dispatch.waitingJobs'),
-                        value: '${groups.length}',
-                        icon: Icons.work_outline_rounded,
-                        tone: IconTone.warning,
-                        compact: phone,
-                      ),
-                      MetricCard(
-                        label: context.tr('dispatch.quotedNeed'),
-                        value: '$quotedTrucks',
-                        icon: Icons.fire_truck_outlined,
-                        tone: IconTone.teal,
-                        compact: phone,
-                      ),
-                    ],
+                  // Tight strip: trips → jobs → trucks (content-sized, no stretch).
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        MetricCard(
+                          label: context.tr('dispatch.waitingTrips'),
+                          value: '$waitingTrips',
+                          icon: Icons.route_outlined,
+                          tone: IconTone.coral,
+                          tight: true,
+                        ),
+                        MetricCard(
+                          label: context.tr('dispatch.waitingJobs'),
+                          value: '${groups.length}',
+                          icon: Icons.work_outline_rounded,
+                          tone: IconTone.warning,
+                          tight: true,
+                        ),
+                        MetricCard(
+                          label: context.tr('dispatch.quotedNeed'),
+                          value: '$quotedTrucks',
+                          icon: Icons.fire_truck_outlined,
+                          tone: IconTone.teal,
+                          tight: true,
+                        ),
+                      ],
+                    ),
                   ),
-                  SizedBox(height: phone ? 14 : 16),
+                  SizedBox(height: phone ? 12 : 14),
                   for (var i = 0; i < groups.length; i++) ...[
                     if (i > 0) SizedBox(height: phone ? 12 : 12),
                     _DispatchGroupCard(group: groups[i]),

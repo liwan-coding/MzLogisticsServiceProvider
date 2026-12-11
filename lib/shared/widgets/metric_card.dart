@@ -14,6 +14,8 @@ class MetricCard extends StatelessWidget {
     this.hint,
     this.onTap,
     this.compact = false,
+    /// Content-sized chip (no stretch). Used by Dispatch KPI strip.
+    this.tight = false,
   });
 
   final String label;
@@ -23,12 +25,18 @@ class MetricCard extends StatelessWidget {
   final String? hint;
   final VoidCallback? onTap;
   final bool compact;
+  final bool tight;
 
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final phone = isPhoneLayout(context);
-    final dense = compact || phone;
+    final dense = compact || phone || tight;
+
+    if (tight) {
+      return _tightCard(rtl: rtl);
+    }
+
     final body = ConstrainedBox(
       constraints: BoxConstraints(minHeight: dense ? 72 : 132),
       child: Padding(
@@ -127,6 +135,77 @@ class MetricCard extends StatelessWidget {
     return Material(
       color: Color.alphaBlend(
         tone.background.withValues(alpha: dense ? 0.5 : 0.72),
+        AppColors.white,
+      ),
+      elevation: 0,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? body
+          : InkWell(onTap: onTap, customBorder: shape, child: body),
+    );
+  }
+
+  Widget _tightCard({required bool rtl}) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+      side: BorderSide(color: tone.foreground.withValues(alpha: 0.16)),
+    );
+    final body = Padding(
+      padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Container(
+              width: 22,
+              height: 22,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: tone.background,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, size: 12, color: tone.foreground),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 11,
+                  height: 1.2,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  height: 1.1,
+                  letterSpacing: rtl ? 0 : -0.2,
+                  color: AppColors.ink,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    return Material(
+      color: Color.alphaBlend(
+        tone.background.withValues(alpha: 0.55),
         AppColors.white,
       ),
       elevation: 0,
