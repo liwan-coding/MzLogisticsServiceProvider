@@ -13,12 +13,12 @@ import '../../fleet/presentation/fleet_screen.dart';
 import '../../fleet/presentation/import_fleet_sheet.dart';
 import '../../../core/theme/page_visuals.dart';
 import '../../../shared/widgets/app_page.dart';
-import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/entity_card.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/filter_bar.dart';
 import '../../../shared/widgets/info_grid.dart';
 import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/record_actions.dart';
 import '../../../shared/widgets/record_details_dialog.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
@@ -72,12 +72,18 @@ class TrucksScreen extends ConsumerWidget {
           PageHeader(
             title: context.tr('trucks.title'),
             subtitle: context.tr('app.companyFleetNote'),
-            actions: [
+            headerActions: [
               if (canManage) ...[
-                AppButton(
+                PageHeaderAction(
+                  label: context.tr('trucks.add'),
+                  icon: Icons.add,
+                  primary: true,
+                  onPressed: () => context.go('/trucks/new'),
+                ),
+                PageHeaderAction(
                   label: context.tr('trucks.import'),
-                  outlined: true,
                   icon: Icons.table_view_outlined,
+                  outlined: true,
                   onPressed: () => showFleetImportSheet(
                     context,
                     ref,
@@ -96,11 +102,6 @@ class TrucksScreen extends ConsumerWidget {
                       },
                     ),
                   ),
-                ),
-                AppButton(
-                  label: context.tr('trucks.add'),
-                  icon: Icons.add,
-                  onPressed: () => context.go('/trucks/new'),
                 ),
               ],
             ],
@@ -250,19 +251,21 @@ class TrucksScreen extends ConsumerWidget {
                         ? () => context.go('/trucks/${item.id}/edit')
                         : null,
                   ),
-                  footer: RecordActions(
-                    onView: () => _showTruckDetails(
-                      context,
-                      item,
-                      locale: locale,
-                      onEdit: canManage
-                          ? () => context.go('/trucks/${item.id}/edit')
-                          : null,
-                    ),
-                    onEdit: canManage
-                        ? () => context.go('/trucks/${item.id}/edit')
-                        : null,
-                  ),
+                  footer: isPhoneLayout(context)
+                      ? null
+                      : RecordActions(
+                          onView: () => _showTruckDetails(
+                            context,
+                            item,
+                            locale: locale,
+                            onEdit: canManage
+                                ? () => context.go('/trucks/${item.id}/edit')
+                                : null,
+                          ),
+                          onEdit: canManage
+                              ? () => context.go('/trucks/${item.id}/edit')
+                              : null,
+                        ),
                 ),
                 pagination: TablePagination(
                   currentPage: data.currentPage,

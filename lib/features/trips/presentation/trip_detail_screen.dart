@@ -20,6 +20,7 @@ import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/info_grid.dart';
 import '../../../shared/widgets/location_preview.dart';
 import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../dispatch/presentation/assign_sheet.dart';
@@ -40,6 +41,7 @@ class TripDetailScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(tripDetailProvider(id)),
         builder: (trip) {
           final routeLabel = routeLabelOf(context, trip.pickupCity, trip.deliveryCity);
+          final phone = isPhoneLayout(context);
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -49,41 +51,63 @@ class TripDetailScreen extends ConsumerWidget {
               PageHeader(
                 title: trip.reference ?? context.tr('trips.detailTitle'),
                 subtitle: context.tr('trips.notAJob'),
-                actions: [
-                  StatusBadge(status: trip.status),
-                  if (session.permissions.can(AppPermissions.tripsAssign) && trip.canAssign)
-                    AppButton(
-                      label: context.tr('common.assign'),
-                      amber: true,
-                      icon: Icons.assignment_ind_outlined,
-                      onPressed: () => showAssignSheet(context, ref, trip: trip),
-                    ),
-                ],
+                phoneHideChrome: true,
+                headerActions: phone
+                    ? [
+                        if (session.permissions.can(AppPermissions.tripsAssign) &&
+                            trip.canAssign)
+                          PageHeaderAction(
+                            label: context.tr('common.assign'),
+                            icon: Icons.assignment_ind_outlined,
+                            primary: true,
+                            onPressed: () =>
+                                showAssignSheet(context, ref, trip: trip),
+                          ),
+                      ]
+                    : const [],
+                actions: phone
+                    ? const []
+                    : [
+                        StatusBadge(status: trip.status),
+                        if (session.permissions.can(AppPermissions.tripsAssign) &&
+                            trip.canAssign)
+                          AppButton(
+                            label: context.tr('common.assign'),
+                            amber: true,
+                            icon: Icons.assignment_ind_outlined,
+                            onPressed: () =>
+                                showAssignSheet(context, ref, trip: trip),
+                          ),
+                      ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               ResponsiveSplit(
                 primary: SectionCard(
-                  title: context.tr('trips.detailTitle'),
-                  icon: Icons.route_outlined,
+                  title: phone ? null : context.tr('trips.detailTitle'),
+                  icon: phone ? null : Icons.route_outlined,
                   tone: IconTone.success,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       DetailHero(
-                        title: trip.reference ?? context.tr('trips.detailTitle'),
-                        subtitle: routeLabel,
+                        title: routeLabel ??
+                            (trip.reference ?? context.tr('trips.detailTitle')),
+                        subtitle: phone
+                            ? (trip.reference ?? context.tr('trips.notAJob'))
+                            : routeLabel,
                         icon: Icons.route_outlined,
                         tone: IconTone.success,
+                        compact: phone,
                         chips: [
                           StatusBadge(status: trip.status),
-                          if (trip.sequence != null)
+                          if (!phone && trip.sequence != null)
                             DetailChip(
                               label: '${context.tr('trips.sequence')} ${trip.sequence}',
                               icon: Icons.format_list_numbered_rounded,
                             ),
                         ],
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       InfoGrid(
                         fields: [
                           InfoField(

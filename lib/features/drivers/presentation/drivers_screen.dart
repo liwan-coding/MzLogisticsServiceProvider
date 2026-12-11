@@ -12,9 +12,9 @@ import '../../../shared/models/document.dart';
 import '../../../shared/models/driver_invite.dart';
 import '../../../shared/models/user.dart';
 import '../../../shared/providers/session_provider.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/page_visuals.dart';
 import '../../../shared/widgets/app_page.dart';
-import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/entity_card.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/async_body.dart';
@@ -22,6 +22,7 @@ import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/filter_bar.dart';
 import '../../../shared/widgets/info_grid.dart';
 import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/record_actions.dart';
 import '../../../shared/widgets/record_details_dialog.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
@@ -77,18 +78,19 @@ class DriversScreen extends ConsumerWidget {
           PageHeader(
             title: context.tr('drivers.title'),
             subtitle: context.tr('drivers.companyStaff'),
-            actions: [
+            headerActions: [
               if (canManage) ...[
-                AppButton(
-                  label: context.tr('drivers.import'),
-                  outlined: true,
-                  icon: Icons.table_view_outlined,
-                  onPressed: () => showImportDriversSheet(context, ref),
-                ),
-                AppButton(
+                PageHeaderAction(
                   label: context.tr('drivers.add'),
                   icon: Icons.add,
+                  primary: true,
                   onPressed: () => _openForm(context, ref),
+                ),
+                PageHeaderAction(
+                  label: context.tr('drivers.import'),
+                  icon: Icons.table_view_outlined,
+                  outlined: true,
+                  onPressed: () => showImportDriversSheet(context, ref),
                 ),
               ],
             ],
@@ -212,21 +214,23 @@ class DriversScreen extends ConsumerWidget {
                         ? () => _openForm(context, ref, item)
                         : null,
                   ),
-                  footer: _DriverRowActions(
-                    driver: item,
-                    canManage: canManage,
-                    onView: () => _showDriverDetails(
-                      context,
-                      item,
-                      locale: locale,
-                      onEdit: canManage
-                          ? () => _openForm(context, ref, item)
-                          : null,
-                    ),
-                    onEdit: canManage
-                        ? () => _openForm(context, ref, item)
-                        : null,
-                  ),
+                  footer: isPhoneLayout(context)
+                      ? null
+                      : _DriverRowActions(
+                          driver: item,
+                          canManage: canManage,
+                          onView: () => _showDriverDetails(
+                            context,
+                            item,
+                            locale: locale,
+                            onEdit: canManage
+                                ? () => _openForm(context, ref, item)
+                                : null,
+                          ),
+                          onEdit: canManage
+                              ? () => _openForm(context, ref, item)
+                              : null,
+                        ),
                 ),
                 pagination: TablePagination(
                   currentPage: data.currentPage,
@@ -271,15 +275,13 @@ class DriversScreen extends ConsumerWidget {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setState) {
-            return AlertDialog(
-              title: Text(
-                dialogContext.tr(existing == null ? 'drivers.add' : 'drivers.edit'),
-              ),
-              content: Form(
+            final isPhone = isPhoneLayout(dialogContext);
+            final formBody = Form(
                 key: formKey,
                 child: SizedBox(
-                  width: 420,
+                  width: isPhone ? null : 420,
                   child: SingleChildScrollView(
+                    padding: isPhone ? const EdgeInsets.fromLTRB(16, 8, 16, 24) : null,
                     child: Column(
                       children: [
                         AppTextField(
@@ -387,83 +389,118 @@ class DriversScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: saving ? null : () => Navigator.pop(context),
-                  child: Text(context.tr('common.cancel')),
-                ),
-                FilledButton(
-                  onPressed: saving
-                      ? null
-                      : () async {
-                          if (!formKey.currentState!.validate()) {
-                            return;
-                          }
-                          setState(() => saving = true);
-                          try {
-                            final repository = ref.read(
-                              fleetRepositoryProvider,
+              );
+            final cancelBtn = TextButton(
+              onPressed: saving ? null : () => Navigator.pop(context),
+              child: Text(context.tr('common.cancel')),
+            );
+            final saveBtn = FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (!formKey.currentState!.validate()) {
+                        return;
+                      }
+                      setState(() => saving = true);
+                      try {
+                        final repository = ref.read(
+                          fleetRepositoryProvider,
+                        );
+                        if (existing == null) {
+                          createdInvite ??= await repository.createDriver({
+                            'name': name.text.trim(),
+                            'phone': phone.text.trim(),
+                            if (email.text.trim().isNotEmpty)
+                              'email': email.text.trim(),
+                            if (license.text.isNotEmpty)
+                              'license_number': license.text.trim(),
+                            if (expiry.text.isNotEmpty)
+                              'license_expires_at': expiry.text.trim(),
+                          });
+                          final result = createdInvite!;
+                          for (final entry in pendingDocuments.entries) {
+                            await repository.uploadDriverDocument(
+                              driverId: result.driver.id,
+                              type: entry.key,
+                              bytes: entry.value.bytes,
+                              filename: entry.value.filename,
                             );
-                            if (existing == null) {
-                              createdInvite ??= await repository.createDriver({
-                                'name': name.text.trim(),
-                                'phone': phone.text.trim(),
-                                if (email.text.trim().isNotEmpty)
-                                  'email': email.text.trim(),
-                                if (license.text.isNotEmpty)
-                                  'license_number': license.text.trim(),
-                                if (expiry.text.isNotEmpty)
-                                  'license_expires_at': expiry.text.trim(),
-                              });
-                              final result = createdInvite!;
-                              for (final entry in pendingDocuments.entries) {
-                                await repository.uploadDriverDocument(
-                                  driverId: result.driver.id,
-                                  type: entry.key,
-                                  bytes: entry.value.bytes,
-                                  filename: entry.value.filename,
-                                );
-                              }
-                              pendingDocuments.clear();
-                              saved = true;
-                              closing = true;
-                              if (context.mounted) {
-                                Navigator.pop(context);
-                              }
-                            } else {
-                              await repository.updateDriver(existing.id, {
-                                'name': name.text.trim(),
-                                'phone': phone.text.trim(),
-                                'email': email.text.trim(),
-                                'license_number': license.text.trim(),
-                                'license_expires_at': expiry.text.trim(),
-                                'status': status,
-                              });
-                              saved = true;
-                              closing = true;
-                              if (context.mounted) {
-                                Navigator.pop(context);
-                              }
-                            }
-                          } on ApiException catch (error) {
-                            if (context.mounted) {
-                              showAppSnack(
-                                context,
-                                error.firstFieldError('phone') ??
-                                    error.firstFieldError('email') ??
-                                    error.message,
-                              );
-                            }
-                          } finally {
-                            if (!closing && context.mounted) {
-                              setState(() => saving = false);
-                            }
                           }
-                        },
-                  child: Text(context.tr('common.save')),
+                          pendingDocuments.clear();
+                          saved = true;
+                          closing = true;
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                          }
+                        } else {
+                          await repository.updateDriver(existing.id, {
+                            'name': name.text.trim(),
+                            'phone': phone.text.trim(),
+                            'email': email.text.trim(),
+                            'license_number': license.text.trim(),
+                            'license_expires_at': expiry.text.trim(),
+                            'status': status,
+                          });
+                          saved = true;
+                          closing = true;
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                          }
+                        }
+                      } on ApiException catch (error) {
+                        if (context.mounted) {
+                          showAppSnack(
+                            context,
+                            error.firstFieldError('phone') ??
+                                error.firstFieldError('email') ??
+                                error.message,
+                          );
+                        }
+                      } finally {
+                        if (!closing && context.mounted) {
+                          setState(() => saving = false);
+                        }
+                      }
+                    },
+              child: Text(context.tr('common.save')),
+            );
+            if (isPhone) {
+              return Dialog.fullscreen(
+                child: Scaffold(
+                  backgroundColor: AppColors.white,
+                  appBar: AppBar(
+                    title: Text(
+                      dialogContext.tr(
+                        existing == null ? 'drivers.add' : 'drivers.edit',
+                      ),
+                    ),
+                    leading: IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: saving ? null : () => Navigator.pop(context),
+                    ),
+                  ),
+                  body: formBody,
+                  bottomNavigationBar: SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: Row(
+                        children: [
+                          Expanded(child: cancelBtn),
+                          const SizedBox(width: 8),
+                          Expanded(child: saveBtn),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ],
+              );
+            }
+            return AlertDialog(
+              title: Text(
+                dialogContext.tr(existing == null ? 'drivers.add' : 'drivers.edit'),
+              ),
+              content: formBody,
+              actions: [cancelBtn, saveBtn],
             );
           },
         );

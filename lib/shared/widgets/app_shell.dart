@@ -784,8 +784,8 @@ class _MobileNavButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = context.tr(item.shortLabelKey ?? item.labelKey);
     final fullLabel = context.tr(item.labelKey);
-    final tone = PageVisuals.of(item.path).tone.foreground;
-    final color = selected ? AppColors.teal800 : tone;
+    // One accent for selected; muted for the rest (avoid per-route tones matching selected).
+    final color = selected ? AppColors.teal800 : AppColors.muted;
     return Semantics(
       button: true,
       selected: selected,

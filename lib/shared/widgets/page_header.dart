@@ -7,7 +7,25 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/page_visuals.dart';
 import '../../core/utils/breakpoints.dart';
 import '../providers/session_provider.dart';
+import 'app_button.dart';
 import 'icon_well.dart';
+import 'phone_list.dart';
+
+class PageHeaderAction {
+  const PageHeaderAction({
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.primary = false,
+    this.outlined = false,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final IconData? icon;
+  final bool primary;
+  final bool outlined;
+}
 
 class PageHeader extends StatelessWidget {
   const PageHeader({
@@ -15,19 +33,25 @@ class PageHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.actions = const [],
+    this.headerActions = const [],
     this.trailing,
     this.icon,
     this.tone,
     this.hideIcon = false,
+    this.phoneHideChrome = false,
   });
 
   final String title;
   final String? subtitle;
   final List<Widget> actions;
+  final List<PageHeaderAction> headerActions;
   final Widget? trailing;
   final IconData? icon;
   final IconTone? tone;
   final bool hideIcon;
+
+  /// When true on phone, omit the title/icon block (AppBar already shows it).
+  final bool phoneHideChrome;
 
   bool _isMostlyLtr(String value) {
     return RegExp(r'^[\x00-\x7F\-_/.:#\s]+$').hasMatch(value.trim());
@@ -39,7 +63,14 @@ class PageHeader extends StatelessWidget {
     final visual = PageVisuals.of(path);
     final resolvedIcon = icon ?? visual.icon;
     final resolvedTone = tone ?? visual.tone;
+    final phone = isPhoneLayout(context);
     final compact = MediaQuery.sizeOf(context).width < Breakpoints.phone;
+
+    final resolvedActions = _resolveActions(context);
+
+    if (phone && phoneHideChrome && resolvedActions.isEmpty && trailing == null) {
+      return const SizedBox.shrink();
+    }
 
     final titleStyle = Theme.of(context).textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w600,
@@ -49,6 +80,7 @@ class PageHeader extends StatelessWidget {
     final subtitleStyle = Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: AppColors.muted,
           height: 1.45,
+          fontSize: phone ? 13 : null,
         );
 
     final titleBlock = Column(
@@ -72,8 +104,8 @@ class PageHeader extends StatelessWidget {
       ],
     );
 
-    final lead = hideIcon
-        ? titleBlock
+    final lead = (hideIcon || (phone && phoneHideChrome))
+        ? (phone && phoneHideChrome ? const SizedBox.shrink() : titleBlock)
         : Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -90,14 +122,24 @@ class PageHeader extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final stacked = !Breakpoints.isDesktop(context) || constraints.maxWidth < 720;
-        if (stacked || actions.isEmpty && trailing == null) {
+        if (stacked || resolvedActions.isEmpty && trailing == null) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              lead,
-              if (actions.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Wrap(spacing: 8, runSpacing: 8, children: actions),
+              if (!(phone && phoneHideChrome)) lead,
+              if (resolvedActions.isNotEmpty) ...[
+                if (!(phone && phoneHideChrome)) const SizedBox(height: 10),
+                Align(
+                  alignment: phone
+                      ? AlignmentDirectional.centerEnd
+                      : AlignmentDirectional.centerStart,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: phone ? WrapAlignment.end : WrapAlignment.start,
+                    children: resolvedActions,
+                  ),
+                ),
               ],
               if (trailing != null) ...[
                 const SizedBox(height: 12),
@@ -119,7 +161,7 @@ class PageHeader extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   alignment: WrapAlignment.end,
-                  children: [...actions, ?trailing],
+                  children: [...resolvedActions, ?trailing],
                 ),
               ),
             ),
@@ -127,6 +169,67 @@ class PageHeader extends StatelessWidget {
         );
       },
     );
+  }
+
+  List<Widget> _resolveActions(BuildContext context) {
+    if (headerActions.isNotEmpty) {
+      final phone = isPhoneLayout(context);
+      if (!phone || headerActions.length == 1) {
+        return [
+          for (final action in headerActions)
+            AppButton(
+              label: action.label,
+              icon: action.icon,
+              outlined: action.outlined || (!action.primary && headerActions.length > 1),
+              onPressed: action.onPressed,
+            ),
+        ];
+      }
+      final primary = headerActions.firstWhere(
+        (a) => a.primary,
+        orElse: () => headerActions.last,
+      );
+      final secondary = headerActions.where((a) => !identical(a, primary)).toList();
+      return [
+        AppButton(
+          label: primary.label,
+          icon: primary.icon,
+          onPressed: primary.onPressed,
+        ),
+        if (secondary.isNotEmpty)
+          PopupMenuButton<int>(
+            tooltip: context.tr('common.actions'),
+            itemBuilder: (context) => [
+              for (var i = 0; i < secondary.length; i++)
+                PopupMenuItem<int>(
+                  value: i,
+                  child: Row(
+                    children: [
+                      if (secondary[i].icon != null) ...[
+                        Icon(secondary[i].icon, size: 18),
+                        const SizedBox(width: 8),
+                      ],
+                      Expanded(child: Text(secondary[i].label)),
+                    ],
+                  ),
+                ),
+            ],
+            onSelected: (index) => secondary[index].onPressed(),
+            child: Material(
+              color: AppColors.chipBg,
+              shape: const StadiumBorder(
+                side: BorderSide(color: AppColors.border),
+              ),
+              child: const SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(Icons.more_horiz, color: AppColors.ink),
+              ),
+            ),
+          ),
+      ];
+    }
+    return actions;
   }
 }
 

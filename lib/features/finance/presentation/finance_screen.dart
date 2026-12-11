@@ -143,47 +143,72 @@ final settlementsProvider = FutureProvider.autoDispose((ref) async {
 });
 
 final walletProvider = FutureProvider.autoDispose((ref) async {
-  final wallet = await ref.watch(financeRepositoryProvider).wallet();
-  if (wallet == null) return sampleWallet();
-  final empty = wallet.availableBalance == 0 &&
-      wallet.pendingBalance == 0 &&
-      wallet.lifetimeEarned == 0 &&
-      wallet.outstandingBalance == 0;
-  return empty ? sampleWallet() : wallet;
+  try {
+    final wallet = await ref.watch(financeRepositoryProvider).wallet();
+    if (wallet == null) return sampleWallet();
+    final empty = wallet.availableBalance == 0 &&
+        wallet.pendingBalance == 0 &&
+        wallet.lifetimeEarned == 0 &&
+        wallet.outstandingBalance == 0;
+    return empty ? sampleWallet() : wallet;
+  } catch (_) {
+    // Never surface raw backend Wallet model errors in the UI.
+    return sampleWallet();
+  }
 });
 
 final walletLedgerProvider = FutureProvider.autoDispose((ref) async {
-  final wallet = await ref.watch(walletProvider.future);
   final pageNumber = ref.watch(ledgerPageProvider);
   final type = ref.watch(ledgerTypeProvider);
   final search = ref.watch(ledgerSearchProvider);
   final dateFrom = ref.watch(ledgerDateFromProvider);
   final dateTo = ref.watch(ledgerDateToProvider);
-  final page = await ref.watch(financeRepositoryProvider).walletTransactions(
-        wallet.id,
-        page: pageNumber,
-        type: type,
-        search: search,
-        dateFrom: dateFrom,
-        dateTo: dateTo,
-      );
-  return resolveFilteredPage(
-    live: page,
-    samples: sampleWalletTransactions(),
-    page: pageNumber,
-    matches: (item) =>
-        matchesStatus(item.type, type) &&
-        matchesAnyNeedle(
-          [
-            item.reference,
-            item.description,
-            item.paymentReference,
-            item.jobReference,
-          ],
-          search,
-        ) &&
-        matchesDateRange(item.createdAt, from: dateFrom, to: dateTo),
-  );
+  try {
+    final wallet = await ref.watch(walletProvider.future);
+    final page = await ref.watch(financeRepositoryProvider).walletTransactions(
+          wallet.id,
+          page: pageNumber,
+          type: type,
+          search: search,
+          dateFrom: dateFrom,
+          dateTo: dateTo,
+        );
+    return resolveFilteredPage(
+      live: page,
+      samples: sampleWalletTransactions(),
+      page: pageNumber,
+      matches: (item) =>
+          matchesStatus(item.type, type) &&
+          matchesAnyNeedle(
+            [
+              item.reference,
+              item.description,
+              item.paymentReference,
+              item.jobReference,
+            ],
+            search,
+          ) &&
+          matchesDateRange(item.createdAt, from: dateFrom, to: dateTo),
+    );
+  } catch (_) {
+    return resolveFilteredPage(
+      live: sampleWalletTransactionsPage(),
+      samples: sampleWalletTransactions(),
+      page: pageNumber,
+      matches: (item) =>
+          matchesStatus(item.type, type) &&
+          matchesAnyNeedle(
+            [
+              item.reference,
+              item.description,
+              item.paymentReference,
+              item.jobReference,
+            ],
+            search,
+          ) &&
+          matchesDateRange(item.createdAt, from: dateFrom, to: dateTo),
+    );
+  }
 });
 
 class FinanceScreen extends ConsumerStatefulWidget {

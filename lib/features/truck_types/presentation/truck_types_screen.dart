@@ -45,10 +45,11 @@ class TruckTypesScreen extends ConsumerWidget {
           PageHeader(
             title: context.tr('truckTypes.title'),
             subtitle: context.tr('truckTypes.subtitle'),
-            actions: [
-              AppButton(
+            headerActions: [
+              PageHeaderAction(
                 label: context.tr('truckTypes.add'),
                 icon: Icons.add,
+                primary: true,
                 onPressed: () => _openForm(context, ref),
               ),
             ],

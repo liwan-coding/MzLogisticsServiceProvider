@@ -12,7 +12,6 @@ import '../../../shared/models/truck.dart';
 import '../../../shared/providers/session_provider.dart';
 import '../../../core/theme/page_visuals.dart';
 import '../../../shared/widgets/app_page.dart';
-import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/entity_card.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/async_body.dart';
@@ -20,6 +19,8 @@ import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/filter_bar.dart';
 import '../../../shared/widgets/info_grid.dart';
 import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/phone_list.dart';
+import '../../../shared/widgets/phone_sheet.dart';
 import '../../../shared/widgets/record_actions.dart';
 import '../../../shared/widgets/record_details_dialog.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
@@ -79,12 +80,18 @@ class EquipmentScreen extends ConsumerWidget {
         children: [
           PageHeader(
             title: context.tr('equipment.title'),
-            actions: [
+            headerActions: [
               if (canManage) ...[
-                AppButton(
+                PageHeaderAction(
+                  label: context.tr('equipment.add'),
+                  icon: Icons.add,
+                  primary: true,
+                  onPressed: () => _openForm(context, ref),
+                ),
+                PageHeaderAction(
                   label: context.tr('equipment.import'),
-                  outlined: true,
                   icon: Icons.table_view_outlined,
+                  outlined: true,
                   onPressed: () => showFleetImportSheet(
                     context,
                     ref,
@@ -104,11 +111,6 @@ class EquipmentScreen extends ConsumerWidget {
                       },
                     ),
                   ),
-                ),
-                AppButton(
-                  label: context.tr('equipment.add'),
-                  icon: Icons.add,
-                  onPressed: () => _openForm(context, ref),
                 ),
               ],
             ],
@@ -222,18 +224,20 @@ class EquipmentScreen extends ConsumerWidget {
                         ? () => _openForm(context, ref, item)
                         : null,
                   ),
-                  footer: RecordActions(
-                    onView: () => _showEquipmentDetails(
-                      context,
-                      item,
-                      onEdit: canManage
-                          ? () => _openForm(context, ref, item)
-                          : null,
-                    ),
-                    onEdit: canManage
-                        ? () => _openForm(context, ref, item)
-                        : null,
-                  ),
+                  footer: isPhoneLayout(context)
+                      ? null
+                      : RecordActions(
+                          onView: () => _showEquipmentDetails(
+                            context,
+                            item,
+                            onEdit: canManage
+                                ? () => _openForm(context, ref, item)
+                                : null,
+                          ),
+                          onEdit: canManage
+                              ? () => _openForm(context, ref, item)
+                              : null,
+                        ),
                 ),
                 pagination: TablePagination(
                   currentPage: data.currentPage,
@@ -262,171 +266,144 @@ class EquipmentScreen extends ConsumerWidget {
     var truckValue = existing?.truckId?.toString() ?? '';
     final formKey = GlobalKey<FormState>();
     final trucksFuture = ref.read(fleetRepositoryProvider).trucks(perPage: 100);
-    await showDialog<void>(
+    await showAdaptiveFormSurface<void>(
       context: context,
-      barrierDismissible: false,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(
-            context.tr(existing == null ? 'equipment.add' : 'equipment.edit'),
-          ),
-          content: SingleChildScrollView(
-            child: Form(
-              key: formKey,
-              child: SizedBox(
-                width: 420,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AppTextField(
-                      label: context.tr('equipment.name'),
-                      controller: name,
-                      required: true,
-                      validator: (value) => AppValidators.required(
-                        value,
-                        context.tr('validation.required'),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    AppTextField(
-                      label: context.tr('common.type'),
-                      controller: type,
-                    ),
-                    const SizedBox(height: 12),
-                    AppTextField(
-                      label: context.tr('equipment.quantity'),
-                      controller: quantity,
-                      required: true,
-                      keyboardType: TextInputType.number,
-                      validator: (value) => AppValidators.positiveInt(
-                        value,
-                        context.tr('validation.positive'),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    StatefulBuilder(
-                      builder: (context, setState) {
-                        return Column(
-                          children: [
-                            AppDropdown<String>(
-                              label: context.tr('common.status'),
-                              value: status,
-                              items: [
-                                for (final item in AppConfig.equipmentStatuses)
-                                  DropdownMenuItem(
-                                    value: item,
-                                    child: Text(context.l10n.status(item)),
-                                  ),
-                              ],
-                              onChanged: (value) =>
-                                  setState(() => status = value ?? status),
-                            ),
-                            const SizedBox(height: 12),
-                            FutureBuilder<Paginated<Truck>>(
-                              future: trucksFuture,
-                              builder: (context, snapshot) {
-                                final trucks = [
-                                  ...snapshot.data?.items ?? const <Truck>[],
-                                ];
-                                final selectedId = int.tryParse(truckValue);
-                                if (selectedId != null &&
-                                    !trucks.any(
-                                      (truck) => truck.id == selectedId,
-                                    )) {
-                                  trucks.insert(
-                                    0,
-                                    Truck(
-                                      id: selectedId,
-                                      plateNumber: existing?.truckPlate,
-                                    ),
-                                  );
-                                }
-                                return AppDropdown<String>(
-                                  label: context.tr('equipment.assignment'),
-                                  value: truckValue,
-                                  items: [
-                                    DropdownMenuItem(
-                                      value: '',
-                                      child: Text(
-                                        context.tr('equipment.companyPool'),
-                                      ),
-                                    ),
-                                    for (final truck in trucks)
-                                      DropdownMenuItem(
-                                        value: '${truck.id}',
-                                        child: Text(
-                                          truck.plateNumber ?? '${truck.id}',
-                                        ),
-                                      ),
-                                  ],
-                                  onChanged: (value) =>
-                                      setState(() => truckValue = value ?? ''),
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              context.tr('equipment.assignmentHint'),
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ],
+      title: context.tr(existing == null ? 'equipment.add' : 'equipment.edit'),
+      body: (context, setState) {
+        return Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppTextField(
+                label: context.tr('equipment.name'),
+                controller: name,
+                required: true,
+                validator: (value) => AppValidators.required(
+                  value,
+                  context.tr('validation.required'),
                 ),
               ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(context.tr('common.cancel')),
-            ),
-            FilledButton(
-              onPressed: () async {
-                if (!formKey.currentState!.validate()) {
-                  return;
-                }
-                final payload = {
-                  'name': name.text.trim(),
-                  'type': type.text.trim(),
-                  'quantity': int.parse(quantity.text),
-                  'status': status,
-                  'truck_id': truckValue.isEmpty ? null : int.parse(truckValue),
-                };
-                try {
-                  final repository = ref.read(fleetRepositoryProvider);
-                  if (existing == null) {
-                    await repository.createEquipment(payload);
-                  } else {
-                    await repository.updateEquipment(existing.id, payload);
-                  }
-                  ref.invalidate(equipmentListProvider);
-                  ref.invalidate(fleetEquipmentProvider);
-                  ref.invalidate(trucksProvider);
-                  if (context.mounted) {
-                    Navigator.pop(context);
-                    showAppSnack(
-                      context,
-                      context.tr(
-                        existing == null
-                            ? 'equipment.saved'
-                            : 'equipment.updated',
+              const SizedBox(height: 12),
+              AppTextField(
+                label: context.tr('common.type'),
+                controller: type,
+              ),
+              const SizedBox(height: 12),
+              AppTextField(
+                label: context.tr('equipment.quantity'),
+                controller: quantity,
+                required: true,
+                keyboardType: TextInputType.number,
+                validator: (value) => AppValidators.positiveInt(
+                  value,
+                  context.tr('validation.positive'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              AppDropdown<String>(
+                label: context.tr('common.status'),
+                value: status,
+                items: [
+                  for (final item in AppConfig.equipmentStatuses)
+                    DropdownMenuItem(
+                      value: item,
+                      child: Text(context.l10n.status(item)),
+                    ),
+                ],
+                onChanged: (value) => setState(() => status = value ?? status),
+              ),
+              const SizedBox(height: 12),
+              FutureBuilder<Paginated<Truck>>(
+                future: trucksFuture,
+                builder: (context, snapshot) {
+                  final trucks = [
+                    ...snapshot.data?.items ?? const <Truck>[],
+                  ];
+                  final selectedId = int.tryParse(truckValue);
+                  if (selectedId != null &&
+                      !trucks.any((truck) => truck.id == selectedId)) {
+                    trucks.insert(
+                      0,
+                      Truck(
+                        id: selectedId,
+                        plateNumber: existing?.truckPlate,
                       ),
                     );
                   }
-                } on ApiException catch (error) {
-                  if (context.mounted) {
-                    showAppSnack(context, error.message);
-                  }
-                }
-              },
-              child: Text(context.tr('common.save')),
-            ),
-          ],
+                  return AppDropdown<String>(
+                    label: context.tr('equipment.assignment'),
+                    value: truckValue,
+                    items: [
+                      DropdownMenuItem(
+                        value: '',
+                        child: Text(context.tr('equipment.companyPool')),
+                      ),
+                      for (final truck in trucks)
+                        DropdownMenuItem(
+                          value: '${truck.id}',
+                          child: Text(truck.plateNumber ?? '${truck.id}'),
+                        ),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => truckValue = value ?? ''),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              Text(
+                context.tr('equipment.assignmentHint'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
         );
       },
+      actions: (context, setState) => [
+        OutlinedButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.tr('common.cancel')),
+        ),
+        FilledButton(
+          onPressed: () async {
+            if (!formKey.currentState!.validate()) {
+              return;
+            }
+            final payload = {
+              'name': name.text.trim(),
+              'type': type.text.trim(),
+              'quantity': int.parse(quantity.text),
+              'status': status,
+              'truck_id': truckValue.isEmpty ? null : int.parse(truckValue),
+            };
+            try {
+              final repository = ref.read(fleetRepositoryProvider);
+              if (existing == null) {
+                await repository.createEquipment(payload);
+              } else {
+                await repository.updateEquipment(existing.id, payload);
+              }
+              ref.invalidate(equipmentListProvider);
+              ref.invalidate(fleetEquipmentProvider);
+              ref.invalidate(trucksProvider);
+              if (context.mounted) {
+                Navigator.pop(context);
+                showAppSnack(
+                  context,
+                  context.tr(
+                    existing == null ? 'equipment.saved' : 'equipment.updated',
+                  ),
+                );
+              }
+            } on ApiException catch (error) {
+              if (context.mounted) {
+                showAppSnack(context, error.message);
+              }
+            }
+          },
+          child: Text(context.tr('common.save')),
+        ),
+      ],
     );
     name.dispose();
     type.dispose();

@@ -10,6 +10,7 @@ import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/app_shell.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
 import '../../../shared/widgets/icon_well.dart';
+import '../../../shared/widgets/phone_list.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
@@ -141,6 +142,11 @@ class _MoreRow extends StatelessWidget {
                     height: 1.35,
                   ),
                 ),
+              ),
+              Icon(
+                phoneChevronOf(context),
+                size: 20,
+                color: AppColors.muted.withValues(alpha: 0.75),
               ),
             ],
           ),

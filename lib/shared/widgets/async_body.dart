@@ -47,11 +47,30 @@ class AsyncBody<T> extends StatelessWidget {
       if (error.isForbidden) {
         return context.tr('common.noPermission');
       }
-      if (error.message != 'error') {
-        return error.message;
+      final raw = error.message.trim();
+      if (_looksLikeRawBackend(raw)) {
+        return context.tr('common.error');
+      }
+      if (raw.isNotEmpty && raw != 'error') {
+        return raw;
       }
     }
+    final text = error.toString();
+    if (_looksLikeRawBackend(text)) {
+      return context.tr('common.error');
+    }
     return context.tr('common.error');
+  }
+
+  bool _looksLikeRawBackend(String value) {
+    final lower = value.toLowerCase();
+    return value.contains(r'\') ||
+        value.contains('App\\') ||
+        value.contains('Models\\') ||
+        lower.contains('app\\models') ||
+        lower.contains('sqlstate') ||
+        lower.contains('stack trace') ||
+        RegExp(r'class\s+\w+').hasMatch(value);
   }
 }
 

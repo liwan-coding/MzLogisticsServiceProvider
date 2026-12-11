@@ -6,6 +6,7 @@ import '../../core/utils/breakpoints.dart';
 import '../../core/theme/page_visuals.dart';
 import 'equal_grid.dart';
 import 'icon_well.dart';
+import 'phone_list.dart';
 
 class InfoField {
   const InfoField({
@@ -32,6 +33,30 @@ class InfoGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isPhoneLayout(context)) {
+      final visible = fields.where((f) => f.value.trim().isNotEmpty).toList();
+      if (visible.isEmpty) return const SizedBox.shrink();
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Column(
+            children: [
+              for (var i = 0; i < visible.length; i++) ...[
+                if (i > 0)
+                  const Divider(height: 1, thickness: 1, indent: 14, endIndent: 14, color: AppColors.border),
+                _PhoneInfoRow(field: visible[i]),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
     final rows = <Widget>[];
     final buffer = <InfoField>[];
 
@@ -69,6 +94,58 @@ class InfoGrid extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: rows,
     );
+  }
+}
+
+class _PhoneInfoRow extends StatelessWidget {
+  const _PhoneInfoRow({required this.field});
+
+  final InfoField field;
+
+  bool _isMostlyLtr(String value) {
+    return RegExp(r'^[\x00-\x7F\-_/.:#→\s]+$').hasMatch(value.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 4,
+            child: Text(
+              field.label,
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+                height: 1.3,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 6,
+            child: Text(
+              field.value.isEmpty ? '—' : field.value,
+              textAlign: TextAlign.end,
+              style: const TextStyle(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                height: 1.3,
+              ),
+              textDirection: _isMostlyLtr(field.value) ? TextDirection.ltr : null,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (field.onTap == null) return row;
+    return InkWell(onTap: field.onTap, child: row);
   }
 }
 
@@ -182,6 +259,7 @@ class DetailHero extends StatelessWidget {
     this.tone = IconTone.teal,
     this.subtitle,
     this.chips = const [],
+    this.compact = false,
   });
 
   final String title;
@@ -189,34 +267,44 @@ class DetailHero extends StatelessWidget {
   final IconTone tone;
   final String? subtitle;
   final List<Widget> chips;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final phone = compact || isPhoneLayout(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        IconWell(icon: icon, tone: tone, size: IconWellSize.lg),
-        const SizedBox(width: 14),
+        IconWell(
+          icon: icon,
+          tone: tone,
+          size: phone ? IconWellSize.sm : IconWellSize.lg,
+        ),
+        SizedBox(width: phone ? 10 : 14),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 title,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontSize: phone ? 17 : null,
+                    ),
               ),
               if (subtitle != null && subtitle!.trim().isNotEmpty) ...[
-                const SizedBox(height: 6),
+                SizedBox(height: phone ? 4 : 6),
                 Text(
                   subtitle!,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: AppColors.teal800,
                         fontWeight: FontWeight.w600,
+                        fontSize: phone ? 14 : null,
                       ),
                 ),
               ],
               if (chips.isNotEmpty) ...[
-                const SizedBox(height: 12),
+                SizedBox(height: phone ? 8 : 12),
                 Wrap(spacing: 8, runSpacing: 8, children: chips),
               ],
             ],

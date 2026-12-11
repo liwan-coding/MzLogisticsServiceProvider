@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import 'info_grid.dart';
+import 'phone_sheet.dart';
 
 Future<void> showRecordDetails(
   BuildContext context, {
@@ -10,42 +11,35 @@ Future<void> showRecordDetails(
   VoidCallback? onEdit,
   Widget? extra,
 }) {
-  return showDialog<void>(
+  return showPhoneSheet<void>(
     context: context,
+    title: title,
     barrierDismissible: false,
-    builder: (dialogContext) {
-      return AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-          width: 560,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                InfoGrid(fields: fields),
-                if (extra != null) ...[
-                  const SizedBox(height: 16),
-                  extra,
-                ],
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          if (onEdit != null)
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                WidgetsBinding.instance.addPostFrameCallback((_) => onEdit());
-              },
-              child: Text(dialogContext.tr('common.edit')),
-            ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(dialogContext.tr('common.close')),
-          ),
+    builder: (sheetContext) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InfoGrid(fields: fields),
+          if (extra != null) ...[
+            const SizedBox(height: 16),
+            extra,
+          ],
         ],
       );
     },
+    actions: (sheetContext) => [
+      if (onEdit != null)
+        OutlinedButton(
+          onPressed: () {
+            Navigator.pop(sheetContext);
+            WidgetsBinding.instance.addPostFrameCallback((_) => onEdit());
+          },
+          child: Text(sheetContext.tr('common.edit')),
+        ),
+      FilledButton(
+        onPressed: () => Navigator.pop(sheetContext),
+        child: Text(sheetContext.tr('common.close')),
+      ),
+    ],
   );
 }
