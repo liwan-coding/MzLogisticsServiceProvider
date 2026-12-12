@@ -248,11 +248,12 @@ class AppShell extends ConsumerWidget {
       appBar: showAppBar
           ? AppBar(
               automaticallyImplyLeading: false,
-              leadingWidth: parent == null ? 56 : 48,
+              backgroundColor: AppColors.cream,
+              surfaceTintColor: Colors.transparent,
+              // Full wordmark needs title width — never squeeze into 56px leading.
+              leadingWidth: parent == null ? 0 : 48,
               leading: parent == null
-                  ? const Center(
-                      child: BrandMark(size: 32, onDark: true, wordmark: true),
-                    )
+                  ? null
                   : IconButton(
                       tooltip: context.tr('common.back'),
                       onPressed: () => context.go(parent),
@@ -262,9 +263,15 @@ class AppShell extends ConsumerWidget {
                             : Icons.arrow_back,
                       ),
                     ),
-              titleSpacing: 4,
+              titleSpacing: parent == null ? 12 : 4,
               title: parent == null
-                  ? null
+                  ? const Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: BrandMark(
+                        size: 32,
+                        wordmark: true, // burgundy moveX on cream phone chrome
+                      ),
+                    )
                   : Row(
                       children: [
                         IconWell(icon: visual.icon, tone: visual.tone, size: IconWellSize.sm),
@@ -295,7 +302,7 @@ class AppShell extends ConsumerWidget {
               ],
             )
           : null,
-      body: ColoredBox(color: AppColors.surface, child: child),
+      body: ColoredBox(color: AppColors.cream, child: child),
       bottomNavigationBar: mobileTabs.length < 2
           ? null
           : _MobileNav(
@@ -709,7 +716,7 @@ class _MobileNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.white,
+      color: AppColors.cream,
       child: DecoratedBox(
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: AppColors.border)),

@@ -66,15 +66,14 @@ class BrandMark extends StatelessWidget {
   Widget build(BuildContext context) {
     if (wordmark) {
       final asset = onDark ? lightWordmark : darkWordmark;
-      return SizedBox(
+      // Wide wordmark: height drives scale; width follows aspect (~3.3:1).
+      return Image.asset(
+        asset,
         height: size,
-        child: Image.asset(
-          asset,
-          height: size,
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.high,
-          semanticLabel: 'moveX',
-        ),
+        fit: BoxFit.contain,
+        alignment: AlignmentDirectional.centerStart,
+        filterQuality: FilterQuality.high,
+        semanticLabel: 'moveX',
       );
     }
 
