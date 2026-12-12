@@ -158,87 +158,46 @@ class _MobileAttentionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = _toneColors(item.tone);
     return Material(
       color: AppColors.white,
       child: InkWell(
         onTap: item.onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
+          constraints: const BoxConstraints(minHeight: 52),
           child: Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
             child: Row(
               children: [
-                Container(
-                  width: 3,
-                  height: 36,
-                  margin: const EdgeInsetsDirectional.only(end: 10),
-                  decoration: BoxDecoration(
-                    color: colors.accent,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
-                ),
-                IconWell(
-                  icon: item.icon,
-                  tone: colors.iconTone,
-                  size: IconWellSize.sm,
-                ),
-                const SizedBox(width: 10),
+                Icon(item.icon, size: 20, color: AppColors.inkGray),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        item.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          height: 1.25,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        item.viewLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: AppColors.muted,
-                          height: 1.25,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
-                  padding: const EdgeInsets.symmetric(horizontal: 9),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: colors.pill,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
                   child: Text(
-                    item.count,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: colors.icon,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                    item.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                      color: AppColors.ink,
                     ),
                   ),
                 ),
-                const SizedBox(width: 2),
+                const SizedBox(width: 8),
+                Text(
+                  item.count,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(width: 4),
                 Icon(
                   phoneChevronOf(context),
-                  size: 22,
-                  color: AppColors.muted.withValues(alpha: 0.85),
+                  size: 20,
+                  color: AppColors.muted.withValues(alpha: 0.75),
                 ),
               ],
             ),
@@ -286,7 +245,12 @@ class _MobileQuickLinkRow extends StatelessWidget {
             padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
             child: Row(
               children: [
-                IconWell(icon: link.icon, tone: link.tone, size: IconWellSize.sm),
+                IconWell(
+                  icon: link.icon,
+                  tone: IconTone.muted,
+                  size: IconWellSize.sm,
+                  quiet: true,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -341,19 +305,18 @@ class _KpiTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = _toneColors(metric.tone);
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final radius = compact ? 14.0 : 16.0;
+    final radius = compact ? 12.0 : 12.0;
     return _DashboardCard(
       onTap: metric.onTap,
       radius: radius,
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: dashboardCardShadow,
+        border: Border.all(color: AppColors.border),
       ),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: compact ? 92 : 120),
+        constraints: BoxConstraints(minHeight: compact ? 88 : 112),
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             compact ? 12 : 16,
@@ -364,29 +327,10 @@ class _KpiTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: compact ? 32 : 36,
-                    height: compact ? 32 : 36,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: AppColors.tealSoft,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      metric.icon,
-                      size: compact ? 16 : 18,
-                      color: AppColors.teal800,
-                    ),
-                  ),
-                  const Spacer(),
-                  Icon(
-                    Icons.trending_up_rounded,
-                    size: 16,
-                    color: colors.accent.withValues(alpha: 0.85),
-                  ),
-                ],
+              Icon(
+                metric.icon,
+                size: compact ? 18 : 20,
+                color: AppColors.inkGray,
               ),
               SizedBox(height: compact ? 10 : 12),
               FittedBox(
@@ -397,7 +341,7 @@ class _KpiTile extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     fontSize: compact ? 22 : 26,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     height: 1.1,
                     letterSpacing: rtl ? 0 : -0.4,
                     color: AppColors.ink,
@@ -412,7 +356,7 @@ class _KpiTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: compact ? 12 : 13,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   height: 1.25,
                   color: AppColors.muted,
                 ),
@@ -432,92 +376,47 @@ class _AttentionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = _toneColors(item.tone);
     return _DashboardCard(
       onTap: item.onTap,
-      radius: AppColors.radius,
+      radius: 12,
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppColors.radius),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.border),
-        boxShadow: dashboardCardShadow,
       ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 84),
-        child: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 14, 12),
-              child: Row(
-                children: [
-                  IconWell(
-                    icon: item.icon,
-                    tone: colors.iconTone,
-                    size: IconWellSize.md,
+        constraints: const BoxConstraints(minHeight: 72),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
+          child: Row(
+            children: [
+              Icon(item.icon, size: 20, color: AppColors.inkGray),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  item.label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    height: 1.35,
+                    color: AppColors.ink,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          item.label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            height: 1.35,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          item.viewLabel,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.muted,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: colors.pill,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      item.count,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: colors.icon,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            PositionedDirectional(
-              start: 0,
-              top: 14,
-              bottom: 14,
-              width: 4,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.accent,
-                  borderRadius: BorderRadius.circular(99),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Text(
+                item.count,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -545,7 +444,12 @@ class _QuickLinkTile extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              IconWell(icon: link.icon, tone: link.tone, size: IconWellSize.lg),
+              IconWell(
+                icon: link.icon,
+                tone: IconTone.muted,
+                size: IconWellSize.md,
+                quiet: true,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -616,21 +520,19 @@ class _DashboardCardState extends State<_DashboardCard> {
       child: AnimatedContainer(
         duration: Duration(milliseconds: reduceMotion ? 0 : 180),
         curve: Curves.easeOut,
-        transform: Matrix4.translationValues(0, lifted ? -2 : 0, 0),
-        transformAlignment: Alignment.center,
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: widget.onTap,
             borderRadius: radius,
-            hoverColor: Colors.transparent,
+            hoverColor: AppColors.rowHover.withValues(alpha: 0.35),
             splashColor: AppColors.rowHover,
             child: Ink(
               decoration: widget.decoration.copyWith(
                 borderRadius: radius,
-                boxShadow: lifted
-                    ? dashboardCardHoverShadow
-                    : (widget.decoration.boxShadow ?? dashboardCardShadow),
+                border: Border.all(
+                  color: lifted ? AppColors.hoverBorder : AppColors.border,
+                ),
               ),
               child: widget.child,
             ),
@@ -641,81 +543,19 @@ class _DashboardCardState extends State<_DashboardCard> {
   }
 }
 
-class _ToneColors {
-  const _ToneColors({
-    required this.background,
-    required this.accent,
-    required this.icon,
-    required this.pill,
-    required this.iconTone,
-  });
+/// Quiet border cards — no stacked glow shadows.
+const dashboardCardShadow = <BoxShadow>[];
 
-  final Color background;
-  final Color accent;
-  final Color icon;
-  final Color pill;
-  final IconTone iconTone;
-}
-
-_ToneColors _toneColors(DashboardKpiTone tone) {
-  return switch (tone) {
-    DashboardKpiTone.neutral => const _ToneColors(
-      background: AppColors.white,
-      accent: AppColors.teal,
-      icon: AppColors.teal800,
-      pill: AppColors.tealSoft,
-      iconTone: IconTone.teal,
-    ),
-    DashboardKpiTone.info => const _ToneColors(
-      background: AppColors.white,
-      accent: AppColors.info,
-      icon: AppColors.info,
-      pill: AppColors.infoSoft,
-      iconTone: IconTone.info,
-    ),
-    DashboardKpiTone.warning => const _ToneColors(
-      background: AppColors.white,
-      accent: AppColors.coral,
-      icon: AppColors.coralDeep,
-      pill: AppColors.coralSoft,
-      iconTone: IconTone.coral,
-    ),
-    DashboardKpiTone.success => const _ToneColors(
-      background: AppColors.white,
-      accent: AppColors.success,
-      icon: AppColors.success,
-      pill: AppColors.successSoft,
-      iconTone: IconTone.success,
-    ),
-    DashboardKpiTone.danger => const _ToneColors(
-      background: AppColors.white,
-      accent: AppColors.danger,
-      icon: AppColors.danger,
-      pill: AppColors.dangerSoft,
-      iconTone: IconTone.danger,
-    ),
-  };
-}
-
-/// Soft Easy Van–style elevation (white cards, light slate shadow).
-const dashboardCardShadow = [
-  BoxShadow(color: Color(0x0A0F172A), blurRadius: 4, offset: Offset(0, 1)),
-  BoxShadow(color: Color(0x0F0F172A), blurRadius: 18, offset: Offset(0, 8)),
-];
-
-const dashboardCardHoverShadow = [
-  BoxShadow(color: Color(0x120F172A), blurRadius: 8, offset: Offset(0, 3)),
-  BoxShadow(color: Color(0x180F172A), blurRadius: 28, offset: Offset(0, 12)),
-];
+const dashboardCardHoverShadow = <BoxShadow>[];
 
 const dashboardPanelDecoration = BoxDecoration(
   color: AppColors.white,
-  borderRadius: BorderRadius.all(Radius.circular(16)),
-  boxShadow: dashboardCardShadow,
+  borderRadius: BorderRadius.all(Radius.circular(12)),
+  border: Border.fromBorderSide(BorderSide(color: AppColors.border)),
 );
 
 const dashboardSurfaceDecoration = BoxDecoration(
   color: AppColors.white,
-  borderRadius: BorderRadius.all(Radius.circular(16)),
-  boxShadow: dashboardCardShadow,
+  borderRadius: BorderRadius.all(Radius.circular(12)),
+  border: Border.fromBorderSide(BorderSide(color: AppColors.border)),
 );

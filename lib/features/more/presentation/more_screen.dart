@@ -33,11 +33,11 @@ class MoreScreen extends ConsumerWidget {
           DecoratedBox(
             decoration: BoxDecoration(
               color: AppColors.white,
-              borderRadius: BorderRadius.circular(AppColors.radius),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.border),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppColors.radius - 1),
+              borderRadius: BorderRadius.circular(11),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -59,7 +59,6 @@ class MoreScreen extends ConsumerWidget {
                     for (final item in sections[index].items)
                       _MoreRow(
                         icon: item.icon,
-                        tone: PageVisuals.of(item.path).tone,
                         label: context.tr(item.labelKey),
                         onTap: () => context.go(item.path),
                       ),
@@ -110,13 +109,11 @@ class MoreScreen extends ConsumerWidget {
 class _MoreRow extends StatelessWidget {
   const _MoreRow({
     required this.icon,
-    required this.tone,
     required this.label,
     required this.onTap,
   });
 
   final IconData icon;
-  final IconTone tone;
   final String label;
   final VoidCallback onTap;
 
@@ -130,7 +127,12 @@ class _MoreRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             children: [
-              IconWell(icon: icon, tone: tone, size: IconWellSize.sm),
+              IconWell(
+                icon: icon,
+                tone: IconTone.muted,
+                size: IconWellSize.sm,
+                quiet: true,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(

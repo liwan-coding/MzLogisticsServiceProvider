@@ -12,17 +12,17 @@ class SamplePreviewBanner extends StatelessWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.coralSoft,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.coral.withValues(alpha: 0.35)),
+        color: AppColors.chipBg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
           const Icon(
-            Icons.visibility_outlined,
-            color: AppColors.coralDeep,
+            Icons.info_outline,
+            color: AppColors.inkGray,
             size: 18,
           ),
           const SizedBox(width: 10),
@@ -33,8 +33,8 @@ class SamplePreviewBanner extends StatelessWidget {
                       ? 'معاينة بعينات — تُستبدل عند وصول بيانات حقيقية'
                       : 'Sample preview — replaced when live data arrives'),
               style: const TextStyle(
-                color: AppColors.coralDeep,
-                fontWeight: FontWeight.w600,
+                color: AppColors.inkGray,
+                fontWeight: FontWeight.w500,
                 height: 1.35,
                 fontSize: 13,
               ),

@@ -490,22 +490,14 @@ class _SampleActivityChart extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: AppColors.tealSoft,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: AppColors.teal.withValues(alpha: 0.25)),
-              ),
-              child: Text(
-                isArabic
-                    ? 'ذروة ${labels[peakIndex]} · $peakTrips'
-                    : 'Peak ${labels[peakIndex]} · $peakTrips',
-                style: const TextStyle(
-                  color: AppColors.tealDeep,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+            Text(
+              isArabic
+                  ? 'ذروة ${labels[peakIndex]} · $peakTrips'
+                  : 'Peak ${labels[peakIndex]} · $peakTrips',
+              style: const TextStyle(
+                color: AppColors.inkGray,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -640,8 +632,8 @@ class _ActivityBar extends StatelessWidget {
                 child: Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: AppColors.tealSoft.withValues(alpha: 0.45),
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppColors.chipBg,
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 ),
               ),
@@ -652,26 +644,17 @@ class _ActivityBar extends StatelessWidget {
                 height: barHeight,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: isPeak ? AppColors.tealDeep : AppColors.teal,
-                  borderRadius: BorderRadius.circular(8),
-                  boxShadow: isPeak
-                      ? const [
-                          BoxShadow(
-                            color: Color(0x330D9488),
-                            blurRadius: 10,
-                            offset: Offset(0, 4),
-                          ),
-                        ]
-                      : null,
+                  color: isPeak ? AppColors.burgundyDeep : AppColors.burgundy,
+                  borderRadius: BorderRadius.circular(4),
                 ),
                 alignment: Alignment.topCenter,
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
                   '$trips',
-                  style: TextStyle(
-                    color: AppColors.white.withValues(alpha: isPeak ? 1 : 0.95),
+                  style: const TextStyle(
+                    color: AppColors.white,
                     fontSize: 11,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     height: 1,
                   ),
                 ),

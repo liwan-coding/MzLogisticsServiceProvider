@@ -11,11 +11,14 @@ class IconWell extends StatelessWidget {
     required this.icon,
     this.tone = IconTone.teal,
     this.size = IconWellSize.md,
+    /// Neutral cream chip + ink icon (no rainbow pastels).
+    this.quiet = false,
   });
 
   final IconData icon;
   final IconTone tone;
   final IconWellSize size;
+  final bool quiet;
 
   double get _box => switch (size) {
         IconWellSize.sm => 32,
@@ -36,10 +39,14 @@ class IconWell extends StatelessWidget {
       height: _box,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: tone.background,
-        borderRadius: BorderRadius.circular(12),
+        color: quiet ? AppColors.chipBg : tone.background,
+        borderRadius: BorderRadius.circular(quiet ? 8 : 10),
       ),
-      child: Icon(icon, size: _icon, color: tone.foreground),
+      child: Icon(
+        icon,
+        size: _icon,
+        color: quiet ? AppColors.inkGray : tone.foreground,
+      ),
     );
   }
 }
@@ -85,15 +92,6 @@ class BrandMark extends StatelessWidget {
       decoration: BoxDecoration(
         color: onDark ? Colors.transparent : AppColors.burgundy,
         borderRadius: BorderRadius.circular(size * 0.28),
-        boxShadow: onDark
-            ? null
-            : const [
-                BoxShadow(
-                  color: Color(0x339D1C20),
-                  blurRadius: 12,
-                  offset: Offset(0, 4),
-                ),
-              ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
