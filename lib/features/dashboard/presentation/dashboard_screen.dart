@@ -80,7 +80,13 @@ class DashboardScreen extends ConsumerWidget {
             final usingSamples = view.usingSamples;
             final attention = _attention(context, data, session, locale);
             final operations = _operations(context, data, session, locale);
-            final finance = _finance(context, data, session, locale);
+            final finance = _finance(
+              context,
+              data,
+              session,
+              locale,
+              usingSamples: usingSamples,
+            );
             final updatedLabel = updated == null
                 ? null
                 : context.tr('dashboard.updatedAt', {
@@ -385,53 +391,55 @@ class DashboardScreen extends ConsumerWidget {
     ];
   }
 
+  /// Same four wallet KPIs as Finance (Available / Pending / Lifetime earned /
+  /// Lifetime withdrawn) so Payment Overview matches the Finance sample strip.
   List<DashboardKpi> _finance(
     BuildContext context,
     DashboardSnapshot data,
     SessionState session,
-    String locale,
-  ) {
+    String locale, {
+    required bool usingSamples,
+  }) {
+    if (!session.permissions.can(AppPermissions.walletsView)) {
+      return const [];
+    }
     String money(num value) => Formatters.money(value, locale: locale);
-    String count(num value) =>
-        Formatters.number(value, locale: locale, decimals: 0);
-    final can = session.permissions.can;
+    // Sample wallet is the Finance source of truth for preview numbers.
+    final wallet = usingSamples ? sampleWallet() : null;
+    final available = wallet?.availableBalance ?? data.walletAvailable;
+    final pending = wallet?.pendingBalance ?? data.walletPending;
+    final earned = wallet?.lifetimeEarned ?? 0;
+    final withdrawn = wallet?.lifetimeWithdrawn ?? 0;
+    void openFinance() => context.go('/finance');
     return [
-      if (can(AppPermissions.paymentsView))
-        DashboardKpi(
-          label: context.tr('dashboard.paymentsCompleted'),
-          value: money(data.paymentsCompletedAmount),
-          hint: context.tr('dashboard.paymentsCompletedHint'),
-          icon: Icons.payments_outlined,
-          tone: DashboardKpiTone.success,
-          onTap: () => context.go('/finance'),
-        ),
-      if (can(AppPermissions.walletsView))
-        DashboardKpi(
-          label: context.tr('dashboard.receivable'),
-          value: money(data.providerReceivable),
-          hint: context.tr('dashboard.receivableHint'),
-          icon: Icons.account_balance_wallet_outlined,
-          tone: DashboardKpiTone.info,
-          onTap: () => context.go('/finance'),
-        ),
-      if (can(AppPermissions.walletsView))
-        DashboardKpi(
-          label: context.tr('dashboard.available'),
-          value: money(data.walletAvailable),
-          hint: context.tr('dashboard.availableHint'),
-          icon: Icons.savings_outlined,
-          tone: DashboardKpiTone.neutral, // burgundy
-          onTap: () => context.go('/finance'),
-        ),
-      if (can(AppPermissions.invoicesView))
-        DashboardKpi(
-          label: context.tr('dashboard.invoicesUnpaid'),
-          value: count(data.invoicesUnpaid),
-          hint: context.tr('dashboard.invoicesUnpaidHint'),
-          icon: Icons.receipt_long_outlined,
-          tone: DashboardKpiTone.warning,
-          onTap: () => context.go('/finance'),
-        ),
+      DashboardKpi(
+        label: context.tr('finance.available'),
+        value: money(available),
+        icon: Icons.account_balance_wallet_outlined,
+        tone: DashboardKpiTone.success,
+        onTap: openFinance,
+      ),
+      DashboardKpi(
+        label: context.tr('finance.pending'),
+        value: money(pending),
+        icon: Icons.hourglass_bottom_outlined,
+        tone: DashboardKpiTone.warning,
+        onTap: openFinance,
+      ),
+      DashboardKpi(
+        label: context.tr('finance.lifetimeEarned'),
+        value: money(earned),
+        icon: Icons.payments_outlined,
+        tone: DashboardKpiTone.danger,
+        onTap: openFinance,
+      ),
+      DashboardKpi(
+        label: context.tr('finance.lifetimeWithdrawn'),
+        value: money(withdrawn),
+        icon: Icons.south_west_rounded,
+        tone: DashboardKpiTone.info,
+        onTap: openFinance,
+      ),
     ];
   }
 
@@ -781,11 +789,12 @@ class _FinanceOverviewCard extends StatelessWidget {
   final String locale;
   final bool isArabic;
 
+  // Match Finance KPI accents: Available / Pending / Earned / Withdrawn.
   static const _tileColors = <Color>[
-    AppColors.brandAmberSoft,
     AppColors.successSoft,
-    AppColors.infoSoft,
+    AppColors.brandAmberSoft,
     AppColors.burgundySoft,
+    AppColors.infoSoft,
   ];
 
   @override
