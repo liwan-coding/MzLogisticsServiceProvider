@@ -41,8 +41,14 @@ class Breakpoints {
 
   static EdgeInsets pagePadding(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    if (width < 400) return const EdgeInsets.fromLTRB(12, 12, 12, 16);
-    if (width < compact) return const EdgeInsets.fromLTRB(16, 16, 16, 20);
+    // Extra bottom on phone/tablet shell so content clears the floating glass nav.
+    final floatClearance = width < compact ? 72.0 : 0.0;
+    if (width < 400) {
+      return EdgeInsets.fromLTRB(12, 12, 12, 16 + floatClearance);
+    }
+    if (width < compact) {
+      return EdgeInsets.fromLTRB(16, 16, 16, 20 + floatClearance);
+    }
     if (width >= wide) return const EdgeInsets.fromLTRB(28, 24, 28, 28);
     return const EdgeInsets.fromLTRB(20, 20, 20, 24);
   }

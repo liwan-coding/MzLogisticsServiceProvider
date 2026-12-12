@@ -14,9 +14,12 @@ class AppPage extends StatelessWidget {
       builder: (context, constraints) {
         final cap = Breakpoints.contentMaxWidth(context);
         final width = constraints.maxWidth < cap ? constraints.maxWidth : cap;
+        // Explicit zero so MediaQuery padding (floating glass nav clearance)
+        // is not stacked on top of [Breakpoints.pagePadding].
         return ListView(
           primary: true,
           physics: physics,
+          padding: EdgeInsets.zero,
           children: [
             Align(
               alignment: Alignment.topCenter,

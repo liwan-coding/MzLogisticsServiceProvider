@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -244,11 +246,16 @@ class AppShell extends ConsumerWidget {
     final parent = _parentPath(location);
     final visual = PageVisuals.of(location);
 
+    final showMobileNav = mobileTabs.length >= 2;
+    // Float clearance so scroll content clears the liquid-glass bar.
+    final floatClearance = showMobileNav ? _MobileNav.floatClearance : 0.0;
+    final bodyPadding = MediaQuery.paddingOf(context);
     return Scaffold(
+      extendBody: showMobileNav,
       appBar: showAppBar
           ? AppBar(
               automaticallyImplyLeading: false,
-              backgroundColor: AppColors.white,
+              backgroundColor: AppColors.cream,
               surfaceTintColor: Colors.transparent,
               // Full wordmark needs title width — never squeeze into 56px leading.
               leadingWidth: parent == null ? 0 : 48,
@@ -302,13 +309,20 @@ class AppShell extends ConsumerWidget {
               ],
             )
           : null,
-      body: ColoredBox(color: AppColors.surface, child: child),
-      bottomNavigationBar: mobileTabs.length < 2
-          ? null
-          : _MobileNav(
+      body: MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          padding: bodyPadding.copyWith(
+            bottom: bodyPadding.bottom + floatClearance,
+          ),
+        ),
+        child: ColoredBox(color: AppColors.surface, child: child),
+      ),
+      bottomNavigationBar: showMobileNav
+          ? _MobileNav(
               tabs: mobileTabs,
               currentIndex: currentIndex < 0 ? 0 : currentIndex,
-            ),
+            )
+          : null,
     );
   }
 
@@ -808,33 +822,82 @@ class _SidebarConcaveScoop extends StatelessWidget {
   }
 }
 
+/// WhatsApp-style liquid-glass phone tab bar (frosted cream float).
 class _MobileNav extends StatelessWidget {
   const _MobileNav({required this.tabs, required this.currentIndex});
 
   final List<NavDestination> tabs;
   final int currentIndex;
 
+  /// Horizontal inset of the floating capsule.
+  static const double hInset = 14;
+  /// Gap under the capsule (above home indicator).
+  static const double bottomGap = 10;
+  /// Inner tab row height (icon + label).
+  static const double barHeight = 58;
+  /// Extra body clearance so lists clear the float (bar + gaps).
+  static const double floatClearance = barHeight + bottomGap + 18;
+  static const double radius = 28;
+
   @override
   Widget build(BuildContext context) {
+    final bottomSafe = MediaQuery.viewPaddingOf(context).bottom;
     return Material(
-      color: AppColors.white,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
+      type: MaterialType.transparency,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          hInset,
+          0,
+          hInset,
+          bottomGap + bottomSafe,
         ),
-        child: SafeArea(
-          top: false,
-          child: Row(
-            children: [
-              for (var index = 0; index < tabs.length; index++)
-                Expanded(
-                  child: _MobileNavButton(
-                    item: tabs[index],
-                    selected: index == currentIndex,
-                    onTap: () => context.go(tabs[index].path),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1A1A1214),
+                blurRadius: 28,
+                offset: Offset(0, 10),
+              ),
+              BoxShadow(
+                color: Color(0x0F1A1214),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  // Frosted cream — MoveX chrome, translucent for blur.
+                  color: AppColors.cream.withValues(alpha: 0.78),
+                  borderRadius: BorderRadius.circular(radius),
+                  border: Border.all(
+                    color: AppColors.white.withValues(alpha: 0.65),
+                    width: 0.8,
                   ),
                 ),
-            ],
+                child: SizedBox(
+                  height: barHeight,
+                  child: Row(
+                    children: [
+                      for (var index = 0; index < tabs.length; index++)
+                        Expanded(
+                          child: _MobileNavButton(
+                            item: tabs[index],
+                            selected: index == currentIndex,
+                            onTap: () => context.go(tabs[index].path),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -866,19 +929,25 @@ class _MobileNavButton extends StatelessWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
+        splashColor: AppColors.burgundySoft.withValues(alpha: 0.45),
+        highlightColor: AppColors.burgundySoft.withValues(alpha: 0.28),
+        borderRadius: BorderRadius.circular(20),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.tealSoft : Colors.transparent,
-                  borderRadius: BorderRadius.circular(16),
+                  color: selected
+                      ? AppColors.burgundySoft.withValues(alpha: 0.85)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: SizedBox(
-                  width: 56,
-                  height: 32,
+                  width: 52,
+                  height: 28,
                   child: Icon(
                     selected ? item.selectedIcon : item.icon,
                     size: 22,
@@ -892,8 +961,8 @@ class _MobileNavButton extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
-                  height: 1.2,
+                  fontSize: 11.5,
+                  height: 1.15,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: color,
                 ),
