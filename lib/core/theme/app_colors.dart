@@ -13,8 +13,10 @@ class AppColors {
   static const Color brandAmber = Color(0xFFFAA634);
   static const Color brandAmberDeep = Color(0xFFD98912);
   static const Color brandAmberSoft = Color(0xFFFFF1D6);
+  /// Brand paper (identity PDF). Not the app canvas.
   static const Color cream = Color(0xFFFDF8F2);
   static const Color inkGray = Color(0xFF636466);
+  static const Color white = Color(0xFFFFFFFF);
 
   /// Charcoal body text (harmonizes with burgundy).
   static const Color ink = Color(0xFF1A1214);
@@ -33,14 +35,15 @@ class AppColors {
 
   /// On amber CTAs use charcoal; on burgundy use white.
   static const Color onAccent = ink;
-  static const Color onBurgundy = Color(0xFFFFFFFF);
+  static const Color onBurgundy = white;
 
-  static const Color surface = cream;
-  static const Color border = Color(0xFFE8E0D6);
-  static const Color hoverBorder = Color(0xFFD4CBC0);
-  static const Color rowHover = Color(0xFFFBF0F0);
+  /// Page / scaffold canvas — pure white surface system.
+  static const Color surface = white;
+  static const Color border = Color(0xFFE5E7EB);
+  static const Color hoverBorder = Color(0xFFCBD5E1);
+  static const Color rowHover = Color(0xFFF8FAFC);
   static const Color muted = inkGray;
-  static const Color white = Color(0xFFFFFFFF);
+  static const Color chipBg = Color(0xFFF3F4F6);
 
   /// Brand charcoal sidebar (burgundy-tinted, not teal Easy van).
   static const Color sidebar = Color(0xFF1A1214);
@@ -58,7 +61,6 @@ class AppColors {
   static const Color warningSoft = brandAmberSoft;
   static const Color info = Color(0xFF0284C7);
   static const Color infoSoft = Color(0xFFE0F2FE);
-  static const Color chipBg = Color(0xFFF5EFE7);
   static const Color accentSoft = Color(0x33FAA634);
   static const Color focusRing = Color(0x33FAA634);
   static const double radius = 16;

@@ -248,7 +248,7 @@ class AppShell extends ConsumerWidget {
       appBar: showAppBar
           ? AppBar(
               automaticallyImplyLeading: false,
-              backgroundColor: AppColors.cream,
+              backgroundColor: AppColors.white,
               surfaceTintColor: Colors.transparent,
               // Full wordmark needs title width — never squeeze into 56px leading.
               leadingWidth: parent == null ? 0 : 48,
@@ -302,7 +302,7 @@ class AppShell extends ConsumerWidget {
               ],
             )
           : null,
-      body: ColoredBox(color: AppColors.cream, child: child),
+      body: ColoredBox(color: AppColors.surface, child: child),
       bottomNavigationBar: mobileTabs.length < 2
           ? null
           : _MobileNav(
@@ -390,7 +390,7 @@ class _TopBar extends ConsumerWidget {
       height: 68,
       padding: EdgeInsets.symmetric(horizontal: Breakpoints.isLarge(context) ? 32 : 20),
       decoration: const BoxDecoration(
-        color: AppColors.cream,
+        color: AppColors.white,
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Row(
@@ -709,7 +709,7 @@ class _MobileNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.cream,
+      color: AppColors.white,
       child: DecoratedBox(
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: AppColors.border)),

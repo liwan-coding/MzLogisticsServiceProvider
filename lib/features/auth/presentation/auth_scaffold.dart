@@ -51,7 +51,7 @@ class AuthScaffold extends ConsumerWidget {
           }
 
           return ColoredBox(
-            color: AppColors.cream,
+            color: AppColors.surface,
             child: SafeArea(
               child: Column(
                 children: [
@@ -154,7 +154,7 @@ class _AuthFormPane extends StatelessWidget {
         final cardPadding = compact ? 20.0 : 28.0;
 
         return ColoredBox(
-          color: AppColors.cream,
+          color: AppColors.surface,
           child: SingleChildScrollView(
             primary: true,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
