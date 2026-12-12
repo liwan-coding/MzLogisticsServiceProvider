@@ -283,7 +283,7 @@ class AppShell extends ConsumerWidget {
                   border: Border(
                     bottom: BorderSide(
                       color: isDashboardHome
-                          ? AppColors.burgundy.withValues(alpha: 0.12)
+                          ? AppColors.burgundy.withValues(alpha: 0.22)
                           : AppColors.border,
                       width: isDashboardHome ? 1.5 : 1,
                     ),
