@@ -870,15 +870,15 @@ class _MobileNav extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(radius),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+              filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  // Frosted cream — MoveX chrome, translucent for blur.
-                  color: AppColors.cream.withValues(alpha: 0.78),
+                  // Frosted cream — MoveX chrome; lighter alpha so blur reads.
+                  color: AppColors.cream.withValues(alpha: 0.58),
                   borderRadius: BorderRadius.circular(radius),
                   border: Border.all(
-                    color: AppColors.white.withValues(alpha: 0.65),
-                    width: 0.8,
+                    color: AppColors.white.withValues(alpha: 0.72),
+                    width: 0.85,
                   ),
                 ),
                 child: SizedBox(
