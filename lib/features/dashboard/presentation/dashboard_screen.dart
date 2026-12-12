@@ -861,9 +861,9 @@ class _FinanceOverviewCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             EqualGrid(
-              minItemWidth: 140,
-              maxColumns: 4,
-              gap: 12,
+              minItemWidth: 120,
+              maxColumns: 2,
+              gap: 8,
               children: [
                 for (var i = 0; i < tiles.length; i++)
                   _FinancePastelTile(
@@ -916,34 +916,34 @@ class _FinancePastelTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: color,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 label,
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.inkGray,
-                  fontSize: 12.5,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w600,
-                  height: 1.25,
+                  height: 1.2,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               Text(
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.ink,
-                  fontSize: 20,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                   height: 1.15,
                 ),
