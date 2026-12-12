@@ -7,8 +7,8 @@ import '../../../../shared/models/dashboard.dart';
 import '../../../../shared/samples/sample_data.dart';
 import 'dashboard_kpi.dart';
 
-/// Shipment requests (gauge + tick bars) and weekday fleet capacity.
-/// Built from existing [DashboardSnapshot] / sample activity only — no new APIs.
+/// Shipment requests (gauge + tick bars) and projects (jobs bars).
+/// Built from existing [DashboardSnapshot] / sample projects only — no new APIs.
 class DashboardInsightCharts extends StatelessWidget {
   const DashboardInsightCharts({
     super.key,
@@ -28,7 +28,7 @@ class DashboardInsightCharts extends StatelessWidget {
         snapshot: snapshot,
         isArabic: isArabic,
       ),
-      secondary: _FleetCapacityCard(
+      secondary: _ProjectsCard(
         snapshot: snapshot,
         isArabic: isArabic,
         usingSamples: usingSamples,
@@ -161,8 +161,15 @@ class _ShipmentRequestsCard extends StatelessWidget {
   }
 }
 
-class _FleetCapacityCard extends StatelessWidget {
-  const _FleetCapacityCard({
+class _ProjectBar {
+  const _ProjectBar({required this.label, required this.jobs});
+
+  final String label;
+  final int jobs;
+}
+
+class _ProjectsCard extends StatelessWidget {
+  const _ProjectsCard({
     required this.snapshot,
     required this.isArabic,
     required this.usingSamples,
@@ -172,21 +179,12 @@ class _FleetCapacityCard extends StatelessWidget {
   final bool isArabic;
   final bool usingSamples;
 
-  static const _enDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-  static const _arDays = ['إثن', 'ثلث', 'أرب', 'خميس', 'جمعة'];
-
   @override
   Widget build(BuildContext context) {
-    // Weekday utilization from sample activity (Mon–Fri) or trip load proxy.
-    final factors = usingSamples
-        ? sampleActivityBars.sublist(2, 7)
-        : _tripCapacityFactors(snapshot);
-    final labels = isArabic ? _arDays : _enDays;
-    final peakIndex = factors.indexOf(factors.reduce(math.max));
-    final peakTrips =
-        (factors[peakIndex] * math.max(snapshot.tripsActive, 1) * 4)
-            .round()
-            .clamp(1, 99);
+    final rows = _rows();
+    final maxJobs =
+        rows.map((r) => r.jobs).fold<int>(1, (a, b) => a > b ? a : b);
+    final peakIndex = rows.indexWhere((r) => r.jobs == maxJobs);
 
     return DecoratedBox(
       decoration: dashboardPanelDecoration,
@@ -199,7 +197,7 @@ class _FleetCapacityCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    isArabic ? 'السعة' : 'Capacity',
+                    isArabic ? 'المشاريع' : 'Projects',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -209,20 +207,21 @@ class _FleetCapacityCard extends StatelessWidget {
                   ),
                 ),
                 _PeriodPill(
-                  label: isArabic ? 'هذا الأسبوع' : 'This week',
+                  label: isArabic ? 'نشط' : 'Active',
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            for (var i = 0; i < factors.length; i++) ...[
+            for (var i = 0; i < rows.length; i++) ...[
               if (i > 0) const SizedBox(height: 10),
               _CapacityRow(
-                label: labels[i],
-                factor: factors[i],
+                label: rows[i].label,
+                labelWidth: 78,
+                factor: rows[i].jobs / maxJobs,
                 showTip: i == peakIndex,
                 tipLabel: isArabic
-                    ? '$peakTrips رحلات'
-                    : '$peakTrips trips',
+                    ? '${rows[i].jobs} وظائف'
+                    : '${rows[i].jobs} jobs',
               ),
             ],
             const SizedBox(height: 14),
@@ -230,12 +229,12 @@ class _FleetCapacityCard extends StatelessWidget {
               children: [
                 _LegendDot(
                   color: AppColors.burgundy,
-                  label: isArabic ? 'مستخدم' : 'Utilized',
+                  label: isArabic ? 'وظائف' : 'Jobs',
                 ),
                 const Spacer(),
                 _LegendDot(
                   color: AppColors.border,
-                  label: isArabic ? 'متاح' : 'Available',
+                  label: isArabic ? 'متبقي' : 'Remaining',
                 ),
               ],
             ),
@@ -245,13 +244,46 @@ class _FleetCapacityCard extends StatelessWidget {
     );
   }
 
-  /// Stable Mon–Fri pattern scaled by in-transit share of active trips.
-  static List<double> _tripCapacityFactors(DashboardSnapshot data) {
-    final base = <double>[0.35, 0.55, 0.85, 0.45, 0.60];
-    final active = math.max(data.tripsActive, 1);
-    final load =
-        (data.tripsInTransit / active).clamp(0.35, 1.0).toDouble();
-    return [for (final f in base) (f * (0.55 + 0.45 * load)).clamp(0.12, 0.95)];
+  List<_ProjectBar> _rows() {
+    if (usingSamples) {
+      final projects = sampleProjects();
+      return [
+        for (final p in projects)
+          _ProjectBar(
+            label: isArabic
+                ? _shortAr(p.nameAr)
+                : _shortEn(p.nameEn),
+            jobs: p.jobsCount,
+          ),
+      ];
+    }
+    // Live snapshot has no project list — use job KPIs as workload bars.
+    return [
+      _ProjectBar(
+        label: isArabic ? 'نشط' : 'Active',
+        jobs: snapshot.jobsActive,
+      ),
+      _ProjectBar(
+        label: isArabic ? 'إرسال' : 'Dispatch',
+        jobs: snapshot.jobsPendingDispatch,
+      ),
+      _ProjectBar(
+        label: isArabic ? 'مكتمل' : 'Done',
+        jobs: snapshot.jobsCompleted,
+      ),
+    ];
+  }
+
+  static String _shortEn(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.isEmpty) return name;
+    return parts.first;
+  }
+
+  static String _shortAr(String name) {
+    final trimmed = name.trim();
+    if (trimmed.length <= 10) return trimmed;
+    return trimmed.substring(0, 10);
   }
 }
 
@@ -453,9 +485,11 @@ class _CapacityRow extends StatelessWidget {
     required this.factor,
     required this.showTip,
     required this.tipLabel,
+    this.labelWidth = 36,
   });
 
   final String label;
+  final double labelWidth;
   final double factor;
   final bool showTip;
   final String tipLabel;
@@ -466,9 +500,11 @@ class _CapacityRow extends StatelessWidget {
     return Row(
       children: [
         SizedBox(
-          width: 36,
+          width: labelWidth,
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
