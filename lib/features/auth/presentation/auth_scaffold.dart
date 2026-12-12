@@ -21,18 +21,6 @@ class AuthScaffold extends ConsumerWidget {
   static const double _splitBreakpoint = 960;
   static const double _minUsableSize = 32;
 
-  /// Soft cream → amber/burgundy wash behind the auth form.
-  static const authCanvasGradient = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      AppColors.cream,
-      AppColors.brandAmberSoft,
-      AppColors.burgundySoft,
-    ],
-    stops: [0.0, 0.55, 1.0],
-  );
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
@@ -62,8 +50,8 @@ class AuthScaffold extends ConsumerWidget {
             );
           }
 
-          return DecoratedBox(
-            decoration: const BoxDecoration(gradient: authCanvasGradient),
+          return ColoredBox(
+            color: AppColors.cream,
             child: SafeArea(
               child: Column(
                 children: [
@@ -165,101 +153,56 @@ class _AuthFormPane extends StatelessWidget {
         final vertical = compact ? 16.0 : 28.0;
         final cardPadding = compact ? 20.0 : 28.0;
 
-        return DecoratedBox(
-          decoration: const BoxDecoration(gradient: AuthScaffold.authCanvasGradient),
-          child: Stack(
-            children: [
-              Positioned(
-                top: -80,
-                right: -60,
-                child: IgnorePointer(
-                  child: Container(
-                    width: 220,
-                    height: 220,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.teal.withValues(alpha: 0.10),
-                    ),
-                  ),
-                ),
+        return ColoredBox(
+          color: AppColors.cream,
+          child: SingleChildScrollView(
+            primary: true,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(horizontal, vertical, horizontal, vertical),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (constraints.maxHeight - vertical * 2)
+                    .clamp(0.0, constraints.maxHeight)
+                    .toDouble(),
+                maxWidth: constraints.maxWidth,
               ),
-              Positioned(
-                bottom: -40,
-                left: -40,
-                child: IgnorePointer(
-                  child: Container(
-                    width: 180,
-                    height: 180,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.coral.withValues(alpha: 0.10),
-                    ),
-                  ),
-                ),
-              ),
-              SingleChildScrollView(
-                primary: true,
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.fromLTRB(horizontal, vertical, horizontal, vertical),
+              child: Align(
+                alignment: Alignment.center,
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: (constraints.maxHeight - vertical * 2)
-                        .clamp(0.0, constraints.maxHeight)
-                        .toDouble(),
-                    maxWidth: constraints.maxWidth,
-                  ),
-                  child: Align(
-                    alignment: Alignment.center,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: maxWidth),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: AppColors.white.withValues(alpha: 0.96),
-                          borderRadius: BorderRadius.circular(AppColors.radius + 4),
-                          border: Border.all(
-                            color: AppColors.teal.withValues(alpha: 0.22),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.teal.withValues(alpha: 0.08),
-                              blurRadius: 28,
-                              offset: const Offset(0, 12),
+                  constraints: BoxConstraints(maxWidth: maxWidth),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Padding(
+                      padding: EdgeInsets.all(cardPadding),
+                      child: footer == null
+                          ? child
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                child,
+                                const SizedBox(height: 24),
+                                const Divider(height: 1),
+                                const SizedBox(height: 20),
+                                footer!,
+                              ],
                             ),
-                            BoxShadow(
-                              color: AppColors.coral.withValues(alpha: 0.06),
-                              blurRadius: 18,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: Padding(
-                          padding: EdgeInsets.all(cardPadding),
-                          child: footer == null
-                              ? child
-                              : Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    child,
-                                    const SizedBox(height: 24),
-                                    const Divider(height: 1),
-                                    const SizedBox(height: 20),
-                                    footer!,
-                                  ],
-                                ),
-                        ),
-                      ),
                     ),
                   ),
                 ),
               ),
-            ],
+            ),
           ),
         );
       },
     );
   }
 }
+
 
 class _BrandPanel extends ConsumerWidget {
   const _BrandPanel();
