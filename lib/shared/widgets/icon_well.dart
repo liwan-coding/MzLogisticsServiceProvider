@@ -9,10 +9,10 @@ class IconWell extends StatelessWidget {
   const IconWell({
     super.key,
     required this.icon,
-    this.tone = IconTone.teal,
+    this.tone = IconTone.muted,
     this.size = IconWellSize.md,
-    /// Neutral cream chip + ink icon (no rainbow pastels).
-    this.quiet = false,
+    /// Neutral cream chip + ink icon. Default on — avoids rainbow pastel chrome.
+    this.quiet = true,
   });
 
   final IconData icon;

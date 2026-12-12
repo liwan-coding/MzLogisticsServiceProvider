@@ -332,18 +332,19 @@ class DetailChip extends StatelessWidget {
     final child = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.tealSoft,
-        borderRadius: BorderRadius.circular(999),
+        color: AppColors.chipBg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppColors.teal800),
+          Icon(icon, size: 14, color: AppColors.inkGray),
           const SizedBox(width: 6),
           Text(
             label,
             style: const TextStyle(
-              color: AppColors.teal800,
+              color: AppColors.ink,
               fontWeight: FontWeight.w600,
               fontSize: 12,
             ),

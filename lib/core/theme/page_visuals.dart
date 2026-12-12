@@ -22,47 +22,47 @@ class PageVisuals {
   static const dashboard = PageVisual(
     icon: Icons.space_dashboard_outlined,
     selectedIcon: Icons.space_dashboard_rounded,
-    tone: IconTone.coral,
+    tone: IconTone.muted,
   );
   static const shipments = PageVisual(
     icon: Icons.local_shipping_outlined,
     selectedIcon: Icons.local_shipping_rounded,
-    tone: IconTone.teal,
+    tone: IconTone.muted,
   );
   static const quotations = PageVisual(
     icon: Icons.request_quote_outlined,
     selectedIcon: Icons.request_quote_rounded,
-    tone: IconTone.info,
+    tone: IconTone.muted,
   );
   static const projects = PageVisual(
     icon: Icons.folder_outlined,
     selectedIcon: Icons.folder_rounded,
-    tone: IconTone.info,
+    tone: IconTone.muted,
   );
   static const jobs = PageVisual(
     icon: Icons.work_outline_rounded,
     selectedIcon: Icons.work_rounded,
-    tone: IconTone.warning,
+    tone: IconTone.muted,
   );
   static const trips = PageVisual(
     icon: Icons.route_outlined,
     selectedIcon: Icons.route_rounded,
-    tone: IconTone.success,
+    tone: IconTone.muted,
   );
   static const dispatch = PageVisual(
     icon: Icons.assignment_ind_outlined,
     selectedIcon: Icons.assignment_ind_rounded,
-    tone: IconTone.warning,
+    tone: IconTone.muted,
   );
   static const fleet = PageVisual(
     icon: Icons.agriculture_outlined,
     selectedIcon: Icons.agriculture_rounded,
-    tone: IconTone.coral,
+    tone: IconTone.muted,
   );
   static const trucks = PageVisual(
     icon: Icons.fire_truck_outlined,
     selectedIcon: Icons.fire_truck,
-    tone: IconTone.teal,
+    tone: IconTone.muted,
   );
   static const truckTypes = PageVisual(
     icon: Icons.category_outlined,
@@ -72,32 +72,32 @@ class PageVisuals {
   static const equipment = PageVisual(
     icon: Icons.handyman_outlined,
     selectedIcon: Icons.handyman_rounded,
-    tone: IconTone.info,
+    tone: IconTone.muted,
   );
   static const drivers = PageVisual(
     icon: Icons.badge_outlined,
     selectedIcon: Icons.badge_rounded,
-    tone: IconTone.success,
+    tone: IconTone.muted,
   );
   static const finance = PageVisual(
     icon: Icons.account_balance_outlined,
     selectedIcon: Icons.account_balance_rounded,
-    tone: IconTone.success,
+    tone: IconTone.muted,
   );
   static const notifications = PageVisual(
     icon: Icons.notifications_outlined,
     selectedIcon: Icons.notifications_rounded,
-    tone: IconTone.coral,
+    tone: IconTone.muted,
   );
   static const company = PageVisual(
     icon: Icons.apartment_outlined,
     selectedIcon: Icons.apartment_rounded,
-    tone: IconTone.teal,
+    tone: IconTone.muted,
   );
   static const users = PageVisual(
     icon: Icons.groups_outlined,
     selectedIcon: Icons.groups_rounded,
-    tone: IconTone.info,
+    tone: IconTone.muted,
   );
   static const profile = PageVisual(
     icon: Icons.person_outline_rounded,
@@ -107,7 +107,7 @@ class PageVisuals {
   static const more = PageVisual(
     icon: Icons.apps_outlined,
     selectedIcon: Icons.apps_rounded,
-    tone: IconTone.teal,
+    tone: IconTone.muted,
   );
 
   static const _routes = <({String prefix, PageVisual visual})>[

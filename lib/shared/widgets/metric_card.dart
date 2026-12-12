@@ -58,15 +58,13 @@ class MetricCard extends StatelessWidget {
                     height: dense ? 24 : 40,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: tone.background,
-                      borderRadius: BorderRadius.circular(
-                        dense ? AppColors.controlRadius : 12,
-                      ),
+                      color: AppColors.chipBg,
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(
                       icon,
                       size: dense ? 13 : 20,
-                      color: tone.foreground,
+                      color: AppColors.inkGray,
                     ),
                   ),
                   SizedBox(width: dense ? 8 : 10),
@@ -122,21 +120,12 @@ class MetricCard extends StatelessWidget {
     );
 
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(
-        dense ? AppColors.controlRadius : AppColors.radius,
-      ),
-      side: BorderSide(
-        color: dense
-            ? tone.foreground.withValues(alpha: 0.18)
-            : AppColors.border,
-      ),
+      borderRadius: BorderRadius.circular(12),
+      side: const BorderSide(color: AppColors.border),
     );
 
     return Material(
-      color: Color.alphaBlend(
-        tone.background.withValues(alpha: dense ? 0.5 : 0.72),
-        AppColors.white,
-      ),
+      color: AppColors.white,
       elevation: 0,
       shape: shape,
       clipBehavior: Clip.antiAlias,

@@ -387,13 +387,13 @@ class _TripQueueTile extends StatelessWidget {
             height: phone ? 28 : 32,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: IconTone.success.background,
+              color: AppColors.chipBg,
               borderRadius: BorderRadius.circular(phone ? 8 : 10),
             ),
             child: Icon(
               Icons.route_outlined,
               size: phone ? 15 : 18,
-              color: IconTone.success.foreground,
+              color: AppColors.inkGray,
             ),
           ),
           const SizedBox(width: 10),

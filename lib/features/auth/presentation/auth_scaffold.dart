@@ -93,7 +93,7 @@ class _CompactAuthHeader extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.white.withValues(alpha: 0.92),
         border: Border(
-          bottom: BorderSide(color: AppColors.teal.withValues(alpha: 0.18)),
+          bottom: BorderSide(color: AppColors.border),
         ),
       ),
       child: Padding(

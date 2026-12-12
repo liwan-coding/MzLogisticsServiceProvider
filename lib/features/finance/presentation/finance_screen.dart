@@ -392,8 +392,8 @@ class _WalletHeader extends ConsumerWidget {
           (
             context.tr('finance.lifetimeEarned'),
             wallet?.lifetimeEarned ?? 0,
-            Icons.trending_up_rounded,
-            IconTone.teal,
+            Icons.payments_outlined,
+            IconTone.muted,
           ),
           (
             context.tr('finance.lifetimeWithdrawn'),

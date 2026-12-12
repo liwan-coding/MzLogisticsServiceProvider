@@ -390,21 +390,14 @@ class _TopBar extends ConsumerWidget {
       height: 68,
       padding: EdgeInsets.symmetric(horizontal: Breakpoints.isLarge(context) ? 32 : 20),
       decoration: const BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.cream,
         border: Border(bottom: BorderSide(color: AppColors.border)),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x060F172A),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
       ),
       child: Row(
         children: [
           IconWell(
             icon: PageVisuals.of(location).icon,
-            tone: PageVisuals.of(location).tone,
+            tone: IconTone.muted,
             size: IconWellSize.sm,
           ),
           const SizedBox(width: 10),

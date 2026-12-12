@@ -352,10 +352,10 @@ class _FactRow extends StatelessWidget {
             height: 22,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.tealSoft,
-              borderRadius: BorderRadius.circular(7),
+              color: AppColors.chipBg,
+              borderRadius: BorderRadius.circular(6),
             ),
-            child: Icon(fact.icon, size: 14, color: AppColors.teal800),
+            child: Icon(fact.icon, size: 14, color: AppColors.inkGray),
           ),
           const SizedBox(width: 8),
           Expanded(
