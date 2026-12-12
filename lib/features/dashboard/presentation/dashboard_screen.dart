@@ -7,15 +7,12 @@ import '../../../core/permissions/app_permissions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/dashboard.dart';
-import '../../../shared/models/payment.dart';
 import '../../../shared/providers/session_provider.dart';
 import '../../../shared/widgets/account_restricted_view.dart';
 import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/equal_grid.dart';
 import '../../../shared/widgets/phone_list.dart';
-import '../../../shared/widgets/status_badge.dart';
-import 'sample_dashboard.dart';
 import 'widgets/dashboard_insight_charts.dart';
 import 'widgets/dashboard_kpi.dart';
 import 'widgets/dashboard_queues.dart';
@@ -23,24 +20,15 @@ import 'widgets/dashboard_queues.dart';
 final dashboardUpdatedAtProvider = StateProvider<DateTime?>((ref) => null);
 
 class DashboardViewData {
-  const DashboardViewData({
-    required this.snapshot,
-    required this.usingSamples,
-  });
+  const DashboardViewData({required this.snapshot});
 
   final DashboardSnapshot snapshot;
-  final bool usingSamples;
 }
 
 final dashboardProvider = FutureProvider.autoDispose<DashboardViewData>((ref) async {
+  // Live API/DB only — never substitute demo KPI/chart numbers.
   final live = await ref.watch(dashboardRepositoryProvider).fetch();
-  if (isEmptyDashboardSnapshot(live)) {
-    return DashboardViewData(
-      snapshot: sampleDashboardSnapshot(),
-      usingSamples: true,
-    );
-  }
-  return DashboardViewData(snapshot: live, usingSamples: false);
+  return DashboardViewData(snapshot: live);
 });
 
 class DashboardScreen extends ConsumerWidget {
@@ -77,16 +65,9 @@ class DashboardScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(dashboardProvider),
           builder: (view) {
             final data = view.snapshot;
-            final usingSamples = view.usingSamples;
             final attention = _attention(context, data, session, locale);
             final operations = _operations(context, data, session, locale);
-            final finance = _finance(
-              context,
-              data,
-              session,
-              locale,
-              usingSamples: usingSamples,
-            );
+            final finance = _finance(context, data, session, locale);
             final updatedLabel = updated == null
                 ? null
                 : context.tr('dashboard.updatedAt', {
@@ -129,21 +110,12 @@ class DashboardScreen extends ConsumerWidget {
                     child: DashboardKpiGrid(metrics: operations),
                   ),
                 ],
-                // Weekly → Shipment → Projects (stacked on phone, 3-up desktop).
-                if (usingSamples || canShipments || canTrips) ...[
+                // Shipment + Projects charts from live snapshot only.
+                if (canShipments || canTrips || canJobs) ...[
                   SizedBox(height: sectionGap),
                   DashboardInsightCharts(
                     snapshot: data,
                     isArabic: isArabic,
-                    usingSamples: usingSamples,
-                    weekly: usingSamples
-                        ? DashboardSection(
-                            title: isArabic
-                                ? 'نشاط الأسبوع'
-                                : 'Weekly activity',
-                            child: _SampleActivityChart(isArabic: isArabic),
-                          )
-                        : null,
                   ),
                 ],
                 // Needs + Payment — stacked on phone, 50/50 desktop.
@@ -378,352 +350,36 @@ class DashboardScreen extends ConsumerWidget {
     ];
   }
 
-  /// Same four wallet KPIs as Finance (Available / Pending / Lifetime earned /
-  /// Lifetime withdrawn) so Payment Overview matches the Finance sample strip.
+  /// Wallet KPIs from live dashboard snapshot only (no sample wallet).
   List<DashboardKpi> _finance(
     BuildContext context,
     DashboardSnapshot data,
     SessionState session,
-    String locale, {
-    required bool usingSamples,
-  }) {
+    String locale,
+  ) {
     if (!session.permissions.can(AppPermissions.walletsView)) {
       return const [];
     }
     String money(num value) => Formatters.money(value, locale: locale);
-    // Sample wallet is the Finance source of truth for preview numbers.
-    final wallet = usingSamples ? sampleWallet() : null;
-    final available = wallet?.availableBalance ?? data.walletAvailable;
-    final pending = wallet?.pendingBalance ?? data.walletPending;
-    final earned = wallet?.lifetimeEarned ?? 0;
-    final withdrawn = wallet?.lifetimeWithdrawn ?? 0;
     void openFinance() => context.go('/finance');
     return [
       DashboardKpi(
         label: context.tr('finance.available'),
-        value: money(available),
+        value: money(data.walletAvailable),
         icon: Icons.account_balance_wallet_outlined,
         tone: DashboardKpiTone.success,
         onTap: openFinance,
       ),
       DashboardKpi(
         label: context.tr('finance.pending'),
-        value: money(pending),
+        value: money(data.walletPending),
         icon: Icons.hourglass_bottom_outlined,
         tone: DashboardKpiTone.warning,
-        onTap: openFinance,
-      ),
-      DashboardKpi(
-        label: context.tr('finance.lifetimeEarned'),
-        value: money(earned),
-        icon: Icons.payments_outlined,
-        tone: DashboardKpiTone.danger,
-        onTap: openFinance,
-      ),
-      DashboardKpi(
-        label: context.tr('finance.lifetimeWithdrawn'),
-        value: money(withdrawn),
-        icon: Icons.south_west_rounded,
-        tone: DashboardKpiTone.info,
         onTap: openFinance,
       ),
     ];
   }
 
-}
-
-class _SampleActivityChart extends StatefulWidget {
-  const _SampleActivityChart({required this.isArabic});
-
-  final bool isArabic;
-
-  @override
-  State<_SampleActivityChart> createState() => _SampleActivityChartState();
-}
-
-class _SampleActivityChartState extends State<_SampleActivityChart> {
-  static const _arDays = ['سبت', 'أحد', 'إثن', 'ثلث', 'أرب', 'خميس', 'جمعة'];
-  static const _scaleMax = 40;
-
-  late int _selected;
-
-  @override
-  void initState() {
-    super.initState();
-    final bars = sampleActivityBars;
-    _selected = bars.indexOf(bars.reduce((a, b) => a > b ? a : b));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final bars = sampleActivityBars;
-    final labels = widget.isArabic ? _arDays : sampleActivityLabels;
-    final values = [for (final b in bars) (b * _scaleMax).round()];
-    final selectedValue = values[_selected];
-    final prev = _selected > 0 ? values[_selected - 1] : values[_selected];
-    final deltaPct = prev == 0
-        ? 0
-        : (((selectedValue - prev) / prev) * 100).round();
-    final up = deltaPct >= 0;
-
-    // Compact chart: short height, narrow capsules, room for tooltip above.
-    final phone = isPhoneLayout(context);
-    final barMaxWidth = phone ? 22.0 : 28.0;
-    final chartHeight = phone ? 128.0 : 148.0;
-    final tooltipReserve = phone ? 36.0 : 40.0;
-    final barGap = phone ? 4.0 : 6.0;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                widget.isArabic ? 'حجم الرحلات اليومية' : 'Daily trip volume',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: AppColors.ink,
-                  fontSize: phone ? 12.5 : 13.5,
-                  fontWeight: FontWeight.w700,
-                  height: 1.3,
-                ),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: AppColors.chipBg,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                widget.isArabic ? 'هذا الأسبوع' : 'This week',
-                style: const TextStyle(
-                  color: AppColors.inkGray,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: chartHeight,
-          child: Column(
-            children: [
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final barAreaHeight =
-                        (constraints.maxHeight - tooltipReserve)
-                            .clamp(56.0, 120.0);
-                    return Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 0,
-                          height: barAreaHeight,
-                          child: Row(
-                            // Stretch so every slot shares the same height;
-                            // bars pin to bottom inside each slot.
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var i = 0; i < bars.length; i++) ...[
-                                if (i > 0) SizedBox(width: barGap),
-                                Expanded(
-                                  child: _CapsuleActivityBar(
-                                    factor: bars[i],
-                                    selected: i == _selected,
-                                    maxWidth: barMaxWidth,
-                                    onTap: () =>
-                                        setState(() => _selected = i),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: barAreaHeight *
-                                  bars[_selected].clamp(0.12, 1.0) +
-                              6,
-                          child: Align(
-                            alignment: Alignment(
-                              -1 + (_selected + 0.5) / bars.length * 2,
-                              0,
-                            ),
-                            child: _ActivityTooltip(
-                              label: labels[_selected],
-                              value: '$selectedValue',
-                              deltaLabel:
-                                  '${up ? '▲' : '▼'} ${deltaPct.abs()}%',
-                              up: up,
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  for (var i = 0; i < labels.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        labels[i],
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: i == _selected
-                              ? FontWeight.w800
-                              : FontWeight.w500,
-                          color: i == _selected
-                              ? AppColors.ink
-                              : AppColors.muted,
-                          height: 1.1,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CapsuleActivityBar extends StatelessWidget {
-  const _CapsuleActivityBar({
-    required this.factor,
-    required this.selected,
-    required this.onTap,
-    this.maxWidth = 28,
-  });
-
-  final double factor;
-  final bool selected;
-  final VoidCallback onTap;
-  final double maxWidth;
-
-  @override
-  Widget build(BuildContext context) {
-    final heightFactor = factor.clamp(0.18, 1.0);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final barHeight = constraints.maxHeight * heightFactor;
-        final barWidth = constraints.maxWidth.clamp(0.0, maxWidth);
-        // Stack + bottom:0 keeps every capsule on one shared baseline.
-        return GestureDetector(
-          onTap: onTap,
-          behavior: HitTestBehavior.opaque,
-          child: SizedBox(
-            width: constraints.maxWidth,
-            height: constraints.maxHeight,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: (constraints.maxWidth - barWidth) / 2,
-                  bottom: 0,
-                  width: barWidth,
-                  height: barHeight,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    decoration: BoxDecoration(
-                      color:
-                          selected ? AppColors.burgundy : const Color(0xFFE8EAED),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _ActivityTooltip extends StatelessWidget {
-  const _ActivityTooltip({
-    required this.label,
-    required this.value,
-    required this.deltaLabel,
-    required this.up,
-  });
-
-  final String label;
-  final String value;
-  final String deltaLabel;
-  final bool up;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x1A0F172A),
-                blurRadius: 10,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                value,
-                style: const TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                deltaLabel,
-                style: TextStyle(
-                  color: up ? AppColors.success : AppColors.burgundy,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Container(width: 1.5, height: 8, color: AppColors.border),
-      ],
-    );
-  }
 }
 
 /// Goldcom-structure home hero: dense overlapping card + nested pills + rounded actions.
@@ -1217,7 +873,6 @@ class _FinanceOverviewCard extends StatelessWidget {
   final String locale;
   final bool isArabic;
 
-  // Match Finance KPI accents: Available / Pending / Earned / Withdrawn.
   static const _tileColors = <Color>[
     AppColors.successSoft,
     AppColors.brandAmberSoft,
@@ -1228,8 +883,6 @@ class _FinanceOverviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tiles = metrics.take(4).toList();
-    // Same ordered sample list as Finance → Payments tab.
-    final payments = samplePayments();
     final phone = isPhoneLayout(context);
 
     return LayoutBuilder(
@@ -1334,13 +987,14 @@ class _FinanceOverviewCard extends StatelessWidget {
               ),
             ),
             SizedBox(height: phone ? 8 : 10),
-            for (var i = 0; i < payments.length; i++) ...[
-              if (i > 0) SizedBox(height: phone ? 6 : 8),
-              _FinanceActivityRow(
-                payment: payments[i],
-                locale: locale,
+            Text(
+              isArabic ? 'لا يوجد نشاط حديث' : 'No recent activity',
+              style: TextStyle(
+                color: AppColors.muted,
+                fontSize: phone ? 12.5 : 13,
+                height: 1.4,
               ),
-            ],
+            ),
             if (tightHeight) const Spacer(),
           ],
         );
@@ -1426,147 +1080,6 @@ class _FinancePastelTile extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FinanceActivityRow extends StatelessWidget {
-  const _FinanceActivityRow({
-    required this.payment,
-    required this.locale,
-  });
-
-  final Payment payment;
-  final String locale;
-
-  @override
-  Widget build(BuildContext context) {
-    // Mirror Finance → Payments list fields (reference, method, amount, status).
-    final method = payment.method ?? '—';
-    final amount = Formatters.money(
-      payment.amount,
-      currency: payment.currency,
-      locale: locale,
-    );
-    final phone = isPhoneLayout(context);
-
-    return Material(
-      color: AppColors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: InkWell(
-        onTap: () => context.go('/finance'),
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: phone ? 10 : 12,
-            vertical: phone ? 10 : 12,
-          ),
-          child: phone
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            payment.reference ?? '—',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.ink,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        StatusBadge(status: payment.status),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            method,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.muted,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          amount,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.ink,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: Text(
-                        payment.reference ?? '—',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.ink,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.5,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        method,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        amount,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: StatusBadge(status: payment.status),
-                    ),
-                  ],
-                ),
         ),
       ),
     );

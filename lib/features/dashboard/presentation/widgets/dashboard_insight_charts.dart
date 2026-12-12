@@ -4,24 +4,20 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/models/dashboard.dart';
-import '../../../../shared/samples/sample_data.dart';
 import '../../../../shared/widgets/phone_list.dart';
 import 'dashboard_kpi.dart';
 
-/// Weekly + Shipment requests + Projects insight cards.
-/// Built from existing [DashboardSnapshot] / sample projects only — no new APIs.
+/// Shipment requests + Projects insight cards from live [DashboardSnapshot].
 class DashboardInsightCharts extends StatelessWidget {
   const DashboardInsightCharts({
     super.key,
     required this.snapshot,
     required this.isArabic,
-    this.usingSamples = true,
     this.weekly,
   });
 
   final DashboardSnapshot snapshot;
   final bool isArabic;
-  final bool usingSamples;
   /// Optional Weekly activity card — shown in the same desktop row.
   final Widget? weekly;
 
@@ -34,7 +30,6 @@ class DashboardInsightCharts extends StatelessWidget {
     final projects = _ProjectsCard(
       snapshot: snapshot,
       isArabic: isArabic,
-      usingSamples: usingSamples,
     );
     return _InsightChartsRow(
       weekly: weekly,
@@ -222,12 +217,10 @@ class _ProjectsCard extends StatelessWidget {
   const _ProjectsCard({
     required this.snapshot,
     required this.isArabic,
-    required this.usingSamples,
   });
 
   final DashboardSnapshot snapshot;
   final bool isArabic;
-  final bool usingSamples;
 
   @override
   Widget build(BuildContext context) {
@@ -283,11 +276,6 @@ class _ProjectsCard extends StatelessWidget {
   }
 
   List<_ProjectBar> _rows() {
-    if (usingSamples) {
-      return [
-        for (final p in sampleProjects()) _ProjectBar(jobs: p.jobsCount),
-      ];
-    }
     // Live snapshot has no project list — use job KPIs as workload bars.
     return [
       _ProjectBar(jobs: snapshot.jobsActive),
