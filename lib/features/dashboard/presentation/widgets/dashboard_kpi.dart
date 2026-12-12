@@ -139,9 +139,9 @@ class DashboardKpiGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final phone = isPhoneLayout(context);
-    // Easy Van–style 4-up strip (2-col on phone).
+    // FleetTrack-style denser strip: up to 4 across on desktop, 2 on phone.
     return EqualGrid(
-      minItemWidth: phone ? 140 : 160,
+      minItemWidth: phone ? 140 : 170,
       maxColumns: phone ? 2 : 4,
       gap: phone ? 8 : 12,
       children: [

@@ -126,7 +126,7 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-                // 4-up KPI strip (Easy Van–style compact white cards).
+                // Fuller FleetTrack-style KPI strip (existing snapshot metrics).
                 if (operations.isNotEmpty) ...[
                   const SizedBox(height: 18),
                   DashboardSection(
@@ -309,8 +309,9 @@ class DashboardScreen extends ConsumerWidget {
     String count(num value) =>
         Formatters.number(value, locale: locale, decimals: 0);
     final can = session.permissions.can;
+    // 8-up strip from existing DashboardSnapshot fields only.
+    // Accents cycle MoveX burgundy/amber + functional blue/green (no purple).
     return [
-      // Distinct FleetTrack-style accents: blue / amber / burgundy / green.
       if (can(AppPermissions.shipmentsView))
         DashboardKpi(
           label: context.tr('dashboard.openRequests'),
@@ -335,8 +336,24 @@ class DashboardScreen extends ConsumerWidget {
           value: count(data.jobsActive),
           hint: context.tr('dashboard.jobsActiveHint'),
           icon: Icons.work_outline_rounded,
-          tone: DashboardKpiTone.neutral, // burgundy
+          tone: DashboardKpiTone.neutral,
           onTap: () => context.go('/jobs'),
+        ),
+      if (can(AppPermissions.jobsView))
+        DashboardKpi(
+          label: context.tr('dashboard.jobsPendingDispatch'),
+          value: count(data.jobsPendingDispatch),
+          icon: Icons.assignment_late_outlined,
+          tone: DashboardKpiTone.warning,
+          onTap: () => context.go('/jobs'),
+        ),
+      if (can(AppPermissions.tripsView))
+        DashboardKpi(
+          label: context.tr('dashboard.activeTrips'),
+          value: count(data.tripsActive),
+          icon: Icons.alt_route_outlined,
+          tone: DashboardKpiTone.info,
+          onTap: () => context.go('/trips'),
         ),
       if (can(AppPermissions.tripsView))
         DashboardKpi(
@@ -346,6 +363,24 @@ class DashboardScreen extends ConsumerWidget {
           icon: Icons.route_outlined,
           tone: DashboardKpiTone.success,
           onTap: () => context.go('/trips'),
+        ),
+      if (can(AppPermissions.tripsView))
+        DashboardKpi(
+          label: context.tr('dashboard.tripsUnassigned'),
+          value: count(data.tripsUnassigned),
+          icon: Icons.pending_actions_outlined,
+          tone: DashboardKpiTone.danger,
+          onTap: () => context.go(
+            can(AppPermissions.tripsAssign) ? '/dispatch' : '/trips',
+          ),
+        ),
+      if (can(AppPermissions.jobsView))
+        DashboardKpi(
+          label: context.tr('dashboard.completedJobs'),
+          value: count(data.jobsCompleted),
+          icon: Icons.task_alt_outlined,
+          tone: DashboardKpiTone.success,
+          onTap: () => context.go('/jobs'),
         ),
     ];
   }
