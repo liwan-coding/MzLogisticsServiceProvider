@@ -18,6 +18,7 @@ import '../../../shared/widgets/info_grid.dart';
 import '../../../shared/widgets/page_header.dart';
 import 'sample_dashboard.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
+import 'widgets/dashboard_insight_charts.dart';
 import 'widgets/dashboard_kpi.dart';
 import 'widgets/dashboard_queues.dart';
 
@@ -165,6 +166,15 @@ class DashboardScreen extends ConsumerWidget {
                   DashboardSection(
                     title: context.tr('dashboard.attention'),
                     child: DashboardAttentionList(items: attention),
+                  ),
+                ],
+                // Shipment success gauge + fleet capacity (MoveX burgundy).
+                if (canShipments || canTrips) ...[
+                  const SizedBox(height: 18),
+                  DashboardInsightCharts(
+                    snapshot: data,
+                    isArabic: isArabic,
+                    usingSamples: usingSamples,
                   ),
                 ],
                 if (canShipments || canJobs || canTrips) ...[
