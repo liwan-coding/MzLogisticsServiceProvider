@@ -24,7 +24,7 @@ class DashboardInsightCharts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ResponsiveInsightSplit(
-      primary: _ShipmentSuccessCard(
+      primary: _ShipmentRequestsCard(
         snapshot: snapshot,
         isArabic: isArabic,
       ),
@@ -75,8 +75,8 @@ class ResponsiveInsightSplit extends StatelessWidget {
   }
 }
 
-class _ShipmentSuccessCard extends StatelessWidget {
-  const _ShipmentSuccessCard({
+class _ShipmentRequestsCard extends StatelessWidget {
+  const _ShipmentRequestsCard({
     required this.snapshot,
     required this.isArabic,
   });
@@ -86,11 +86,11 @@ class _ShipmentSuccessCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Completed-ish vs still open from existing shipment totals.
+    // Open vs handled from existing shipment request totals.
     final total = math.max(snapshot.shipmentsTotal, 1);
-    final notYet = snapshot.shipmentsOpen.clamp(0, total);
-    final success = (total - notYet).clamp(0, total);
-    final rate = success / total;
+    final open = snapshot.shipmentsOpen.clamp(0, total);
+    final handled = (total - open).clamp(0, total);
+    final rate = handled / total;
     final pct = (rate * 100).round();
     // Sample week-over-week lift for the gauge caption.
     const deltaPct = 8;
@@ -106,7 +106,7 @@ class _ShipmentSuccessCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    isArabic ? 'نجاح الشحنات' : 'Shipment success',
+                    isArabic ? 'طلبات الشحن' : 'Shipment requests',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -145,12 +145,12 @@ class _ShipmentSuccessCard extends StatelessWidget {
               children: [
                 _LegendDot(
                   color: AppColors.burgundy,
-                  label: isArabic ? 'ناجح $success' : 'Success $success',
+                  label: isArabic ? 'مكتمل $handled' : 'Handled $handled',
                 ),
                 const SizedBox(width: 18),
                 _LegendDot(
                   color: AppColors.border,
-                  label: isArabic ? 'قيد الانتظار $notYet' : 'Not yet $notYet',
+                  label: isArabic ? 'مفتوح $open' : 'Open $open',
                 ),
               ],
             ),
