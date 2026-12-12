@@ -261,12 +261,12 @@ class _ProjectsVerticalChart extends StatelessWidget {
           child: CustomPaint(
             painter: _DottedGridPainter(),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (var i = 0; i < rows.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 14),
+                    if (i > 0) const SizedBox(width: 22),
                     Expanded(
                       child: _ProjectsVerticalBar(
                         factor: (rows[i].jobs / maxJobs).clamp(0.08, 1.0),
@@ -280,11 +280,11 @@ class _ProjectsVerticalChart extends StatelessWidget {
         ),
         const SizedBox(height: _labelGap),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
             children: [
               for (var i = 0; i < rows.length; i++) ...[
-                if (i > 0) const SizedBox(width: 14),
+                if (i > 0) const SizedBox(width: 22),
                 Expanded(
                   child: Text(
                     '${rows[i].jobs}',
@@ -310,32 +310,42 @@ class _ProjectsVerticalBar extends StatelessWidget {
   const _ProjectsVerticalBar({required this.factor});
 
   final double factor;
+  static const _barWidth = 16.0;
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: FractionallySizedBox(
-        heightFactor: factor,
-        widthFactor: 0.72,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(999),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final barHeight =
+            (constraints.maxHeight * factor.clamp(0.08, 1.0)).clamp(8.0, double.infinity);
+        return Stack(
+          children: [
+            Positioned(
+              left: (constraints.maxWidth - _barWidth) / 2,
+              bottom: 0,
+              width: _barWidth,
+              height: barHeight,
+              child: const DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(999),
+                  ),
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [
+                      AppColors.burgundyDeep,
+                      AppColors.burgundy,
+                      AppColors.burgundyMid,
+                    ],
+                    stops: [0.0, 0.55, 1.0],
+                  ),
+                ),
+              ),
             ),
-            gradient: const LinearGradient(
-              begin: Alignment.bottomCenter,
-              end: Alignment.topCenter,
-              colors: [
-                AppColors.burgundyDeep,
-                AppColors.burgundy,
-                AppColors.burgundyMid,
-              ],
-              stops: [0.0, 0.55, 1.0],
-            ),
-          ),
-        ),
-      ),
+          ],
+        );
+      },
     );
   }
 }
@@ -526,27 +536,34 @@ class _SuccessTickBars extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final areaH = constraints.maxHeight * 0.92;
         return Align(
           alignment: Alignment.bottomCenter,
           child: SizedBox(
-            height: constraints.maxHeight * 0.92,
+            height: areaH,
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < _count; i++) ...[
                   if (i > 0) const SizedBox(width: 3),
                   Expanded(
-                    child: FractionallySizedBox(
-                      heightFactor: heights[i],
-                      alignment: Alignment.bottomCenter,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: i < successTicks
-                              ? AppColors.burgundy
-                              : AppColors.chipBg,
-                          borderRadius: BorderRadius.circular(3),
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: areaH * heights[i],
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: i < successTicks
+                                  ? AppColors.burgundy
+                                  : AppColors.chipBg,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ],

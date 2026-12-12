@@ -586,7 +586,9 @@ class _SampleActivityChartState extends State<_SampleActivityChart> {
                           bottom: 0,
                           height: barAreaHeight,
                           child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                            // Stretch so every slot shares the same height;
+                            // bars pin to bottom inside each slot.
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               for (var i = 0; i < bars.length; i++) ...[
                                 if (i > 0) const SizedBox(width: 6),
@@ -680,19 +682,31 @@ class _CapsuleActivityBar extends StatelessWidget {
       builder: (context, constraints) {
         final barHeight = constraints.maxHeight * heightFactor;
         final barWidth = constraints.maxWidth.clamp(0.0, maxWidth);
+        // Stack + bottom:0 keeps every capsule on one shared baseline.
         return GestureDetector(
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              height: barHeight,
-              width: barWidth,
-              decoration: BoxDecoration(
-                color: selected ? AppColors.burgundy : const Color(0xFFE8EAED),
-                borderRadius: BorderRadius.circular(999),
-              ),
+          child: SizedBox(
+            width: constraints.maxWidth,
+            height: constraints.maxHeight,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  left: (constraints.maxWidth - barWidth) / 2,
+                  bottom: 0,
+                  width: barWidth,
+                  height: barHeight,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    decoration: BoxDecoration(
+                      color:
+                          selected ? AppColors.burgundy : const Color(0xFFE8EAED),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         );
