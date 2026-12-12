@@ -515,6 +515,11 @@ class _SampleActivityChartState extends State<_SampleActivityChart> {
         : (((selectedValue - prev) / prev) * 100).round();
     final up = deltaPct >= 0;
 
+    // Compact chart: short height, narrow capsules, room for tooltip above.
+    const barMaxWidth = 28.0;
+    const chartHeight = 148.0;
+    const tooltipReserve = 40.0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -525,14 +530,14 @@ class _SampleActivityChartState extends State<_SampleActivityChart> {
                 widget.isArabic ? 'حجم الرحلات اليومية' : 'Daily trip volume',
                 style: const TextStyle(
                   color: AppColors.ink,
-                  fontSize: 15,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   height: 1.3,
                 ),
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
                 color: AppColors.chipBg,
                 borderRadius: BorderRadius.circular(999),
@@ -541,22 +546,24 @@ class _SampleActivityChartState extends State<_SampleActivityChart> {
                 widget.isArabic ? 'هذا الأسبوع' : 'This week',
                 style: const TextStyle(
                   color: AppColors.inkGray,
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 10),
         SizedBox(
-          height: 220,
+          height: chartHeight,
           child: Column(
             children: [
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final barAreaHeight = constraints.maxHeight - 36;
+                    final barAreaHeight =
+                        (constraints.maxHeight - tooltipReserve)
+                            .clamp(64.0, 120.0);
                     return Stack(
                       clipBehavior: Clip.none,
                       children: [
@@ -569,23 +576,26 @@ class _SampleActivityChartState extends State<_SampleActivityChart> {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               for (var i = 0; i < bars.length; i++) ...[
-                                if (i > 0) const SizedBox(width: 10),
+                                if (i > 0) const SizedBox(width: 6),
                                 Expanded(
                                   child: _CapsuleActivityBar(
                                     factor: bars[i],
                                     selected: i == _selected,
-                                    onTap: () => setState(() => _selected = i),
+                                    maxWidth: barMaxWidth,
+                                    onTap: () =>
+                                        setState(() => _selected = i),
                                   ),
                                 ),
                               ],
                             ],
                           ),
                         ),
-                        // Floating tooltip above selected capsule.
                         Positioned(
                           left: 0,
                           right: 0,
-                          bottom: barAreaHeight * bars[_selected].clamp(0.08, 1.0) + 10,
+                          bottom: barAreaHeight *
+                                  bars[_selected].clamp(0.12, 1.0) +
+                              6,
                           child: Align(
                             alignment: Alignment(
                               -1 + (_selected + 0.5) / bars.length * 2,
@@ -594,7 +604,8 @@ class _SampleActivityChartState extends State<_SampleActivityChart> {
                             child: _ActivityTooltip(
                               label: labels[_selected],
                               value: '$selectedValue',
-                              deltaLabel: '${up ? '▲' : '▼'} ${deltaPct.abs()}%',
+                              deltaLabel:
+                                  '${up ? '▲' : '▼'} ${deltaPct.abs()}%',
                               up: up,
                             ),
                           ),
@@ -604,20 +615,23 @@ class _SampleActivityChartState extends State<_SampleActivityChart> {
                   },
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   for (var i = 0; i < labels.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 10),
+                    if (i > 0) const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         labels[i],
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 12,
-                          fontWeight:
-                              i == _selected ? FontWeight.w800 : FontWeight.w500,
-                          color: i == _selected ? AppColors.ink : AppColors.muted,
+                          fontSize: 11,
+                          fontWeight: i == _selected
+                              ? FontWeight.w800
+                              : FontWeight.w500,
+                          color: i == _selected
+                              ? AppColors.ink
+                              : AppColors.muted,
                           height: 1.1,
                         ),
                       ),
@@ -638,18 +652,21 @@ class _CapsuleActivityBar extends StatelessWidget {
     required this.factor,
     required this.selected,
     required this.onTap,
+    this.maxWidth = 28,
   });
 
   final double factor;
   final bool selected;
   final VoidCallback onTap;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) {
-    final heightFactor = factor.clamp(0.12, 1.0);
+    final heightFactor = factor.clamp(0.18, 1.0);
     return LayoutBuilder(
       builder: (context, constraints) {
         final barHeight = constraints.maxHeight * heightFactor;
+        final barWidth = constraints.maxWidth.clamp(0.0, maxWidth);
         return GestureDetector(
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
@@ -658,7 +675,7 @@ class _CapsuleActivityBar extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               height: barHeight,
-              width: double.infinity,
+              width: barWidth,
               decoration: BoxDecoration(
                 color: selected ? AppColors.burgundy : const Color(0xFFE8EAED),
                 borderRadius: BorderRadius.circular(999),
@@ -690,15 +707,15 @@ class _ActivityTooltip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: AppColors.white,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(10),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x1A0F172A),
-                blurRadius: 12,
-                offset: Offset(0, 4),
+                blurRadius: 10,
+                offset: Offset(0, 3),
               ),
             ],
           ),
@@ -709,32 +726,32 @@ class _ActivityTooltip extends StatelessWidget {
                 label,
                 style: const TextStyle(
                   color: AppColors.muted,
-                  fontSize: 12,
+                  fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Text(
                 value,
                 style: const TextStyle(
                   color: AppColors.ink,
-                  fontSize: 14,
+                  fontSize: 13,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Text(
                 deltaLabel,
                 style: TextStyle(
                   color: up ? AppColors.success : AppColors.burgundy,
-                  fontSize: 12,
+                  fontSize: 11,
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ],
           ),
         ),
-        Container(width: 1.5, height: 10, color: AppColors.border),
+        Container(width: 1.5, height: 8, color: AppColors.border),
       ],
     );
   }
