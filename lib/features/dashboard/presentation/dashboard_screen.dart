@@ -14,7 +14,6 @@ import '../../../shared/widgets/account_restricted_view.dart';
 import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/equal_grid.dart';
-import '../../../shared/widgets/info_grid.dart';
 import '../../../shared/widgets/page_header.dart';
 import 'sample_dashboard.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
