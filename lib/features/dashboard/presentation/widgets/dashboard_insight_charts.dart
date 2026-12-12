@@ -7,7 +7,7 @@ import '../../../../shared/models/dashboard.dart';
 import '../../../../shared/samples/sample_data.dart';
 import 'dashboard_kpi.dart';
 
-/// Shipment success (gauge + tick bars) and weekday fleet capacity.
+/// Shipment requests (gauge + tick bars) and weekday fleet capacity.
 /// Built from existing [DashboardSnapshot] / sample activity only — no new APIs.
 class DashboardInsightCharts extends StatelessWidget {
   const DashboardInsightCharts({
