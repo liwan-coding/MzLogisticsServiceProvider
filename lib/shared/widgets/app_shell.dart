@@ -316,7 +316,7 @@ class AppShell extends ConsumerWidget {
                         ref.read(localeControllerProvider.notifier).toggle(),
                     glow: isDashboardHome,
                   ),
-                  const SizedBox(width: 6),
+                  SizedBox(width: isDashboardHome ? 10 : 6),
                 ],
               ],
             )
