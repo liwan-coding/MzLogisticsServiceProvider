@@ -35,6 +35,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/i18n/
+    - assets/brand/
   fonts:
     - family: IBM Plex Sans Arabic
       fonts:

@@ -18,11 +18,11 @@ class SplashScreen extends StatelessWidget {
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: AppColors.tealDeep,
+        systemNavigationBarColor: AppColors.burgundyDeep,
         systemNavigationBarIconBrightness: Brightness.light,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.tealDeep,
+        backgroundColor: AppColors.burgundyDeep,
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -60,25 +60,18 @@ class _SplashMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final nameStyle = Theme.of(context).textTheme.headlineSmall?.copyWith(
-      color: AppColors.white,
-      fontWeight: FontWeight.w700,
-      height: 1.2,
-    );
     final taglineStyle = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(color: const Color(0xFFCCFBF1), height: 1.4);
+        ?.copyWith(color: AppColors.brandAmberSoft, height: 1.4);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        BrandMark(size: compact ? 56 : 64),
-        const SizedBox(height: 18),
-        Text(
-          context.tr('app.name'),
-          textAlign: TextAlign.center,
-          style: nameStyle,
+        BrandMark(
+          size: compact ? 44 : 56,
+          onDark: true,
+          wordmark: true,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 16),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 280),
           child: Text(

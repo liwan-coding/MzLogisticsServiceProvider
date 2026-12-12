@@ -19,10 +19,10 @@ class AppTheme {
 
   static ThemeData _build() {
     final scheme = const ColorScheme.light(
-      primary: AppColors.teal,
-      onPrimary: AppColors.white,
-      secondary: AppColors.coral,
-      onSecondary: AppColors.white,
+      primary: AppColors.brandAmber,
+      onPrimary: AppColors.ink,
+      secondary: AppColors.burgundy,
+      onSecondary: AppColors.onBurgundy,
       surface: AppColors.white,
       onSurface: AppColors.ink,
       error: AppColors.danger,
@@ -135,7 +135,7 @@ class AppTheme {
         ),
         border: inputBorder(AppColors.border),
         enabledBorder: inputBorder(AppColors.border),
-        focusedBorder: inputBorder(AppColors.teal, width: 1.4),
+        focusedBorder: inputBorder(AppColors.burgundy, width: 1.4),
         errorBorder: inputBorder(AppColors.danger),
         focusedErrorBorder: inputBorder(AppColors.danger, width: 1.4),
         disabledBorder: inputBorder(AppColors.border),
@@ -150,13 +150,13 @@ class AppTheme {
           ),
           border: inputBorder(AppColors.border),
           enabledBorder: inputBorder(AppColors.border),
-          focusedBorder: inputBorder(AppColors.teal, width: 1.4),
+          focusedBorder: inputBorder(AppColors.burgundy, width: 1.4),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.teal,
-          foregroundColor: AppColors.white,
+          backgroundColor: AppColors.brandAmber,
+          foregroundColor: AppColors.ink,
           minimumSize: const Size(48, 44),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: controlShape,
@@ -164,8 +164,8 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.teal,
-          foregroundColor: AppColors.white,
+          backgroundColor: AppColors.brandAmber,
+          foregroundColor: AppColors.ink,
           minimumSize: const Size(48, 44),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
           shape: controlShape,
@@ -173,7 +173,7 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.teal800,
+          foregroundColor: AppColors.burgundyDeep,
           side: const BorderSide(color: AppColors.border),
           minimumSize: const Size(48, 44),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -181,7 +181,7 @@ class AppTheme {
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: AppColors.teal800),
+        style: TextButton.styleFrom(foregroundColor: AppColors.burgundyDeep),
       ),
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.chipBg,
@@ -212,20 +212,20 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: radius),
       ),
       tabBarTheme: const TabBarThemeData(
-        labelColor: AppColors.teal800,
+        labelColor: AppColors.burgundyDeep,
         unselectedLabelColor: AppColors.muted,
-        indicatorColor: AppColors.coral,
+        indicatorColor: AppColors.brandAmber,
         dividerColor: AppColors.border,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.white,
-        indicatorColor: AppColors.tealSoft,
+        indicatorColor: AppColors.brandAmberSoft,
         surfaceTintColor: Colors.transparent,
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 22,
-            color: selected ? AppColors.teal800 : AppColors.muted,
+            color: selected ? AppColors.burgundyDeep : AppColors.muted,
           );
         }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
@@ -235,7 +235,7 @@ class AppTheme {
             fontFamilyFallback: _fallbacks,
             fontSize: 12,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? AppColors.teal800 : AppColors.muted,
+            color: selected ? AppColors.burgundyDeep : AppColors.muted,
           );
         }),
       ),

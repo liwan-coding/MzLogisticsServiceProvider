@@ -21,16 +21,16 @@ class AuthScaffold extends ConsumerWidget {
   static const double _splitBreakpoint = 960;
   static const double _minUsableSize = 32;
 
-  /// Soft teal → slate-blue wash behind the auth form (not pink/amber).
+  /// Soft cream → amber/burgundy wash behind the auth form.
   static const authCanvasGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFFE6FFFA),
-      Color(0xFFEFF6FF),
-      Color(0xFFF3F4F6),
+      AppColors.cream,
+      AppColors.brandAmberSoft,
+      AppColors.burgundySoft,
     ],
-    stops: [0.0, 0.45, 1.0],
+    stops: [0.0, 0.55, 1.0],
   );
 
   @override
@@ -112,7 +112,7 @@ class _CompactAuthHeader extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
         child: Row(
           children: [
-            const BrandMark(size: 32),
+            const BrandMark(size: 28, wordmark: true),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -123,13 +123,13 @@ class _CompactAuthHeader extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                   fontSize: 18,
                   height: 1.25,
-                  color: AppColors.tealDeep,
+                  color: AppColors.burgundyDeep,
                 ),
               ),
             ),
             TextButton.icon(
               onPressed: onToggleLocale,
-              style: TextButton.styleFrom(foregroundColor: AppColors.teal800),
+              style: TextButton.styleFrom(foregroundColor: AppColors.burgundyDeep),
               icon: const Icon(Icons.language, size: 18),
               label: Text(context.tr('nav.language')),
             ),
@@ -308,32 +308,17 @@ class _BrandPanel extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 40),
-                    Row(
-                      children: [
-                        const BrandMark(size: 48),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            context.tr('app.tagline'),
-                            style: (wide
-                                    ? Theme.of(context).textTheme.headlineMedium
-                                    : Theme.of(context).textTheme.titleLarge)
-                                ?.copyWith(
-                              color: AppColors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 28,
-                              height: 1.25,
-                            ),
-                          ),
-                        ),
-                      ],
+                    const BrandMark(
+                      size: 52,
+                      onDark: true,
+                      wordmark: true,
                     ),
                     const SizedBox(height: 14),
                     Container(
                       width: 40,
                       height: 3,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFBFDBFE),
+                        color: AppColors.brandAmber,
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ),
@@ -365,13 +350,13 @@ class _BrandPoint extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 18, color: const Color(0xFF99F6E4)),
+        const Icon(icon, size: 18, color: AppColors.brandAmber),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
             text,
             style: const TextStyle(
-              color: Color(0xFFCCFBF1),
+              color: AppColors.brandAmberSoft,
               height: 1.5,
               fontSize: 13.5,
             ),

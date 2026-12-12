@@ -45,34 +45,65 @@ class IconWell extends StatelessWidget {
 }
 
 class BrandMark extends StatelessWidget {
-  const BrandMark({super.key, this.size = 36});
+  const BrandMark({
+    super.key,
+    this.size = 36,
+    this.onDark = false,
+    this.wordmark = false,
+  });
 
   final double size;
+  /// Light wordmark for charcoal/burgundy panels.
+  final bool onDark;
+  /// Full “moveX” wordmark instead of compact X mark.
+  final bool wordmark;
+
+  static const lightWordmark = 'assets/brand/movex-wordmark-light-320.png';
+  static const darkWordmark = 'assets/brand/movex-wordmark-dark-320.png';
+  static const lightMark = 'assets/brand/movex-mark-x-light.png';
 
   @override
   Widget build(BuildContext context) {
+    if (wordmark) {
+      final asset = onDark ? lightWordmark : darkWordmark;
+      return SizedBox(
+        height: size,
+        child: Image.asset(
+          asset,
+          height: size,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+          semanticLabel: 'moveX',
+        ),
+      );
+    }
+
+    // Compact mark: amber/burgundy chip with official X.
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: AppColors.accentGradient,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x330D9488),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
+        color: onDark ? Colors.transparent : AppColors.burgundy,
+        borderRadius: BorderRadius.circular(size * 0.28),
+        boxShadow: onDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x339D1C20),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ],
       ),
-      child: Text(
-        'MX',
-        style: TextStyle(
-          color: AppColors.white,
-          fontWeight: FontWeight.w800,
-          fontSize: size * 0.33,
-          height: 1,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: EdgeInsets.all(size * 0.12),
+        child: Image.asset(
+          lightMark,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+          semanticLabel: 'moveX',
         ),
       ),
     );

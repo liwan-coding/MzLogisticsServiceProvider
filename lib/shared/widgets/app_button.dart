@@ -43,7 +43,7 @@ class AppButton extends StatelessWidget {
             height: compact ? 16 : 18,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: amber ? AppColors.onAccent : AppColors.white,
+              color: AppColors.ink,
             ),
           )
         : Row(
@@ -66,7 +66,7 @@ class AppButton extends StatelessWidget {
     ButtonStyle styleFor({Color? background, Color? foreground}) {
       return (outlined
               ? OutlinedButton.styleFrom(
-                  foregroundColor: foreground ?? AppColors.teal800,
+                  foregroundColor: foreground ?? AppColors.burgundyDeep,
                   minimumSize: minSize,
                   tapTargetSize: compact
                       ? MaterialTapTargetSize.shrinkWrap
@@ -88,35 +88,23 @@ class AppButton extends StatelessWidget {
           as ButtonStyle;
     }
 
+    // Amber preferred for CTAs; burgundy for strong brand fills when requested.
+    final useAmber = amber || !outlined;
     final button = outlined
         ? OutlinedButton(
             onPressed: loading ? null : onPressed,
             style: styleFor(),
             child: child,
           )
-        : amber
-            ? DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.coral,
-                  borderRadius: BorderRadius.circular(pill ? 999 : 10),
-                ),
-                child: FilledButton(
-                  onPressed: loading ? null : onPressed,
-                  style: styleFor(
-                    background: Colors.transparent,
-                    foreground: AppColors.onAccent,
-                  ),
-                  child: child,
-                ),
-              )
-            : FilledButton(
-                onPressed: loading ? null : onPressed,
-                style: styleFor(
-                  background: AppColors.teal,
-                  foreground: AppColors.white,
-                ),
-                child: child,
-              );
+        : FilledButton(
+            onPressed: loading ? null : onPressed,
+            style: styleFor(
+              background: useAmber ? AppColors.brandAmber : AppColors.burgundy,
+              foreground:
+                  useAmber ? AppColors.ink : AppColors.onBurgundy,
+            ),
+            child: child,
+          );
 
     if (!expanded) {
       return button;

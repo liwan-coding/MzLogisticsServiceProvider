@@ -250,7 +250,9 @@ class AppShell extends ConsumerWidget {
               automaticallyImplyLeading: false,
               leadingWidth: parent == null ? 56 : 48,
               leading: parent == null
-                  ? const Center(child: BrandMark(size: 32))
+                  ? const Center(
+                      child: BrandMark(size: 32, onDark: true, wordmark: true),
+                    )
                   : IconButton(
                       tooltip: context.tr('common.back'),
                       onPressed: () => context.go(parent),
@@ -539,37 +541,21 @@ class _Sidebar extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-                  child: Row(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const BrandMark(),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.tr('app.name'),
-                              style: const TextStyle(
-                                color: AppColors.onSidebar,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 17,
-                                height: 1.2,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              context.tr('app.tagline'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.onSidebarMuted,
-                                fontWeight: FontWeight.w500,
-                                fontSize: 12,
-                                height: 1.25,
-                              ),
-                            ),
-                          ],
+                      const BrandMark(size: 36, onDark: true, wordmark: true),
+                      const SizedBox(height: 8),
+                      Text(
+                        context.tr('app.tagline'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.onSidebarMuted,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 12,
+                          height: 1.25,
                         ),
                       ),
                     ],
@@ -698,7 +684,7 @@ class _SideItem extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: selected
-                      ? AppColors.white.withValues(alpha: 0.18)
+                      ? AppColors.ink.withValues(alpha: 0.08)
                       : AppColors.white.withValues(alpha: 0.06),
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -706,7 +692,7 @@ class _SideItem extends StatelessWidget {
                   selected ? item.selectedIcon : item.icon,
                   size: 18,
                   color: selected
-                      ? AppColors.white
+                      ? AppColors.ink
                       : AppColors.onSidebarMuted,
                 ),
               ),
@@ -716,7 +702,7 @@ class _SideItem extends StatelessWidget {
                   context.tr(item.labelKey),
                   style: TextStyle(
                     color: selected
-                        ? AppColors.white
+                        ? AppColors.ink
                         : AppColors.onSidebar.withValues(alpha: 0.88),
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                     fontSize: 13.5,
@@ -781,7 +767,7 @@ class _MobileNavButton extends StatelessWidget {
     final label = context.tr(item.shortLabelKey ?? item.labelKey);
     final fullLabel = context.tr(item.labelKey);
     // One accent for selected; muted for the rest (avoid per-route tones matching selected).
-    final color = selected ? AppColors.teal800 : AppColors.muted;
+    final color = selected ? AppColors.burgundyDeep : AppColors.muted;
     return Semantics(
       button: true,
       selected: selected,

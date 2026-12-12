@@ -66,7 +66,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             context.tr('auth.loginTitle'),
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.tealDeep,
+                  color: AppColors.burgundyDeep,
                 ),
           ),
           const SizedBox(height: 8),
@@ -75,9 +75,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             height: 3,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
-              gradient: const LinearGradient(
-                colors: [AppColors.teal, Color(0xFF3B82F6)],
-              ),
+              gradient: AppColors.accentGradient,
             ),
           ),
           const SizedBox(height: 12),
@@ -106,7 +104,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton(
               onPressed: () => context.go('/forgot-password'),
-              style: TextButton.styleFrom(foregroundColor: AppColors.teal800),
+              style: TextButton.styleFrom(foregroundColor: AppColors.burgundyDeep),
               child: Text(context.tr('auth.forgotPassword')),
             ),
           ),
