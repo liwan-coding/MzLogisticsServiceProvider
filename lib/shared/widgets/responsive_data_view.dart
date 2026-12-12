@@ -109,13 +109,9 @@ class _PaginationShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppColors.radius),
-        border: Border.all(color: AppColors.border),
-      ),
+      decoration: AppColors.cardDecoration(radius: AppColors.radius),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppColors.radius - 1),
+        borderRadius: BorderRadius.circular(AppColors.radius),
         child: child,
       ),
     );

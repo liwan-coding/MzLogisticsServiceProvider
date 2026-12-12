@@ -120,13 +120,14 @@ class MetricCard extends StatelessWidget {
     );
 
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: AppColors.border),
+      borderRadius: BorderRadius.circular(14),
     );
 
     return Material(
       color: AppColors.white,
-      elevation: 0,
+      elevation: 2,
+      shadowColor: AppColors.cardShadowColor,
+      surfaceTintColor: Colors.transparent,
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: onTap == null
@@ -201,7 +202,9 @@ class MetricCard extends StatelessWidget {
         tone.background.withValues(alpha: 0.55),
         AppColors.white,
       ),
-      elevation: 0,
+      elevation: 2,
+      shadowColor: AppColors.cardShadowColor,
+      surfaceTintColor: Colors.transparent,
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: onTap == null

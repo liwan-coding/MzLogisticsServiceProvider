@@ -171,11 +171,7 @@ class _AuthFormPane extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: maxWidth),
                   child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.border),
-                    ),
+                    decoration: AppColors.cardDecoration(radius: 14),
                     child: Padding(
                       padding: EdgeInsets.all(cardPadding),
                       child: footer == null

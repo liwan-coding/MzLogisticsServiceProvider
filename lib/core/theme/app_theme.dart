@@ -114,11 +114,12 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: AppColors.white,
-        elevation: 0,
+        elevation: 2,
+        shadowColor: AppColors.cardShadowColor,
+        surfaceTintColor: Colors.transparent,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: radius,
-          side: const BorderSide(color: AppColors.border),
         ),
       ),
       dividerTheme: const DividerThemeData(color: AppColors.border, space: 1),
@@ -190,7 +191,7 @@ class AppTheme {
         shape: const StadiumBorder(),
       ),
       dataTableTheme: DataTableThemeData(
-        headingRowColor: const WidgetStatePropertyAll(AppColors.surface),
+        headingRowColor: const WidgetStatePropertyAll(AppColors.surfaceSubtle),
         dividerThickness: 1,
         headingTextStyle: textTheme.labelMedium?.copyWith(
           color: AppColors.muted,

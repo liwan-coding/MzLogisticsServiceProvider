@@ -37,13 +37,39 @@ class AppColors {
   static const Color onAccent = ink;
   static const Color onBurgundy = white;
 
-  /// Page / scaffold canvas — pure white surface system.
-  static const Color surface = white;
+  /// Page / scaffold canvas — cool gray so white cards lift (FleetTrack-style).
+  static const Color surface = Color(0xFFF4F5F7);
+  /// Alias for slightly lighter gray fills (tables, nested wells).
+  static const Color surfaceSubtle = Color(0xFFF8F9FA);
   static const Color border = Color(0xFFE5E7EB);
   static const Color hoverBorder = Color(0xFFCBD5E1);
   static const Color rowHover = Color(0xFFF8FAFC);
   static const Color muted = inkGray;
   static const Color chipBg = Color(0xFFF3F4F6);
+
+  /// Soft single card shadow — separation from gray canvas, not multi-layer glow.
+  static const Color cardShadowColor = Color(0x140F172A);
+  static const List<BoxShadow> cardShadow = [
+    BoxShadow(
+      color: cardShadowColor,
+      blurRadius: 16,
+      offset: Offset(0, 4),
+    ),
+  ];
+  static const List<BoxShadow> cardHoverShadow = [
+    BoxShadow(
+      color: Color(0x1F0F172A),
+      blurRadius: 20,
+      offset: Offset(0, 6),
+    ),
+  ];
+
+  /// White elevated card shell on [surface].
+  static BoxDecoration cardDecoration({double radius = 14}) => BoxDecoration(
+        color: white,
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: cardShadow,
+      );
 
   /// Brand charcoal sidebar (burgundy-tinted, not teal Easy van).
   static const Color sidebar = Color(0xFF1A1214);
@@ -63,7 +89,8 @@ class AppColors {
   static const Color infoSoft = Color(0xFFE0F2FE);
   static const Color accentSoft = Color(0x33FAA634);
   static const Color focusRing = Color(0x33FAA634);
-  static const double radius = 16;
+  /// Card corner radius (~12–16 FleetTrack range).
+  static const double radius = 14;
 
   /// Stadium / pill ends for text fields, dropdowns, and primary buttons.
   static const double controlRadius = 999;

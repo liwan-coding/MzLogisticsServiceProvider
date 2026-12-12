@@ -304,13 +304,9 @@ class _DispatchGroupCard extends ConsumerWidget {
     if (phone) {
       // One inset shell only — header + hairline trip rows (no nested cards).
       return DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
-        ),
+        decoration: AppColors.cardDecoration(radius: 14),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

@@ -37,13 +37,9 @@ class InfoGrid extends StatelessWidget {
       final visible = fields.where((f) => f.value.trim().isNotEmpty).toList();
       if (visible.isEmpty) return const SizedBox.shrink();
       return DecoratedBox(
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border),
-        ),
+        decoration: AppColors.cardDecoration(radius: 14),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           child: Column(
             children: [
               for (var i = 0; i < visible.length; i++) ...[

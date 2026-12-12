@@ -358,7 +358,7 @@ class _QueuePlaceholder extends StatelessWidget {
               height: 14,
               margin: const EdgeInsets.symmetric(vertical: 12),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: AppColors.chipBg,
                 borderRadius: BorderRadius.circular(4),
               ),
             ),

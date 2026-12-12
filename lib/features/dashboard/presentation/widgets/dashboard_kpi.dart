@@ -310,11 +310,7 @@ class _KpiTile extends StatelessWidget {
     return _DashboardCard(
       onTap: metric.onTap,
       radius: radius,
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: AppColors.border),
-      ),
+      decoration: AppColors.cardDecoration(radius: radius),
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: compact ? 88 : 112),
         child: Padding(
@@ -379,11 +375,7 @@ class _AttentionTile extends StatelessWidget {
     return _DashboardCard(
       onTap: item.onTap,
       radius: 12,
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-      ),
+      decoration: AppColors.cardDecoration(radius: 12),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 72),
         child: Padding(
@@ -433,11 +425,7 @@ class _QuickLinkTile extends StatelessWidget {
     return _DashboardCard(
       onTap: link.onTap,
       radius: AppColors.radius,
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(AppColors.radius),
-        border: Border.all(color: AppColors.border),
-      ),
+      decoration: AppColors.cardDecoration(radius: AppColors.radius),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 92),
         child: Padding(
@@ -530,9 +518,9 @@ class _DashboardCardState extends State<_DashboardCard> {
             child: Ink(
               decoration: widget.decoration.copyWith(
                 borderRadius: radius,
-                border: Border.all(
-                  color: lifted ? AppColors.hoverBorder : AppColors.border,
-                ),
+                boxShadow: lifted
+                    ? AppColors.cardHoverShadow
+                    : AppColors.cardShadow,
               ),
               child: widget.child,
             ),
@@ -543,19 +531,11 @@ class _DashboardCardState extends State<_DashboardCard> {
   }
 }
 
-/// Quiet border cards — no stacked glow shadows.
-const dashboardCardShadow = <BoxShadow>[];
+/// Soft single shadows — white cards on cool-gray canvas.
+const dashboardCardShadow = AppColors.cardShadow;
 
-const dashboardCardHoverShadow = <BoxShadow>[];
+const dashboardCardHoverShadow = AppColors.cardHoverShadow;
 
-const dashboardPanelDecoration = BoxDecoration(
-  color: AppColors.white,
-  borderRadius: BorderRadius.all(Radius.circular(12)),
-  border: Border.fromBorderSide(BorderSide(color: AppColors.border)),
-);
+final dashboardPanelDecoration = AppColors.cardDecoration(radius: 14);
 
-const dashboardSurfaceDecoration = BoxDecoration(
-  color: AppColors.white,
-  borderRadius: BorderRadius.all(Radius.circular(12)),
-  border: Border.fromBorderSide(BorderSide(color: AppColors.border)),
-);
+final dashboardSurfaceDecoration = AppColors.cardDecoration(radius: 14);
