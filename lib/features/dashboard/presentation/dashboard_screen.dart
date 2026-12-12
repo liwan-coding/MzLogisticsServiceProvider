@@ -146,14 +146,10 @@ class DashboardScreen extends ConsumerWidget {
                       title: isArabic ? 'نشاط الأسبوع' : 'Weekly activity',
                       child: _SampleActivityChart(isArabic: isArabic),
                     ),
-                    // Nudge down vs Weekly; dense padding cuts blank under tiles.
-                    secondary: Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: DashboardSection(
-                        title: context.tr('dashboard.attention'),
-                        dense: true,
-                        child: DashboardAttentionList(items: attention),
-                      ),
+                    secondary: DashboardSection(
+                      title: context.tr('dashboard.attention'),
+                      dense: true,
+                      child: DashboardAttentionList(items: attention),
                     ),
                   ),
                 ] else if (usingSamples) ...[
