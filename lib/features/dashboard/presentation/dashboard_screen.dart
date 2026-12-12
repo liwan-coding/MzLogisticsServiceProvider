@@ -761,13 +761,13 @@ class _DashboardGreetingStrip extends StatelessWidget {
     final pills = <({String label, IconData icon, VoidCallback onTap})>[
       if (canShipments)
         (
-          label: context.tr('nav.shipments'),
+          label: context.tr('nav.tabShipments'),
           icon: Icons.local_shipping_outlined,
           onTap: () => context.go('/shipments'),
         ),
       if (canJobs)
         (
-          label: context.tr('nav.jobs'),
+          label: context.tr('nav.tabJobs'),
           icon: Icons.work_outline_rounded,
           onTap: () => context.go('/jobs'),
         ),
@@ -778,7 +778,7 @@ class _DashboardGreetingStrip extends StatelessWidget {
           onTap: () => context.go('/trips'),
         ),
       (
-        label: context.tr('nav.more'),
+        label: context.tr('nav.tabMore'),
         icon: Icons.apps_outlined,
         onTap: () => context.go('/more'),
       ),
@@ -794,7 +794,7 @@ class _DashboardGreetingStrip extends StatelessWidget {
       ),
       if (canShipments)
         (
-          label: context.tr('nav.shipments'),
+          label: context.tr('nav.tabShipments'),
           icon: Icons.local_shipping_outlined,
           bg: AppColors.brandAmber,
           fg: AppColors.ink,
@@ -802,7 +802,7 @@ class _DashboardGreetingStrip extends StatelessWidget {
         ),
       if (canJobs)
         (
-          label: context.tr('nav.jobs'),
+          label: context.tr('nav.tabJobs'),
           icon: Icons.work_outline_rounded,
           bg: AppColors.burgundySoft,
           fg: AppColors.burgundyDeep,
