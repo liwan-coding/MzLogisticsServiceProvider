@@ -184,9 +184,17 @@ class DashboardKpiGrid extends StatelessWidget {
 }
 
 class DashboardAttentionList extends StatelessWidget {
-  const DashboardAttentionList({super.key, required this.items});
+  const DashboardAttentionList({
+    super.key,
+    required this.items,
+    this.maxColumns = 5,
+    this.minItemWidth = 148,
+  });
 
   final List<DashboardAttentionItem> items;
+  /// Desktop column cap (use 1 when seated beside Payment Overview).
+  final int maxColumns;
+  final double minItemWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -195,10 +203,9 @@ class DashboardAttentionList extends StatelessWidget {
         children: [for (final item in items) _MobileAttentionRow(item: item)],
       );
     }
-    // Prefer one compact row on desktop (5-up when width allows).
     return EqualGrid(
-      minItemWidth: 148,
-      maxColumns: 5,
+      minItemWidth: minItemWidth,
+      maxColumns: maxColumns,
       gap: 8,
       children: [for (final item in items) _AttentionTile(item: item)],
     );

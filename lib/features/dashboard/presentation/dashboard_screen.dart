@@ -155,13 +155,28 @@ class DashboardScreen extends ConsumerWidget {
                         : null,
                   ),
                 ],
-                // Compact Needs attention strip (items share a row on desktop).
-                if (attention.isNotEmpty) ...[
+                // Needs attention + Payment Overview side-by-side on desktop.
+                if (attention.isNotEmpty || finance.isNotEmpty) ...[
                   const SizedBox(height: 18),
-                  DashboardSection(
-                    title: context.tr('dashboard.attention'),
-                    dense: true,
-                    child: DashboardAttentionList(items: attention),
+                  _AttentionFinanceSplit(
+                    attention: attention.isEmpty
+                        ? null
+                        : DashboardSection(
+                            title: context.tr('dashboard.attention'),
+                            dense: true,
+                            child: DashboardAttentionList(
+                              items: attention,
+                              maxColumns: 1,
+                              minItemWidth: 200,
+                            ),
+                          ),
+                    finance: finance.isEmpty
+                        ? null
+                        : _FinanceOverviewCard(
+                            metrics: finance,
+                            locale: locale,
+                            isArabic: isArabic,
+                          ),
                   ),
                 ],
                 if (canShipments || canJobs || canTrips) ...[
@@ -170,14 +185,6 @@ class DashboardScreen extends ConsumerWidget {
                     showShipments: canShipments,
                     showJobs: canJobs,
                     showTrips: canTrips,
-                  ),
-                ],
-                if (finance.isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  _FinanceOverviewCard(
-                    metrics: finance,
-                    locale: locale,
-                    isArabic: isArabic,
                   ),
                 ],
                 if (links.isNotEmpty) ...[
@@ -767,6 +774,49 @@ class _ActivityTooltip extends StatelessWidget {
         ),
         Container(width: 1.5, height: 8, color: AppColors.border),
       ],
+    );
+  }
+}
+
+/// Needs attention beside Payment Overview on desktop; stacks below ~960px.
+class _AttentionFinanceSplit extends StatelessWidget {
+  const _AttentionFinanceSplit({
+    this.attention,
+    this.finance,
+  });
+
+  final Widget? attention;
+  final Widget? finance;
+
+  @override
+  Widget build(BuildContext context) {
+    if (attention == null && finance == null) {
+      return const SizedBox.shrink();
+    }
+    if (attention == null) return finance!;
+    if (finance == null) return attention!;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 960) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              attention!,
+              const SizedBox(height: 12),
+              finance!,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 4, child: attention!),
+            const SizedBox(width: 12),
+            Expanded(flex: 7, child: finance!),
+          ],
+        );
+      },
     );
   }
 }
