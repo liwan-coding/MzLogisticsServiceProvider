@@ -69,18 +69,31 @@ class BrandMark extends StatelessWidget {
   static const darkWordmark = 'assets/brand/movex-wordmark-dark-320.png';
   static const lightMark = 'assets/brand/movex-mark-x-light.png';
 
+  /// Full lockup aspect (move + X + tagline). Light/dark masters differ slightly.
+  static const double lightWordmarkAspect = 320 / 96;
+  static const double darkWordmarkAspect = 320 / 92;
+
   @override
   Widget build(BuildContext context) {
     if (wordmark) {
       final asset = onDark ? lightWordmark : darkWordmark;
-      // Wide wordmark: height drives scale; width follows aspect (~3.3:1).
-      return Image.asset(
-        asset,
-        height: size,
-        fit: BoxFit.contain,
-        alignment: AlignmentDirectional.centerStart,
-        filterQuality: FilterQuality.high,
-        semanticLabel: 'moveX',
+      final aspect = onDark ? lightWordmarkAspect : darkWordmarkAspect;
+      // Reserve full wordmark width so BoxFit/parents cannot crop the X.
+      final height = size;
+      final width = size * aspect;
+      return SizedBox(
+        width: width,
+        height: height,
+        child: Image.asset(
+          asset,
+          width: width,
+          height: height,
+          fit: BoxFit.contain,
+          alignment: Alignment.center,
+          filterQuality: FilterQuality.high,
+          gaplessPlayback: true,
+          semanticLabel: 'moveX',
+        ),
       );
     }
 

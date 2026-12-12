@@ -542,7 +542,10 @@ class _Sidebar extends ConsumerWidget {
               children: [
                 const Padding(
                   padding: EdgeInsets.fromLTRB(16, 20, 16, 16),
-                  child: BrandMark(size: 40, onDark: true, wordmark: true),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: BrandMark(size: 40, onDark: true, wordmark: true),
+                  ),
                 ),
                 Divider(
                   height: 1,
