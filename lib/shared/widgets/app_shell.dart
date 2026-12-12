@@ -660,11 +660,13 @@ class _SideItem extends StatelessWidget {
       final activeRadius = rtl
           ? const BorderRadius.horizontal(right: Radius.circular(_startRadius))
           : const BorderRadius.horizontal(left: Radius.circular(_startRadius));
+      // FleetYu scoops: canvas pad + sidebar rounded overlay (in-flow, not clipped).
       return Padding(
         padding: const EdgeInsetsDirectional.only(start: 12, bottom: 4),
-        child: Stack(
-          clipBehavior: Clip.none,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            _SidebarConcaveScoop(top: true, rtl: rtl, size: _concave),
             Material(
               color: AppColors.surface,
               borderRadius: activeRadius,
@@ -682,31 +684,7 @@ class _SideItem extends StatelessWidget {
                 ),
               ),
             ),
-            // FleetYu concave cutouts — sidebar color scoops at the canvas join.
-            PositionedDirectional(
-              end: 0,
-              top: -_concave,
-              child: CustomPaint(
-                size: const Size(_concave, _concave),
-                painter: _SidebarConcavePainter(
-                  color: AppColors.sidebar,
-                  top: true,
-                  rtl: rtl,
-                ),
-              ),
-            ),
-            PositionedDirectional(
-              end: 0,
-              bottom: -_concave,
-              child: CustomPaint(
-                size: const Size(_concave, _concave),
-                painter: _SidebarConcavePainter(
-                  color: AppColors.sidebar,
-                  top: false,
-                  rtl: rtl,
-                ),
-              ),
-            ),
+            _SidebarConcaveScoop(top: false, rtl: rtl, size: _concave),
           ],
         ),
       );
@@ -781,64 +759,52 @@ class _SideItemBody extends StatelessWidget {
   }
 }
 
-/// Paints the negative-radius corner where the active tab meets the canvas.
-class _SidebarConcavePainter extends CustomPainter {
-  const _SidebarConcavePainter({
-    required this.color,
+/// Canvas pad + sidebar rounded overlay → concave scoop at the content join.
+class _SidebarConcaveScoop extends StatelessWidget {
+  const _SidebarConcaveScoop({
     required this.top,
     required this.rtl,
+    required this.size,
   });
 
-  final Color color;
   final bool top;
   final bool rtl;
+  final double size;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final r = size.width;
-    final path = Path();
-    if (!rtl) {
-      if (top) {
-        path
-          ..moveTo(0, 0)
-          ..lineTo(r, 0)
-          ..lineTo(r, r)
-          ..arcToPoint(Offset.zero, radius: Radius.circular(r), clockwise: true)
-          ..close();
-      } else {
-        path
-          ..moveTo(r, 0)
-          ..lineTo(r, r)
-          ..lineTo(0, r)
-          ..arcToPoint(Offset(r, 0), radius: Radius.circular(r), clockwise: true)
-          ..close();
-      }
-    } else {
-      // Mirrored for RTL (cutout on the start/left edge toward content).
-      if (top) {
-        path
-          ..moveTo(r, 0)
-          ..lineTo(0, 0)
-          ..lineTo(0, r)
-          ..arcToPoint(Offset(r, 0), radius: Radius.circular(r), clockwise: false)
-          ..close();
-      } else {
-        path
-          ..moveTo(0, 0)
-          ..lineTo(0, r)
-          ..lineTo(r, r)
-          ..arcToPoint(Offset.zero, radius: Radius.circular(r), clockwise: false)
-          ..close();
-      }
-    }
-    canvas.drawPath(path, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(covariant _SidebarConcavePainter oldDelegate) {
-    return oldDelegate.color != color ||
-        oldDelegate.top != top ||
-        oldDelegate.rtl != rtl;
+  Widget build(BuildContext context) {
+    final radius = Radius.circular(size);
+    final overlayRadius = top
+        ? (rtl
+            ? BorderRadius.only(bottomLeft: radius)
+            : BorderRadius.only(bottomRight: radius))
+        : (rtl
+            ? BorderRadius.only(topLeft: radius)
+            : BorderRadius.only(topRight: radius));
+    return SizedBox(
+      height: size,
+      child: Stack(
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: ColoredBox(
+              color: AppColors.surface,
+              child: SizedBox(width: size, height: size),
+            ),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.sidebar,
+                borderRadius: overlayRadius,
+              ),
+              child: SizedBox(width: size, height: size),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
