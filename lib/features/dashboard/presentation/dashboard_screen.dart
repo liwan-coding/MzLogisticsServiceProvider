@@ -16,7 +16,6 @@ import '../../../shared/widgets/equal_grid.dart';
 import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/status_badge.dart';
 import 'sample_dashboard.dart';
-import '../../../shared/widgets/sample_preview_banner.dart';
 import 'widgets/dashboard_insight_charts.dart';
 import 'widgets/dashboard_kpi.dart';
 import 'widgets/dashboard_queues.dart';
@@ -102,10 +101,6 @@ class DashboardScreen extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (usingSamples) ...[
-                  const SamplePreviewBanner(),
-                  SizedBox(height: phone ? 12 : 16),
-                ],
                 _DashboardGreetingStrip(
                   title: context.tr(_greetingKey(), {
                     'name': _firstName(context, session),
