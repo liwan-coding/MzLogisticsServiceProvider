@@ -261,13 +261,13 @@ class AppShell extends ConsumerWidget {
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               scrolledUnderElevation: 0,
-              // Bigger home chrome; other routes keep standard height.
-              toolbarHeight: isDashboardHome ? 72 : kToolbarHeight,
-              // Full wordmark needs title width — never squeeze into 56px leading.
-              leadingWidth: parent == null ? 0 : 48,
-              leading: parent == null
-                  ? null
-                  : IconButton(
+              // Goldcom-structure home chrome: taller row, circular actions + mark tile.
+              toolbarHeight: isDashboardHome ? 70 : kToolbarHeight,
+              leadingWidth: isDashboardHome && parent == null
+                  ? (showAppBarActions ? 108 : 0)
+                  : (parent == null ? 0 : 48),
+              leading: parent != null
+                  ? IconButton(
                       tooltip: context.tr('common.back'),
                       onPressed: () => context.go(parent),
                       icon: Icon(
@@ -275,28 +275,45 @@ class AppShell extends ConsumerWidget {
                             ? Icons.arrow_forward
                             : Icons.arrow_back,
                       ),
-                    ),
-              titleSpacing: parent == null ? 16 : 4,
-              flexibleSpace: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: AppColors.cream,
-                  border: Border(
-                    bottom: BorderSide(
-                      color: isDashboardHome
-                          ? AppColors.burgundy.withValues(alpha: 0.22)
-                          : AppColors.border,
-                      width: isDashboardHome ? 1.5 : 1,
-                    ),
-                  ),
-                ),
-              ),
+                    )
+                  : (isDashboardHome && showAppBarActions
+                      ? Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 10),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (!session.isAccountRestricted)
+                                _RoundChromeAction(
+                                  tooltip: context.tr('nav.notifications'),
+                                  icon: Icons.notifications_outlined,
+                                  onPressed: () =>
+                                      context.go('/notifications'),
+                                ),
+                              if (!session.isAccountRestricted)
+                                const SizedBox(width: 8),
+                              _RoundChromeAction(
+                                tooltip: context.tr('nav.language'),
+                                icon: Icons.language,
+                                onPressed: () => ref
+                                    .read(localeControllerProvider.notifier)
+                                    .toggle(),
+                              ),
+                            ],
+                          ),
+                        )
+                      : null),
+              titleSpacing: parent == null ? 12 : 4,
               title: parent == null
                   ? Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: BrandMark(
-                        size: isDashboardHome ? 40 : 32,
-                        wordmark: true, // burgundy moveX on cream phone chrome
-                      ),
+                      alignment: isDashboardHome
+                          ? AlignmentDirectional.centerEnd
+                          : AlignmentDirectional.centerStart,
+                      child: isDashboardHome
+                          ? const _HomeBrandTile()
+                          : const BrandMark(
+                              size: 32,
+                              wordmark: true,
+                            ),
                     )
                   : Row(
                       children: [
@@ -312,7 +329,7 @@ class AppShell extends ConsumerWidget {
                       ],
                     ),
               actions: [
-                if (showAppBarActions) ...[
+                if (showAppBarActions && !isDashboardHome) ...[
                   if (!session.isAccountRestricted)
                     IconButton(
                       tooltip: context.tr('nav.notifications'),
@@ -334,7 +351,8 @@ class AppShell extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                ],
+                ] else if (isDashboardHome)
+                  const SizedBox(width: 12),
               ],
             )
           : null,
@@ -846,6 +864,69 @@ class _SidebarConcaveScoop extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Circular cream chrome action (Goldcom-structure top controls).
+class _RoundChromeAction extends StatelessWidget {
+  const _RoundChromeAction({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.cream,
+        shape: const CircleBorder(
+          side: BorderSide(color: AppColors.border, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(icon, size: 20, color: AppColors.burgundyDeep),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rounded brand tile — overlaps the home hero for depth.
+class _HomeBrandTile extends StatelessWidget {
+  const _HomeBrandTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.cream,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x140F172A),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: BrandMark(size: 34, wordmark: true),
       ),
     );
   }
