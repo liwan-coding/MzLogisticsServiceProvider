@@ -100,25 +100,6 @@ class DashboardSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final phone = isPhoneLayout(context);
     final titleGap = dense ? (phone ? 8.0 : 10.0) : (phone ? 10.0 : 14.0);
-    final body = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: phone ? 15 : 16,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0,
-            color: AppColors.ink,
-            height: 1.3,
-          ),
-        ),
-        SizedBox(height: titleGap),
-        child,
-      ],
-    );
-    if (!framed) return body;
     final pad = !padded
         ? EdgeInsets.zero
         : dense
@@ -134,12 +115,47 @@ class DashboardSection extends StatelessWidget {
                 phone ? 14 : 18,
                 phone ? 14 : 16,
               );
-    return DecoratedBox(
-      decoration: dashboardPanelDecoration,
-      child: Padding(
-        padding: pad,
-        child: body,
-      ),
+
+    // Fill stretched height when parent uses IntrinsicHeight + stretch;
+    // title/content stay top-aligned, extra space sits at the bottom.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final expand =
+            framed && constraints.hasBoundedHeight && constraints.maxHeight.isFinite;
+        final body = Column(
+          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: phone ? 15 : 16,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0,
+                color: AppColors.ink,
+                height: 1.3,
+              ),
+            ),
+            SizedBox(height: titleGap),
+            child,
+            if (expand) const Spacer(),
+          ],
+        );
+        if (!framed) return body;
+        final panel = DecoratedBox(
+          decoration: dashboardPanelDecoration,
+          child: Padding(
+            padding: pad,
+            child: body,
+          ),
+        );
+        if (!expand) return panel;
+        return SizedBox(
+          height: constraints.maxHeight,
+          width: double.infinity,
+          child: panel,
+        );
+      },
     );
   }
 }

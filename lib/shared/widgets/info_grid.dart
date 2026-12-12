@@ -366,11 +366,14 @@ class ResponsiveSplit extends StatelessWidget {
     required this.primary,
     required this.secondary,
     this.breakpoint = 960,
+    this.equalHeight = false,
   });
 
   final Widget primary;
   final Widget secondary;
   final double breakpoint;
+  /// Match bottom edges: IntrinsicHeight + stretch (headers stay top).
+  final bool equalHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -386,14 +389,18 @@ class ResponsiveSplit extends StatelessWidget {
             ],
           );
         }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        final row = Row(
+          crossAxisAlignment: equalHeight
+              ? CrossAxisAlignment.stretch
+              : CrossAxisAlignment.start,
           children: [
             Expanded(flex: 6, child: primary),
             const SizedBox(width: 12),
             Expanded(flex: 5, child: secondary),
           ],
         );
+        if (!equalHeight) return row;
+        return IntrinsicHeight(child: row);
       },
     );
   }

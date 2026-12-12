@@ -142,6 +142,7 @@ class DashboardScreen extends ConsumerWidget {
                   const SizedBox(height: 18),
                   ResponsiveSplit(
                     breakpoint: 900,
+                    equalHeight: true,
                     primary: DashboardSection(
                       title: isArabic ? 'نشاط الأسبوع' : 'Weekly activity',
                       child: _SampleActivityChart(isArabic: isArabic),
