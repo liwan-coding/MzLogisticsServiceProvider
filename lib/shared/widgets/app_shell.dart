@@ -540,26 +540,9 @@ class _Sidebar extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const BrandMark(size: 36, onDark: true, wordmark: true),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.tr('app.tagline'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.onSidebarMuted,
-                          fontWeight: FontWeight.w500,
-                          fontSize: 12,
-                          height: 1.25,
-                        ),
-                      ),
-                    ],
-                  ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 20, 16, 16),
+                  child: BrandMark(size: 40, onDark: true, wordmark: true),
                 ),
                 Divider(
                   height: 1,
