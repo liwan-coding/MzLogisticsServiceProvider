@@ -8,10 +8,12 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/page_visuals.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/dashboard.dart';
+import '../../../shared/models/payment.dart';
 import '../../../shared/providers/session_provider.dart';
 import '../../../shared/widgets/account_restricted_view.dart';
 import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
+import '../../../shared/widgets/equal_grid.dart';
 import '../../../shared/widgets/info_grid.dart';
 import '../../../shared/widgets/page_header.dart';
 import 'sample_dashboard.dart';
@@ -172,10 +174,10 @@ class DashboardScreen extends ConsumerWidget {
                 ],
                 if (finance.isNotEmpty) ...[
                   const SizedBox(height: 18),
-                  DashboardSection(
-                    title: context.tr('dashboard.finance'),
-                    framed: false,
-                    child: DashboardKpiGrid(metrics: finance),
+                  _FinanceOverviewCard(
+                    metrics: finance,
+                    locale: locale,
+                    isArabic: isArabic,
                   ),
                 ],
                 if (links.isNotEmpty) ...[
@@ -479,149 +481,149 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-class _SampleActivityChart extends StatelessWidget {
+class _SampleActivityChart extends StatefulWidget {
   const _SampleActivityChart({required this.isArabic});
 
   final bool isArabic;
 
+  @override
+  State<_SampleActivityChart> createState() => _SampleActivityChartState();
+}
+
+class _SampleActivityChartState extends State<_SampleActivityChart> {
   static const _arDays = ['سبت', 'أحد', 'إثن', 'ثلث', 'أرب', 'خميس', 'جمعة'];
   static const _scaleMax = 40;
+
+  late int _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    final bars = sampleActivityBars;
+    _selected = bars.indexOf(bars.reduce((a, b) => a > b ? a : b));
+  }
 
   @override
   Widget build(BuildContext context) {
     final bars = sampleActivityBars;
-    final labels = isArabic ? _arDays : sampleActivityLabels;
-    final peakIndex = bars.indexOf(bars.reduce((a, b) => a > b ? a : b));
-    final peakTrips = (bars[peakIndex] * _scaleMax).round();
-    final yTicks = <int>[_scaleMax, (_scaleMax / 2).round(), 0];
+    final labels = widget.isArabic ? _arDays : sampleActivityLabels;
+    final values = [for (final b in bars) (b * _scaleMax).round()];
+    final selectedValue = values[_selected];
+    final prev = _selected > 0 ? values[_selected - 1] : values[_selected];
+    final deltaPct = prev == 0
+        ? 0
+        : (((selectedValue - prev) / prev) * 100).round();
+    final up = deltaPct >= 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Text(
-                isArabic
-                    ? 'حجم الرحلات اليومية (معاينة)'
-                    : 'Daily trip volume (preview)',
+                widget.isArabic ? 'حجم الرحلات اليومية' : 'Daily trip volume',
                 style: const TextStyle(
                   color: AppColors.ink,
-                  fontSize: 14,
+                  fontSize: 15,
                   fontWeight: FontWeight.w700,
                   height: 1.3,
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-            Text(
-              isArabic
-                  ? 'ذروة ${labels[peakIndex]} · $peakTrips'
-                  : 'Peak ${labels[peakIndex]} · $peakTrips',
-              style: const TextStyle(
-                color: AppColors.inkGray,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.chipBg,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                widget.isArabic ? 'هذا الأسبوع' : 'This week',
+                style: const TextStyle(
+                  color: AppColors.inkGray,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
         SizedBox(
-          height: 208,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          height: 220,
+          child: Column(
             children: [
-              SizedBox(
-                width: 34,
-                child: Column(
-                  children: [
-                    for (var t = 0; t < yTicks.length; t++) ...[
-                      if (t > 0) const Spacer(),
-                      Text(
-                        '${yTicks[t]}',
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          height: 1,
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final barAreaHeight = constraints.maxHeight - 36;
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: barAreaHeight,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              for (var i = 0; i < bars.length; i++) ...[
+                                if (i > 0) const SizedBox(width: 10),
+                                Expanded(
+                                  child: _CapsuleActivityBar(
+                                    factor: bars[i],
+                                    selected: i == _selected,
+                                    onTap: () => setState(() => _selected = i),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                    const SizedBox(height: 28),
-                  ],
+                        // Floating tooltip above selected capsule.
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: barAreaHeight * bars[_selected].clamp(0.08, 1.0) + 10,
+                          child: Align(
+                            alignment: Alignment(
+                              -1 + (_selected + 0.5) / bars.length * 2,
+                              0,
+                            ),
+                            child: _ActivityTooltip(
+                              label: labels[_selected],
+                              value: '$selectedValue',
+                              deltaLabel: '${up ? '▲' : '▼'} ${deltaPct.abs()}%',
+                              up: up,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  children: [
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  for (var i = 0; i < labels.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 10),
                     Expanded(
-                      child: Stack(
-                        children: [
-                          Positioned.fill(
-                            child: Column(
-                              children: [
-                                for (var t = 0; t < yTicks.length; t++) ...[
-                                  if (t > 0) const Spacer(),
-                                  Container(
-                                    height: 1,
-                                    color: t == yTicks.length - 1
-                                        ? AppColors.border
-                                        : AppColors.border.withValues(alpha: 0.7),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          Positioned.fill(
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                for (var i = 0; i < bars.length; i++) ...[
-                                  if (i > 0) const SizedBox(width: 8),
-                                  Expanded(
-                                    child: _ActivityBar(
-                                      factor: bars[i],
-                                      isPeak: i == peakIndex,
-                                      trips: (bars[i] * _scaleMax).round(),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ],
+                      child: Text(
+                        labels[i],
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight:
+                              i == _selected ? FontWeight.w800 : FontWeight.w500,
+                          color: i == _selected ? AppColors.ink : AppColors.muted,
+                          height: 1.1,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        for (var i = 0; i < labels.length; i++) ...[
-                          if (i > 0) const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              labels[i],
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: i == peakIndex
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                                color: i == peakIndex
-                                    ? AppColors.ink
-                                    : AppColors.muted,
-                                height: 1.1,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 2),
                   ],
-                ),
+                ],
               ),
             ],
           ),
@@ -631,63 +633,393 @@ class _SampleActivityChart extends StatelessWidget {
   }
 }
 
-class _ActivityBar extends StatelessWidget {
-  const _ActivityBar({
+class _CapsuleActivityBar extends StatelessWidget {
+  const _CapsuleActivityBar({
     required this.factor,
-    required this.isPeak,
-    required this.trips,
+    required this.selected,
+    required this.onTap,
   });
 
   final double factor;
-  final bool isPeak;
-  final int trips;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final heightFactor = factor.clamp(0.08, 1.0);
+    final heightFactor = factor.clamp(0.12, 1.0);
     return LayoutBuilder(
       builder: (context, constraints) {
         final barHeight = constraints.maxHeight * heightFactor;
-        return Stack(
-          alignment: Alignment.bottomCenter,
-          children: [
-            Positioned.fill(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: AppColors.chipBg,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
+        return GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              height: barHeight,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: selected ? AppColors.burgundy : const Color(0xFFE8EAED),
+                borderRadius: BorderRadius.circular(999),
               ),
             ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                height: barHeight,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: isPeak ? AppColors.burgundyDeep : AppColors.burgundy,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                alignment: Alignment.topCenter,
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  '$trips',
-                  style: const TextStyle(
-                    color: AppColors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    height: 1,
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ),
         );
       },
+    );
+  }
+}
+
+class _ActivityTooltip extends StatelessWidget {
+  const _ActivityTooltip({
+    required this.label,
+    required this.value,
+    required this.deltaLabel,
+    required this.up,
+  });
+
+  final String label;
+  final String value;
+  final String deltaLabel;
+  final bool up;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1A0F172A),
+                blurRadius: 12,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                value,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                deltaLabel,
+                style: TextStyle(
+                  color: up ? AppColors.success : AppColors.burgundy,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(width: 1.5, height: 10, color: AppColors.border),
+      ],
+    );
+  }
+}
+
+class _FinanceOverviewCard extends StatelessWidget {
+  const _FinanceOverviewCard({
+    required this.metrics,
+    required this.locale,
+    required this.isArabic,
+  });
+
+  final List<DashboardKpi> metrics;
+  final String locale;
+  final bool isArabic;
+
+  static const _tileColors = <Color>[
+    AppColors.brandAmberSoft,
+    AppColors.successSoft,
+    AppColors.infoSoft,
+    AppColors.burgundySoft,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final tiles = metrics.take(4).toList();
+    final payments = samplePayments().take(4).toList();
+
+    return DecoratedBox(
+      decoration: AppColors.cardDecoration(radius: 16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isArabic ? 'نظرة المدفوعات' : 'Payment Overview',
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        isArabic
+                            ? 'ضمن الفترة المحددة'
+                            : 'Within a selected period',
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 13,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.brandAmberSoft,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        isArabic ? 'هذا الشهر' : 'This month',
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 18,
+                        color: AppColors.inkGray,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            EqualGrid(
+              minItemWidth: 160,
+              maxColumns: 2,
+              gap: 12,
+              children: [
+                for (var i = 0; i < tiles.length; i++)
+                  _FinancePastelTile(
+                    label: tiles[i].label,
+                    value: tiles[i].value,
+                    color: _tileColors[i % _tileColors.length],
+                    onTap: tiles[i].onTap,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text(
+              isArabic ? 'النشاط الأخير' : 'Recent activity',
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 10),
+            for (var i = 0; i < payments.length; i++) ...[
+              if (i > 0) const SizedBox(height: 8),
+              _FinanceActivityRow(
+                payment: payments[i],
+                locale: locale,
+                isArabic: isArabic,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FinancePastelTile extends StatelessWidget {
+  const _FinancePastelTile({
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.inkGray,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  height: 1.15,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FinanceActivityRow extends StatelessWidget {
+  const _FinanceActivityRow({
+    required this.payment,
+    required this.locale,
+    required this.isArabic,
+  });
+
+  final Payment payment;
+  final String locale;
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    final status = (payment.status ?? '').toLowerCase();
+    final pending = status.contains('pending');
+    final statusLabel = pending
+        ? (isArabic ? 'معلّق' : 'Pending')
+        : (isArabic ? 'ناجح' : 'Success');
+    final statusColor = pending ? AppColors.brandAmberDeep : AppColors.success;
+    final method = (payment.method ?? '').replaceAll('_', ' ');
+    final amount = Formatters.money(payment.amount ?? 0, locale: locale);
+
+    return Material(
+      color: AppColors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        onTap: () => context.go('/finance'),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: Text(
+                  payment.reference ?? '—',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 2,
+                child: Text(
+                  method.isEmpty ? '—' : method,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 2,
+                child: Text(
+                  amount,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 2,
+                child: Text(
+                  statusLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    color: statusColor,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
