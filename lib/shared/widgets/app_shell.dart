@@ -528,10 +528,9 @@ class _Sidebar extends ConsumerWidget {
         .where((group) => group.items.isNotEmpty)
         .toList();
 
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: AppColors.sidebarGradient,
-      ),
+    // Solid fill so FleetYu concave cutouts match the rail (no gradient seam).
+    return ColoredBox(
+      color: AppColors.sidebar,
       child: Material(
         color: Colors.transparent,
         child: SafeArea(
@@ -553,11 +552,12 @@ class _Sidebar extends ConsumerWidget {
                 ),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
+                    // End padding 0 so the active cutout can flush into the canvas.
+                    padding: const EdgeInsets.fromLTRB(0, 14, 0, 16),
                     children: [
                       for (final group in sections) ...[
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
+                          padding: const EdgeInsets.fromLTRB(22, 10, 16, 6),
                           child: Text(
                             context.tr(navSectionLabel(group.section)).toUpperCase(),
                             style: const TextStyle(
@@ -641,65 +641,204 @@ class _SideItem extends StatelessWidget {
   final NavDestination item;
   final bool selected;
 
+  static const double _concave = 16;
+  static const double _startRadius = 22;
+
+  void _go(BuildContext context) {
+    context.go(item.path);
+    if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: InkWell(
-        onTap: () {
-          context.go(item.path);
-          if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
-            Navigator.of(context).pop();
-          }
-        },
-        borderRadius: BorderRadius.circular(12),
-        hoverColor: AppColors.sidebarHover,
-        splashColor: AppColors.sidebarActiveSoft,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.sidebarActive : Colors.transparent,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? AppColors.ink.withValues(alpha: 0.08)
-                      : AppColors.white.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  selected ? item.selectedIcon : item.icon,
-                  size: 18,
-                  color: selected
-                      ? AppColors.ink
-                      : AppColors.onSidebarMuted,
-                ),
+    final label = context.tr(item.labelKey);
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    if (selected) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(start: 12, bottom: 4),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Material(
+              color: AppColors.surface,
+              borderRadius: const BorderRadiusDirectional.horizontal(
+                start: Radius.circular(_startRadius),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  context.tr(item.labelKey),
-                  style: TextStyle(
-                    color: selected
-                        ? AppColors.ink
-                        : AppColors.onSidebar.withValues(alpha: 0.88),
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: 13.5,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => _go(context),
+                borderRadius: const BorderRadiusDirectional.horizontal(
+                  start: Radius.circular(_startRadius),
+                ),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 14, 10),
+                  child: _SideItemBody(
+                    item: item,
+                    selected: true,
+                    label: label,
                   ),
                 ),
               ),
-            ],
+            ),
+            // FleetYu concave cutouts — sidebar color scoops at the canvas join.
+            PositionedDirectional(
+              end: 0,
+              top: -_concave,
+              child: CustomPaint(
+                size: const Size(_concave, _concave),
+                painter: _SidebarConcavePainter(
+                  color: AppColors.sidebar,
+                  top: true,
+                  rtl: rtl,
+                ),
+              ),
+            ),
+            PositionedDirectional(
+              end: 0,
+              bottom: -_concave,
+              child: CustomPaint(
+                size: const Size(_concave, _concave),
+                painter: _SidebarConcavePainter(
+                  color: AppColors.sidebar,
+                  top: false,
+                  rtl: rtl,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 4),
+      child: InkWell(
+        onTap: () => _go(context),
+        borderRadius: BorderRadius.circular(12),
+        hoverColor: AppColors.sidebarHover,
+        splashColor: AppColors.sidebarActiveSoft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+          child: _SideItemBody(
+            item: item,
+            selected: false,
+            label: label,
           ),
         ),
       ),
     );
+  }
+}
+
+class _SideItemBody extends StatelessWidget {
+  const _SideItemBody({
+    required this.item,
+    required this.selected,
+    required this.label,
+  });
+
+  final NavDestination item;
+  final bool selected;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.ink.withValues(alpha: 0.06)
+                : AppColors.white.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(
+            selected ? item.selectedIcon : item.icon,
+            size: 18,
+            color: selected ? AppColors.ink : AppColors.onSidebarMuted,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected
+                  ? AppColors.ink
+                  : AppColors.onSidebar.withValues(alpha: 0.88),
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 13.5,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Paints the negative-radius corner where the active tab meets the canvas.
+class _SidebarConcavePainter extends CustomPainter {
+  const _SidebarConcavePainter({
+    required this.color,
+    required this.top,
+    required this.rtl,
+  });
+
+  final Color color;
+  final bool top;
+  final bool rtl;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = size.width;
+    final path = Path();
+    if (!rtl) {
+      if (top) {
+        path
+          ..moveTo(0, 0)
+          ..lineTo(r, 0)
+          ..lineTo(r, r)
+          ..arcToPoint(Offset.zero, radius: Radius.circular(r), clockwise: true)
+          ..close();
+      } else {
+        path
+          ..moveTo(r, 0)
+          ..lineTo(r, r)
+          ..lineTo(0, r)
+          ..arcToPoint(Offset(r, 0), radius: Radius.circular(r), clockwise: true)
+          ..close();
+      }
+    } else {
+      // Mirrored for RTL (cutout on the start/left edge toward content).
+      if (top) {
+        path
+          ..moveTo(r, 0)
+          ..lineTo(0, 0)
+          ..lineTo(0, r)
+          ..arcToPoint(Offset(r, 0), radius: Radius.circular(r), clockwise: false)
+          ..close();
+      } else {
+        path
+          ..moveTo(0, 0)
+          ..lineTo(0, r)
+          ..lineTo(r, r)
+          ..arcToPoint(Offset.zero, radius: Radius.circular(r), clockwise: false)
+          ..close();
+      }
+    }
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SidebarConcavePainter oldDelegate) {
+    return oldDelegate.color != color ||
+        oldDelegate.top != top ||
+        oldDelegate.rtl != rtl;
   }
 }
 
