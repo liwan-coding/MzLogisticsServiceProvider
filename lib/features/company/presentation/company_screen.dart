@@ -15,70 +15,9 @@ import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../documents/presentation/required_documents_section.dart';
-import '../../../shared/samples/sample_data.dart';
 
 final organizationProvider = FutureProvider.autoDispose.family<Organization, int>((ref, int id) async {
-  try {
-    final org = await ref.watch(organizationRepositoryProvider).show(id);
-    if (org.users.isEmpty && org.trucks.isEmpty) {
-      return Organization(
-        id: org.id,
-        type: org.type,
-        accountType: org.accountType,
-        name: org.name,
-        nameAr: org.nameAr,
-        commercialRegister: org.commercialRegister,
-        taxNumber: org.taxNumber,
-        email: org.email,
-        phone: org.phone,
-        city: org.city,
-        country: org.country,
-        address: org.address,
-        status: org.status,
-        verificationNotes: org.verificationNotes,
-        commissionRate: org.commissionRate,
-        createdAt: org.createdAt,
-        users: sampleCompanyUsers(),
-        trucks: sampleTrucks(),
-        documents: org.documents,
-      );
-    }
-    if (org.users.isEmpty) {
-      return Organization(
-        id: org.id,
-        type: org.type,
-        accountType: org.accountType,
-        name: org.name,
-        nameAr: org.nameAr,
-        commercialRegister: org.commercialRegister,
-        taxNumber: org.taxNumber,
-        email: org.email,
-        phone: org.phone,
-        city: org.city,
-        country: org.country,
-        address: org.address,
-        status: org.status,
-        verificationNotes: org.verificationNotes,
-        commissionRate: org.commissionRate,
-        createdAt: org.createdAt,
-        users: sampleCompanyUsers(),
-        trucks: org.trucks,
-        documents: org.documents,
-      );
-    }
-    return org;
-  } catch (_) {
-    return Organization(
-      id: id,
-      name: 'Sample Provider Co',
-      nameAr: 'شركة مزود تجريبية',
-      city: 'Muscat',
-      country: 'OM',
-      status: 'active',
-      users: sampleCompanyUsers(),
-      trucks: sampleTrucks(),
-    );
-  }
+  return await ref.watch(organizationRepositoryProvider).show(id);
 });
 
 class CompanyScreen extends ConsumerStatefulWidget {

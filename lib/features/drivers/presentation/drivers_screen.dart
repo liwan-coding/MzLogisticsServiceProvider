@@ -30,10 +30,7 @@ import '../../../shared/widgets/status_badge.dart';
 import '../../documents/presentation/required_documents_section.dart';
 import '../../fleet/presentation/fleet_screen.dart';
 import 'import_drivers_sheet.dart';
-import '../../../shared/samples/sample_data.dart';
 import '../../../shared/samples/sample_filters.dart';
-import '../../../shared/widgets/sample_preview_banner.dart';
-
 final driverPageProvider = StateProvider<int>((ref) => 1);
 final driverSearchProvider = StateProvider<String>((ref) => '');
 final driverStatusProvider = StateProvider<String?>((ref) => null);
@@ -48,7 +45,6 @@ final driversListProvider = FutureProvider.autoDispose((ref) async {
       );
   return resolveFilteredPage(
     live: page,
-    samples: sampleDrivers(),
     page: pageNumber,
     matches: (item) =>
         matchesStatus(item.displayStatus, status) &&
@@ -95,10 +91,6 @@ class DriversScreen extends ConsumerWidget {
               ],
             ],
           ),
-          if (ref.watch(driversListProvider).maybeWhen(data: (page) => page.items.isNotEmpty && isSampleEntityId(page.items.first.id), orElse: () => false)) ...[
-            const SizedBox(height: 12),
-            const SamplePreviewBanner(),
-          ],
           const SizedBox(height: 12),
           FilterBar(
             children: [

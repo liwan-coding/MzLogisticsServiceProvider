@@ -18,10 +18,7 @@ import '../../../shared/widgets/filter_bar.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
-import '../../../shared/samples/sample_data.dart';
 import '../../../shared/samples/sample_filters.dart';
-import '../../../shared/widgets/sample_preview_banner.dart';
-
 final tripStatusProvider = StateProvider<String?>((ref) => null);
 final tripSearchProvider = StateProvider<String>((ref) => '');
 final tripCityProvider = StateProvider<String>((ref) => '');
@@ -42,8 +39,7 @@ final tripJobOptionsProvider = FutureProvider.autoDispose((ref) async {
         perPage: 30,
         search: search,
       );
-  final source = page.items.isEmpty ? sampleJobs() : page.items;
-  return source
+  return page.items
       .where(
         (item) => matchesAnyNeedle(
           [item.reference, item.shipment?.reference],
@@ -72,7 +68,6 @@ final tripsProvider = FutureProvider.autoDispose((ref) async {
       );
   return resolveFilteredPage(
     live: page,
-    samples: sampleAllTrips(),
     page: pageNumber,
     matches: (item) {
       final cityOk = city.trim().isEmpty ||
@@ -106,7 +101,6 @@ final unassignedTripsProvider = FutureProvider.autoDispose((ref) async {
       .list(status: 'unassigned', page: 1, perPage: 50);
   return resolveFilteredPage(
     live: page,
-    samples: sampleUnassignedTrips(),
     page: 1,
     perPage: 50,
     matches: (item) => matchesStatus(item.status, 'unassigned'),
@@ -114,17 +108,7 @@ final unassignedTripsProvider = FutureProvider.autoDispose((ref) async {
 });
 
 final tripDetailProvider = FutureProvider.autoDispose.family((ref, int id) async {
-  if (isSampleEntityId(id)) {
-    final sample = sampleTripById(id);
-    if (sample != null) return sample;
-  }
-  try {
-    return await ref.watch(tripRepositoryProvider).show(id);
-  } catch (_) {
-    final sample = sampleTripById(id);
-    if (sample != null) return sample;
-    rethrow;
-  }
+  return await ref.watch(tripRepositoryProvider).show(id);
 });
 
 class TripsScreen extends ConsumerWidget {
@@ -149,10 +133,6 @@ class TripsScreen extends ConsumerWidget {
             title: context.tr('trips.title'),
             subtitle: context.tr('trips.subtitle'),
           ),
-          if (ref.watch(tripsProvider).maybeWhen(data: (page) => page.items.isNotEmpty && isSampleEntityId(page.items.first.id), orElse: () => false)) ...[
-            const SizedBox(height: 12),
-            const SamplePreviewBanner(),
-          ],
           const SizedBox(height: 12),
           FilterBar(
             children: [

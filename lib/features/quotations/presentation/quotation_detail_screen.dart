@@ -19,20 +19,9 @@ import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/status_badge.dart';
 import 'quotations_screen.dart';
 import 'widgets/quotation_billing_preview.dart';
-import '../../../shared/samples/sample_data.dart';
 
 final quotationDetailProvider = FutureProvider.autoDispose.family((ref, int id) async {
-  if (isSampleEntityId(id)) {
-    final sample = sampleQuotationById(id);
-    if (sample != null) return sample;
-  }
-  try {
-    return await ref.watch(quotationRepositoryProvider).show(id);
-  } catch (_) {
-    final sample = sampleQuotationById(id);
-    if (sample != null) return sample;
-    rethrow;
-  }
+  return await ref.watch(quotationRepositoryProvider).show(id);
 });
 
 class QuotationDetailScreen extends ConsumerWidget {

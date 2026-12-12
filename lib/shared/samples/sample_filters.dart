@@ -57,20 +57,23 @@ Paginated<T> paginateItems<T>(
   );
 }
 
-/// Empty live pages fall back to [samples] with [matches] applied.
+/// Live API pages only — never substitutes sample/demo rows when empty.
 /// Non-empty live pages still drop rows that fail [matches] (API filter gaps).
+/// [samples] is ignored (kept so call sites can drop it gradually).
 Paginated<T> resolveFilteredPage<T>({
   required Paginated<T> live,
-  required List<T> samples,
+  List<T> samples = const [],
   required bool Function(T item) matches,
   int page = 1,
   int perPage = 15,
 }) {
   if (live.isEmpty) {
-    return paginateItems(
-      samples.where(matches).toList(growable: false),
-      page: page,
+    return Paginated<T>(
+      items: const [],
+      currentPage: 1,
+      lastPage: 1,
       perPage: perPage,
+      total: 0,
     );
   }
   final filtered = live.items.where(matches).toList(growable: false);

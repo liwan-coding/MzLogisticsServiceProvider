@@ -24,11 +24,8 @@ import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
 import 'request_withdrawal_dialog.dart';
-import '../../../shared/samples/sample_data.dart';
 import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/phone_list.dart';
-import '../../../shared/widgets/sample_preview_banner.dart';
-
 final paymentStatusProvider = StateProvider<String?>((ref) => null);
 final paymentMethodProvider = StateProvider<String?>((ref) => null);
 final paymentSearchProvider = StateProvider<String>((ref) => '');
@@ -69,7 +66,6 @@ final paymentsProvider = FutureProvider.autoDispose((ref) async {
       );
   return resolveFilteredPage(
     live: page,
-    samples: samplePayments(),
     page: pageNumber,
     matches: (item) =>
         matchesStatus(item.status, status) &&
@@ -100,7 +96,6 @@ final invoicesProvider = FutureProvider.autoDispose((ref) async {
       );
   return resolveFilteredPage(
     live: page,
-    samples: sampleInvoices(),
     page: pageNumber,
     matches: (item) =>
         matchesStatus(item.status, status) &&
@@ -129,7 +124,6 @@ final settlementsProvider = FutureProvider.autoDispose((ref) async {
       );
   return resolveFilteredPage(
     live: page,
-    samples: sampleSettlements(),
     page: pageNumber,
     matches: (item) =>
         matchesStatus(item.status, status) &&
@@ -143,18 +137,7 @@ final settlementsProvider = FutureProvider.autoDispose((ref) async {
 });
 
 final walletProvider = FutureProvider.autoDispose((ref) async {
-  try {
-    final wallet = await ref.watch(financeRepositoryProvider).wallet();
-    if (wallet == null) return sampleWallet();
-    final empty = wallet.availableBalance == 0 &&
-        wallet.pendingBalance == 0 &&
-        wallet.lifetimeEarned == 0 &&
-        wallet.outstandingBalance == 0;
-    return empty ? sampleWallet() : wallet;
-  } catch (_) {
-    // Never surface raw backend Wallet model errors in the UI.
-    return sampleWallet();
-  }
+  return await ref.watch(financeRepositoryProvider).wallet();
 });
 
 final walletLedgerProvider = FutureProvider.autoDispose((ref) async {
@@ -165,6 +148,15 @@ final walletLedgerProvider = FutureProvider.autoDispose((ref) async {
   final dateTo = ref.watch(ledgerDateToProvider);
   try {
     final wallet = await ref.watch(walletProvider.future);
+    if (wallet == null) {
+      return const Paginated<WalletTransaction>(
+        items: [],
+        currentPage: 1,
+        lastPage: 1,
+        perPage: 15,
+        total: 0,
+      );
+    }
     final page = await ref.watch(financeRepositoryProvider).walletTransactions(
           wallet.id,
           page: pageNumber,
@@ -175,7 +167,6 @@ final walletLedgerProvider = FutureProvider.autoDispose((ref) async {
         );
     return resolveFilteredPage(
       live: page,
-      samples: sampleWalletTransactions(),
       page: pageNumber,
       matches: (item) =>
           matchesStatus(item.type, type) &&
@@ -191,22 +182,12 @@ final walletLedgerProvider = FutureProvider.autoDispose((ref) async {
           matchesDateRange(item.createdAt, from: dateFrom, to: dateTo),
     );
   } catch (_) {
-    return resolveFilteredPage(
-      live: sampleWalletTransactionsPage(),
-      samples: sampleWalletTransactions(),
-      page: pageNumber,
-      matches: (item) =>
-          matchesStatus(item.type, type) &&
-          matchesAnyNeedle(
-            [
-              item.reference,
-              item.description,
-              item.paymentReference,
-              item.jobReference,
-            ],
-            search,
-          ) &&
-          matchesDateRange(item.createdAt, from: dateFrom, to: dateTo),
+    return const Paginated<WalletTransaction>(
+      items: [],
+      currentPage: 1,
+      lastPage: 1,
+      perPage: 15,
+      total: 0,
     );
   }
 });
@@ -308,14 +289,6 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen>
                 ),
             ],
           ),
-          if (ref.watch(paymentsProvider).maybeWhen(
-                data: (page) =>
-                    page.items.isNotEmpty && isSampleEntityId(page.items.first.id),
-                orElse: () => false,
-              )) ...[
-            const SizedBox(height: 12),
-            const SamplePreviewBanner(),
-          ],
           if (permissions.can(AppPermissions.walletsView)) ...[
             const SizedBox(height: 16),
             const _WalletHeader(),

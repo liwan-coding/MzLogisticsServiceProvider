@@ -28,10 +28,7 @@ import '../../../shared/widgets/status_badge.dart';
 import '../../fleet/presentation/fleet_screen.dart';
 import '../../fleet/presentation/import_fleet_sheet.dart';
 import '../../trucks/presentation/trucks_screen.dart';
-import '../../../shared/samples/sample_data.dart';
 import '../../../shared/samples/sample_filters.dart';
-import '../../../shared/widgets/sample_preview_banner.dart';
-
 final equipmentPageProvider = StateProvider<int>((ref) => 1);
 final equipmentSearchProvider = StateProvider<String>((ref) => '');
 final equipmentStatusProvider = StateProvider<String?>((ref) => null);
@@ -49,7 +46,6 @@ final equipmentListProvider = FutureProvider.autoDispose((ref) async {
       );
   return resolveFilteredPage(
     live: page,
-    samples: sampleEquipment(),
     page: pageNumber,
     matches: (item) {
       final placementOk = placement == null ||
@@ -115,10 +111,6 @@ class EquipmentScreen extends ConsumerWidget {
               ],
             ],
           ),
-          if (ref.watch(equipmentListProvider).maybeWhen(data: (page) => page.items.isNotEmpty && isSampleEntityId(page.items.first.id), orElse: () => false)) ...[
-            const SizedBox(height: 12),
-            const SamplePreviewBanner(),
-          ],
           const SizedBox(height: 12),
           FilterBar(
             children: [

@@ -8,7 +8,6 @@ import '../../../core/utils/validators.dart';
 import '../../../shared/models/truck_type.dart';
 import '../../../shared/providers/session_provider.dart';
 import '../../../shared/widgets/app_page.dart';
-import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../core/theme/page_visuals.dart';
@@ -20,8 +19,6 @@ import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
 import 'truck_type_providers.dart';
 import 'truck_type_thumbnail.dart';
-import '../../../shared/widgets/sample_preview_banner.dart';
-import '../../../shared/samples/sample_data.dart';
 
 final truckTypeSearchProvider = StateProvider<String>((ref) => '');
 final truckTypeStatusProvider = StateProvider<String?>((ref) => null);
@@ -54,10 +51,6 @@ class TruckTypesScreen extends ConsumerWidget {
               ),
             ],
           ),
-          if (ref.watch(managedTruckTypesProvider).maybeWhen(data: (items) => items.isNotEmpty && isSampleEntityId(items.first.id ?? 0), orElse: () => false)) ...[
-            const SizedBox(height: 12),
-            const SamplePreviewBanner(),
-          ],
           const SizedBox(height: 12),
           FilterBar(
             children: [

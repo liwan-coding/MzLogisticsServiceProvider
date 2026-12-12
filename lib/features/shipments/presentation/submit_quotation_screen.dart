@@ -28,11 +28,10 @@ import '../../truck_types/presentation/truck_type_providers.dart';
 import '../domain/quote_transport_planner.dart';
 import 'shipment_detail_screen.dart';
 import 'widgets/shipment_request_summary.dart';
-import '../../../shared/samples/sample_data.dart';
 
 final quoteFleetTrucksProvider = FutureProvider.autoDispose((ref) async {
   final page = await ref.watch(fleetRepositoryProvider).trucks(page: 1, perPage: 100);
-  return page.isEmpty ? sampleTrucksPage() : page;
+  return page;
 });
 
 class SubmitQuotationScreen extends ConsumerStatefulWidget {

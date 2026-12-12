@@ -18,10 +18,7 @@ import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../../../shared/widgets/status_badge.dart';
-import '../../../shared/samples/sample_data.dart';
 import '../../../shared/samples/sample_filters.dart';
-import '../../../shared/widgets/sample_preview_banner.dart';
-
 final shipmentSearchProvider = StateProvider<String>((ref) => '');
 final shipmentCityProvider = StateProvider<String>((ref) => '');
 final shipmentStatusProvider = StateProvider<String?>((ref) => null);
@@ -46,7 +43,6 @@ final shipmentsProvider = FutureProvider.autoDispose((ref) async {
       );
   return resolveFilteredPage(
     live: page,
-    samples: sampleShipments(),
     page: pageNumber,
     matches: (item) {
       final cityOk = city.trim().isEmpty ||
@@ -88,10 +84,6 @@ class ShipmentsScreen extends ConsumerWidget {
             title: context.tr('shipments.title'),
             subtitle: context.tr('shipments.subtitle'),
           ),
-          if (ref.watch(shipmentsProvider).maybeWhen(data: (page) => page.items.isNotEmpty && isSampleEntityId(page.items.first.id), orElse: () => false)) ...[
-            const SizedBox(height: 12),
-            const SamplePreviewBanner(),
-          ],
           const SizedBox(height: 12),
           FilterBar(
             children: [

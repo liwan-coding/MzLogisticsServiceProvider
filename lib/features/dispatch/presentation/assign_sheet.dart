@@ -22,16 +22,15 @@ import '../../fleet/presentation/fleet_screen.dart';
 import '../../jobs/presentation/jobs_screen.dart';
 import '../../trips/presentation/trips_screen.dart';
 import '../domain/dispatch_plan.dart';
-import '../../../shared/samples/sample_data.dart';
 
 final dispatchTrucksProvider = FutureProvider.autoDispose((ref) async {
   final page = await ref.watch(fleetRepositoryProvider).trucks(page: 1, perPage: 100);
-  return page.isEmpty ? sampleTrucksPage() : page;
+  return page;
 });
 
 final dispatchDriversProvider = FutureProvider.autoDispose((ref) async {
   final page = await ref.watch(fleetRepositoryProvider).drivers(page: 1, perPage: 100);
-  return page.isEmpty ? sampleDriversPage() : page;
+  return page;
 });
 
 Future<void> showAssignSheet(

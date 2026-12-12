@@ -13,11 +13,8 @@ import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/filter_bar.dart';
 import '../../../shared/widgets/page_header.dart';
-import '../../../shared/samples/sample_data.dart';
 import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/phone_list.dart';
-import '../../../shared/widgets/sample_preview_banner.dart';
-
 final notificationStatusProvider = StateProvider<String?>((ref) => null);
 final notificationsProvider = FutureProvider.autoDispose((ref) async {
   final status = ref.watch(notificationStatusProvider);
@@ -26,7 +23,6 @@ final notificationsProvider = FutureProvider.autoDispose((ref) async {
       .list(status: status);
   return resolveFilteredPage(
     live: page,
-    samples: sampleNotifications(),
     page: 1,
     perPage: 50,
     matches: (item) {
@@ -61,10 +57,6 @@ class NotificationsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          if (ref.watch(notificationsProvider).maybeWhen(data: (page) => page.items.isNotEmpty && isSampleNotificationId(page.items.first.id), orElse: () => false)) ...[
-            const SizedBox(height: 12),
-            const SamplePreviewBanner(),
-          ],
           const SizedBox(height: 12),
           FilterBar(
             children: [

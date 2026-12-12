@@ -13,10 +13,7 @@ import '../../../shared/widgets/filter_bar.dart';
 import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/responsive_data_view.dart';
 import '../data/project.dart';
-import '../../../shared/samples/sample_data.dart';
 import '../../../shared/samples/sample_filters.dart';
-import '../../../shared/widgets/sample_preview_banner.dart';
-
 final projectSearchProvider = StateProvider<String>((ref) => '');
 final projectPageProvider = StateProvider<int>((ref) => 1);
 
@@ -29,7 +26,6 @@ final projectsProvider = FutureProvider.autoDispose((ref) async {
       );
   return resolveFilteredPage(
     live: page,
-    samples: sampleProjects(),
     page: pageNumber,
     matches: (item) => matchesAnyNeedle(
       [item.projectId, item.nameEn, item.nameAr],
@@ -39,17 +35,7 @@ final projectsProvider = FutureProvider.autoDispose((ref) async {
 });
 
 final projectDetailProvider = FutureProvider.autoDispose.family((ref, int id) async {
-  if (isSampleEntityId(id)) {
-    final sample = sampleProjectDetailsById(id);
-    if (sample != null) return sample;
-  }
-  try {
-    return await ref.watch(projectRepositoryProvider).show(id);
-  } catch (_) {
-    final sample = sampleProjectDetailsById(id);
-    if (sample != null) return sample;
-    rethrow;
-  }
+  return await ref.watch(projectRepositoryProvider).show(id);
 });
 
 class ProjectsScreen extends ConsumerWidget {
@@ -70,10 +56,6 @@ class ProjectsScreen extends ConsumerWidget {
             title: context.tr('projects.title'),
             subtitle: context.tr('projects.subtitle'),
           ),
-          if (ref.watch(projectsProvider).maybeWhen(data: (page) => page.items.isNotEmpty && isSampleEntityId(page.items.first.id), orElse: () => false)) ...[
-            const SizedBox(height: 12),
-            const SamplePreviewBanner(),
-          ],
           const SizedBox(height: 12),
           FilterBar(
             children: [
