@@ -736,8 +736,8 @@ class _ActivityTooltip extends StatelessWidget {
   }
 }
 
-/// Needs attention beside Payment Overview on desktop; stacks below ~960px.
-class _AttentionFinanceSplit extends StatelessWidget {
+/// Needs attention (wider) beside Payment Overview; equal bottoms on desktop.
+class _AttentionFinanceSplit extends StatefulWidget {
   const _AttentionFinanceSplit({
     this.attention,
     this.finance,
@@ -747,12 +747,24 @@ class _AttentionFinanceSplit extends StatelessWidget {
   final Widget? finance;
 
   @override
+  State<_AttentionFinanceSplit> createState() => _AttentionFinanceSplitState();
+}
+
+class _AttentionFinanceSplitState extends State<_AttentionFinanceSplit> {
+  final GlobalKey _attentionKey = GlobalKey();
+  final GlobalKey _financeKey = GlobalKey();
+  double? _matchedHeight;
+  double? _rowWidth;
+
+  @override
   Widget build(BuildContext context) {
+    final attention = widget.attention;
+    final finance = widget.finance;
     if (attention == null && finance == null) {
       return const SizedBox.shrink();
     }
     if (attention == null) return finance!;
-    if (finance == null) return attention!;
+    if (finance == null) return attention;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -760,22 +772,54 @@ class _AttentionFinanceSplit extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              attention!,
+              attention,
               const SizedBox(height: 12),
-              finance!,
+              finance,
             ],
           );
         }
+
+        final width = constraints.maxWidth;
+        if (_rowWidth != width) {
+          _rowWidth = width;
+          _matchedHeight = null;
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+        final h = _matchedHeight;
+
+        Widget pane(GlobalKey key, Widget child) {
+          final content = KeyedSubtree(key: key, child: child);
+          if (h == null) return content;
+          return SizedBox(height: h, width: double.infinity, child: content);
+        }
+
+        // Attention larger, Payment Overview narrower; shared bottom edge.
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(flex: 4, child: attention!),
+            Expanded(flex: 7, child: pane(_attentionKey, attention)),
             const SizedBox(width: 12),
-            Expanded(flex: 7, child: finance!),
+            Expanded(flex: 4, child: pane(_financeKey, finance)),
           ],
         );
       },
     );
+  }
+
+  void _measure() {
+    if (!mounted || _matchedHeight != null) return;
+    final left =
+        _attentionKey.currentContext?.findRenderObject() as RenderBox?;
+    final right =
+        _financeKey.currentContext?.findRenderObject() as RenderBox?;
+    if (left == null || right == null || !left.hasSize || !right.hasSize) {
+      return;
+    }
+    final next = left.size.height > right.size.height
+        ? left.size.height
+        : right.size.height;
+    if (next <= 0) return;
+    setState(() => _matchedHeight = next);
   }
 }
 
@@ -804,11 +848,14 @@ class _FinanceOverviewCard extends StatelessWidget {
     // Same ordered sample list as Finance → Payments tab.
     final payments = samplePayments();
 
-    return DecoratedBox(
-      decoration: AppColors.cardDecoration(radius: 16),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-        child: Column(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tightHeight = constraints.hasBoundedHeight &&
+            constraints.maxHeight.isFinite &&
+            constraints.maxHeight > 0 &&
+            constraints.minHeight >= constraints.maxHeight;
+        final body = Column(
+          mainAxisSize: tightHeight ? MainAxisSize.max : MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
@@ -902,9 +949,24 @@ class _FinanceOverviewCard extends StatelessWidget {
                 locale: locale,
               ),
             ],
+            if (tightHeight) const Spacer(),
           ],
-        ),
-      ),
+        );
+
+        final panel = DecoratedBox(
+          decoration: AppColors.cardDecoration(radius: 16),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            child: body,
+          ),
+        );
+        if (!tightHeight) return panel;
+        return SizedBox(
+          height: constraints.maxHeight,
+          width: double.infinity,
+          child: panel,
+        );
+      },
     );
   }
 }
