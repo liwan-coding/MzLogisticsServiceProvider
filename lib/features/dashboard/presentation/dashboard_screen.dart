@@ -13,7 +13,6 @@ import '../../../shared/widgets/account_restricted_view.dart';
 import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/equal_grid.dart';
-import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/status_badge.dart';
 import 'sample_dashboard.dart';
@@ -107,34 +106,20 @@ class DashboardScreen extends ConsumerWidget {
                   const SamplePreviewBanner(),
                   SizedBox(height: phone ? 12 : 16),
                 ],
-                PageHeader(
+                _DashboardGreetingStrip(
                   title: context.tr(_greetingKey(), {
                     'name': _firstName(context, session),
                   }),
                   subtitle: context.tr('dashboard.subtitle'),
-                  actions: [
-                    if (updatedLabel != null)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Text(
-                          updatedLabel,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: AppColors.muted, height: 1.4),
-                        ),
-                      ),
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        _reload(
-                          ref,
-                          shipments: canShipments,
-                          jobs: canJobs,
-                          trips: canTrips,
-                        );
-                      },
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: Text(context.tr('common.refresh')),
-                    ),
-                  ],
+                  updatedLabel: updatedLabel,
+                  onRefresh: () {
+                    _reload(
+                      ref,
+                      shipments: canShipments,
+                      jobs: canJobs,
+                      trips: canTrips,
+                    );
+                  },
                 ),
                 // Operations KPIs — 2-up on phone via DashboardKpiGrid.
                 if (operations.isNotEmpty) ...[
@@ -737,6 +722,244 @@ class _ActivityTooltip extends StatelessWidget {
           ),
         ),
         Container(width: 1.5, height: 8, color: AppColors.border),
+      ],
+    );
+  }
+}
+
+/// Layered greeting hero — overlaps AppBar seam with MoveX depth + soft glow.
+class _DashboardGreetingStrip extends StatelessWidget {
+  const _DashboardGreetingStrip({
+    required this.title,
+    required this.subtitle,
+    required this.onRefresh,
+    this.updatedLabel,
+  });
+
+  final String title;
+  final String subtitle;
+  final String? updatedLabel;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = isPhoneLayout(context);
+    final refreshLabel = context.tr('common.refresh');
+
+    // Overlapping composition: deep accent slab + floating cream panel.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // Deep burgundy / amber accent shelf (peeks under the cream card).
+        Positioned(
+          left: phone ? 8 : 12,
+          right: phone ? 8 : 12,
+          top: 0,
+          height: phone ? 56 : 64,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppColors.burgundyDeep,
+                  AppColors.burgundy,
+                  Color(0xFF8A1A1E),
+                ],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.burgundyDeep.withValues(alpha: 0.35),
+                  blurRadius: 22,
+                  offset: const Offset(0, 10),
+                ),
+                BoxShadow(
+                  color: AppColors.brandAmber.withValues(alpha: 0.28),
+                  blurRadius: 28,
+                  spreadRadius: -4,
+                  offset: const Offset(12, 4),
+                ),
+              ],
+            ),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: -12,
+                  top: -18,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.brandAmber.withValues(alpha: 0.22),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        // Cream panel overlapping the accent shelf.
+        Padding(
+          padding: EdgeInsets.only(top: phone ? 18 : 22),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.cream,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: AppColors.white.withValues(alpha: 0.85),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.burgundyDeep.withValues(alpha: 0.10),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+                BoxShadow(
+                  color: AppColors.ink.withValues(alpha: 0.04),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                phone ? 14 : 18,
+                phone ? 14 : 16,
+                phone ? 12 : 16,
+                phone ? 14 : 16,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Dark accent well with amber glow.
+                  Container(
+                    width: phone ? 42 : 48,
+                    height: phone ? 42 : 48,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          AppColors.burgundyDeep,
+                          AppColors.burgundyMid,
+                        ],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.burgundyDeep.withValues(alpha: 0.35),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                        BoxShadow(
+                          color: AppColors.brandAmber.withValues(alpha: 0.35),
+                          blurRadius: 14,
+                          spreadRadius: -2,
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      Icons.dashboard_rounded,
+                      size: phone ? 22 : 24,
+                      color: AppColors.cream,
+                    ),
+                  ),
+                  SizedBox(width: phone ? 12 : 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: phone ? 20 : 24,
+                            fontWeight: FontWeight.w800,
+                            height: 1.25,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            color: AppColors.inkGray,
+                            fontSize: phone ? 12.5 : 13.5,
+                            height: 1.4,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        if (updatedLabel != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            updatedLabel!,
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: phone ? 11.5 : 12,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Material(
+                    color: AppColors.burgundyDeep,
+                    borderRadius: BorderRadius.circular(999),
+                    elevation: 0,
+                    shadowColor: AppColors.burgundyDeep,
+                    child: InkWell(
+                      onTap: onRefresh,
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          boxShadow: [
+                            BoxShadow(
+                              color:
+                                  AppColors.brandAmber.withValues(alpha: 0.35),
+                              blurRadius: 12,
+                              spreadRadius: -1,
+                            ),
+                          ],
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: phone ? 12 : 14,
+                          vertical: phone ? 9 : 10,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.refresh_rounded,
+                              size: 16,
+                              color: AppColors.brandAmber,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              refreshLabel,
+                              style: TextStyle(
+                                color: AppColors.cream,
+                                fontSize: phone ? 12 : 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
