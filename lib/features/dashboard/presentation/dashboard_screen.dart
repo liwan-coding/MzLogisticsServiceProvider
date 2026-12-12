@@ -785,13 +785,6 @@ class _DashboardGreetingStrip extends StatelessWidget {
     ];
 
     final actions = <({String label, IconData icon, Color bg, Color fg, VoidCallback onTap})>[
-      (
-        label: refreshLabel,
-        icon: Icons.refresh_rounded,
-        bg: AppColors.burgundy,
-        fg: AppColors.cream,
-        onTap: onRefresh,
-      ),
       if (canShipments)
         (
           label: context.tr('nav.tabShipments'),
@@ -804,15 +797,15 @@ class _DashboardGreetingStrip extends StatelessWidget {
         (
           label: context.tr('nav.tabJobs'),
           icon: Icons.work_outline_rounded,
-          bg: AppColors.burgundySoft,
-          fg: AppColors.burgundyDeep,
+          bg: AppColors.burgundy,
+          fg: AppColors.cream,
           onTap: () => context.go('/jobs'),
-        )
-      else if (canTrips)
+        ),
+      if (canTrips)
         (
           label: context.tr('nav.trips'),
           icon: Icons.alt_route_outlined,
-          bg: AppColors.burgundySoft,
+          bg: AppColors.cream,
           fg: AppColors.burgundyDeep,
           onTap: () => context.go('/trips'),
         ),
@@ -821,33 +814,36 @@ class _DashboardGreetingStrip extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Overlapping depth: burgundy shelf under cream hero card.
+        // Overlapping depth: burgundy shelf peeks under cream hero card.
         Stack(
           clipBehavior: Clip.none,
           children: [
             Positioned(
-              left: phone ? 10 : 14,
-              right: phone ? 10 : 14,
-              top: phone ? 10 : 14,
-              height: phone ? 48 : 56,
+              left: phone ? 6 : 10,
+              right: phone ? 6 : 10,
+              top: 0,
+              height: phone ? 36 : 40,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: AppColors.burgundyDeep,
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(20),
                 ),
               ),
             ),
             Padding(
-              padding: EdgeInsets.only(top: phone ? 4 : 6),
+              // Leave a clear burgundy lip above the cream card.
+              padding: EdgeInsets.only(top: phone ? 12 : 14),
               child: Material(
                 color: AppColors.cream,
                 elevation: 0,
                 borderRadius: BorderRadius.circular(22),
+                shadowColor: const Color(0x180F172A),
                 child: InkWell(
                   onTap: hero?.onTap,
                   borderRadius: BorderRadius.circular(22),
-                  child: DecoratedBox(
+                  child: Ink(
                     decoration: BoxDecoration(
+                      color: AppColors.cream,
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(color: AppColors.border),
                       boxShadow: const [
@@ -861,23 +857,55 @@ class _DashboardGreetingStrip extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
                         phone ? 16 : 20,
-                        phone ? 16 : 18,
-                        phone ? 16 : 20,
+                        phone ? 14 : 16,
+                        phone ? 12 : 16,
                         phone ? 14 : 16,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: AppColors.inkGray,
-                              fontSize: phone ? 12 : 13,
-                              fontWeight: FontWeight.w600,
-                              height: 1.3,
-                            ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  subtitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppColors.inkGray,
+                                    fontSize: phone ? 12 : 13,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              // Compact refresh — not a big action tile.
+                              Tooltip(
+                                message: refreshLabel,
+                                child: Material(
+                                  color: AppColors.surface,
+                                  shape: const CircleBorder(
+                                    side: BorderSide(color: AppColors.border),
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: InkWell(
+                                    customBorder: const CircleBorder(),
+                                    onTap: onRefresh,
+                                    child: const SizedBox(
+                                      width: 36,
+                                      height: 36,
+                                      child: Icon(
+                                        Icons.refresh_rounded,
+                                        size: 18,
+                                        color: AppColors.burgundyDeep,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 6),
                           Text(
@@ -915,7 +943,6 @@ class _DashboardGreetingStrip extends StatelessWidget {
                             ),
                           ],
                           const SizedBox(height: 12),
-                          // Amber status rule (MoveX accent, not glow blob).
                           ClipRRect(
                             borderRadius: BorderRadius.circular(99),
                             child: const LinearProgressIndicator(
@@ -964,24 +991,25 @@ class _DashboardGreetingStrip extends StatelessWidget {
             ),
           ],
         ),
-        SizedBox(height: phone ? 14 : 16),
-        // Rounded action tiles under the hero.
-        Row(
-          children: [
-            for (var i = 0; i < actions.length; i++) ...[
-              if (i > 0) SizedBox(width: phone ? 10 : 12),
-              Expanded(
-                child: _HomeRoundAction(
-                  label: actions[i].label,
-                  icon: actions[i].icon,
-                  background: actions[i].bg,
-                  foreground: actions[i].fg,
-                  onTap: actions[i].onTap,
+        if (actions.isNotEmpty) ...[
+          SizedBox(height: phone ? 14 : 16),
+          Row(
+            children: [
+              for (var i = 0; i < actions.length; i++) ...[
+                if (i > 0) SizedBox(width: phone ? 10 : 12),
+                Expanded(
+                  child: _HomeRoundAction(
+                    label: actions[i].label,
+                    icon: actions[i].icon,
+                    background: actions[i].bg,
+                    foreground: actions[i].fg,
+                    onTap: actions[i].onTap,
+                  ),
                 ),
-              ),
+              ],
             ],
-          ],
-        ),
+          ),
+        ],
       ],
     );
   }
@@ -1066,7 +1094,9 @@ class _HomeRoundAction extends StatelessWidget {
                   color: background,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
-                    color: AppColors.border.withValues(alpha: 0.35),
+                    color: background == AppColors.cream
+                        ? AppColors.burgundy.withValues(alpha: 0.35)
+                        : AppColors.border.withValues(alpha: 0.35),
                   ),
                 ),
                 child: Icon(icon, size: 26, color: foreground),
