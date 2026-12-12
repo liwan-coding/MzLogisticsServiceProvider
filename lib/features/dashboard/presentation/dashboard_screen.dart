@@ -727,7 +727,7 @@ class _ActivityTooltip extends StatelessWidget {
   }
 }
 
-/// Layered greeting hero — overlaps AppBar seam with MoveX depth + soft glow.
+/// Clean greeting block — typography hierarchy, MoveX accent, no glow/pill chrome.
 class _DashboardGreetingStrip extends StatelessWidget {
   const _DashboardGreetingStrip({
     required this.title,
@@ -746,228 +746,147 @@ class _DashboardGreetingStrip extends StatelessWidget {
     final phone = isPhoneLayout(context);
     final refreshLabel = context.tr('common.refresh');
 
-    // Overlapping composition: deep accent slab + floating cream panel.
-    return Stack(
-      clipBehavior: Clip.none,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Deep burgundy / amber accent shelf (peeks under the cream card).
-        Positioned(
-          left: phone ? 8 : 12,
-          right: phone ? 8 : 12,
-          top: 0,
-          height: phone ? 56 : 64,
-          child: DecoratedBox(
+        // Amber rule anchors the brand without blob glows.
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Container(
+            width: phone ? 36 : 44,
+            height: 3,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.burgundyDeep,
-                  AppColors.burgundy,
-                  Color(0xFF8A1A1E),
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.burgundyDeep.withValues(alpha: 0.35),
-                  blurRadius: 22,
-                  offset: const Offset(0, 10),
-                ),
-                BoxShadow(
-                  color: AppColors.brandAmber.withValues(alpha: 0.28),
-                  blurRadius: 28,
-                  spreadRadius: -4,
-                  offset: const Offset(12, 4),
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: Stack(
-                children: [
-                  Positioned(
-                    right: -16,
-                    top: -22,
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 88,
-                        height: 88,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              AppColors.brandAmber.withValues(alpha: 0.34),
-                              AppColors.brandAmber.withValues(alpha: 0.0),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              color: AppColors.brandAmber,
+              borderRadius: BorderRadius.circular(2),
             ),
           ),
         ),
-        // Cream panel overlapping the accent shelf.
-        Padding(
-          padding: EdgeInsets.only(top: phone ? 18 : 22),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: AppColors.cream,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: AppColors.white.withValues(alpha: 0.85),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.burgundyDeep.withValues(alpha: 0.10),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-                BoxShadow(
-                  color: AppColors.ink.withValues(alpha: 0.04),
-                  blurRadius: 6,
-                  offset: const Offset(0, 2),
-                ),
-              ],
+        SizedBox(height: phone ? 12 : 14),
+        if (phone) ...[
+          Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              height: 1.2,
+              letterSpacing: -0.4,
             ),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                phone ? 14 : 18,
-                phone ? 14 : 16,
-                phone ? 12 : 16,
-                phone ? 14 : 16,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: const TextStyle(
+              color: AppColors.inkGray,
+              fontSize: 14,
+              height: 1.45,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          if (updatedLabel != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              updatedLabel!,
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 12,
+                height: 1.35,
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Dark accent well with amber glow.
-                  Container(
-                    width: phone ? 42 : 48,
-                    height: phone ? 42 : 48,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          AppColors.burgundyDeep,
-                          AppColors.burgundyMid,
-                        ],
+            ),
+          ],
+          const SizedBox(height: 14),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlinedButton.icon(
+              onPressed: onRefresh,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.burgundyDeep,
+                side: const BorderSide(color: AppColors.burgundyDeep, width: 1.2),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(
+                refreshLabel,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ] else
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        height: 1.2,
+                        letterSpacing: -0.4,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.burgundyDeep.withValues(alpha: 0.35),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                        BoxShadow(
-                          color: AppColors.brandAmber.withValues(alpha: 0.35),
-                          blurRadius: 14,
-                          spreadRadius: -2,
-                        ),
-                      ],
                     ),
-                    child: Icon(
-                      Icons.dashboard_rounded,
-                      size: phone ? 22 : 24,
-                      color: AppColors.cream,
+                    const SizedBox(height: 8),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        color: AppColors.inkGray,
+                        fontSize: 15,
+                        height: 1.45,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
-                  SizedBox(width: phone ? 12 : 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: TextStyle(
-                            color: AppColors.ink,
-                            fontSize: phone ? 20 : 24,
-                            fontWeight: FontWeight.w800,
-                            height: 1.25,
-                            letterSpacing: -0.3,
-                          ),
+                    if (updatedLabel != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        updatedLabel!,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12.5,
+                          height: 1.35,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          subtitle,
-                          style: TextStyle(
-                            color: AppColors.inkGray,
-                            fontSize: phone ? 12.5 : 13.5,
-                            height: 1.4,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        if (updatedLabel != null) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            updatedLabel!,
-                            style: TextStyle(
-                              color: AppColors.muted,
-                              fontSize: phone ? 11.5 : 12,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Material(
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              OutlinedButton.icon(
+                onPressed: onRefresh,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.burgundyDeep,
+                  side: const BorderSide(
                     color: AppColors.burgundyDeep,
-                    borderRadius: BorderRadius.circular(999),
-                    elevation: 0,
-                    shadowColor: AppColors.burgundyDeep,
-                    child: InkWell(
-                      onTap: onRefresh,
-                      borderRadius: BorderRadius.circular(999),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
-                          boxShadow: [
-                            BoxShadow(
-                              color:
-                                  AppColors.brandAmber.withValues(alpha: 0.35),
-                              blurRadius: 12,
-                              spreadRadius: -1,
-                            ),
-                          ],
-                        ),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: phone ? 12 : 14,
-                          vertical: phone ? 9 : 10,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.refresh_rounded,
-                              size: 16,
-                              color: AppColors.brandAmber,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              refreshLabel,
-                              style: TextStyle(
-                                color: AppColors.cream,
-                                fontSize: phone ? 12 : 12.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    width: 1.2,
                   ),
-                ],
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: Text(
+                  refreshLabel,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-        ),
       ],
     );
   }

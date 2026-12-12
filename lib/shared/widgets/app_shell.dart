@@ -257,11 +257,12 @@ class AppShell extends ConsumerWidget {
       appBar: showAppBar
           ? AppBar(
               automaticallyImplyLeading: false,
-              backgroundColor: Colors.transparent,
+              backgroundColor: AppColors.cream,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               scrolledUnderElevation: 0,
-              toolbarHeight: isDashboardHome ? 64 : kToolbarHeight,
+              // Bigger home chrome; other routes keep standard height.
+              toolbarHeight: isDashboardHome ? 72 : kToolbarHeight,
               // Full wordmark needs title width — never squeeze into 56px leading.
               leadingWidth: parent == null ? 0 : 48,
               leading: parent == null
@@ -275,15 +276,25 @@ class AppShell extends ConsumerWidget {
                             : Icons.arrow_back,
                       ),
                     ),
-              titleSpacing: parent == null ? 12 : 4,
-              flexibleSpace: isDashboardHome
-                  ? const _PhoneHomeAppBarGlow()
-                  : const ColoredBox(color: AppColors.cream),
+              titleSpacing: parent == null ? 16 : 4,
+              flexibleSpace: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.cream,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: isDashboardHome
+                          ? AppColors.burgundy.withValues(alpha: 0.12)
+                          : AppColors.border,
+                      width: isDashboardHome ? 1.5 : 1,
+                    ),
+                  ),
+                ),
+              ),
               title: parent == null
-                  ? const Align(
+                  ? Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: BrandMark(
-                        size: 32,
+                        size: isDashboardHome ? 40 : 32,
                         wordmark: true, // burgundy moveX on cream phone chrome
                       ),
                     )
@@ -303,20 +314,26 @@ class AppShell extends ConsumerWidget {
               actions: [
                 if (showAppBarActions) ...[
                   if (!session.isAccountRestricted)
-                    _PhoneChromeIconButton(
+                    IconButton(
                       tooltip: context.tr('nav.notifications'),
-                      icon: Icons.notifications_outlined,
                       onPressed: () => context.go('/notifications'),
-                      glow: isDashboardHome,
+                      icon: const Icon(
+                        Icons.notifications_outlined,
+                        color: AppColors.burgundyDeep,
+                        size: 24,
+                      ),
                     ),
-                  _PhoneChromeIconButton(
+                  IconButton(
                     tooltip: context.tr('nav.language'),
-                    icon: Icons.language,
                     onPressed: () =>
                         ref.read(localeControllerProvider.notifier).toggle(),
-                    glow: isDashboardHome,
+                    icon: const Icon(
+                      Icons.language,
+                      color: AppColors.burgundyDeep,
+                      size: 24,
+                    ),
                   ),
-                  SizedBox(width: isDashboardHome ? 10 : 6),
+                  const SizedBox(width: 8),
                 ],
               ],
             )
@@ -829,131 +846,6 @@ class _SidebarConcaveScoop extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Cream phone home AppBar with MoveX burgundy/amber ambient glow.
-class _PhoneHomeAppBarGlow extends StatelessWidget {
-  const _PhoneHomeAppBarGlow();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(color: AppColors.cream),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Deep burgundy bloom — bottom trailing edge (overlaps greeting).
-          Positioned(
-            right: -36,
-            bottom: -48,
-            child: IgnorePointer(
-              child: Container(
-                width: 140,
-                height: 140,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AppColors.burgundyDeep.withValues(alpha: 0.22),
-                      AppColors.burgundy.withValues(alpha: 0.08),
-                      AppColors.burgundy.withValues(alpha: 0.0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Soft amber accent — top leading.
-          Positioned(
-            left: -28,
-            top: -40,
-            child: IgnorePointer(
-              child: Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      AppColors.brandAmber.withValues(alpha: 0.28),
-                      AppColors.brandAmber.withValues(alpha: 0.08),
-                      AppColors.brandAmber.withValues(alpha: 0.0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Hairline depth at the seam into the greeting strip.
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              height: 1,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppColors.burgundy.withValues(alpha: 0.0),
-                    AppColors.burgundy.withValues(alpha: 0.14),
-                    AppColors.brandAmber.withValues(alpha: 0.18),
-                    AppColors.burgundy.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PhoneChromeIconButton extends StatelessWidget {
-  const _PhoneChromeIconButton({
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-    this.glow = false,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onPressed;
-  final bool glow;
-
-  @override
-  Widget build(BuildContext context) {
-    final button = IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      icon: Icon(icon, color: AppColors.burgundyDeep),
-    );
-    if (!glow) return button;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: 2),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: AppColors.cream.withValues(alpha: 0.92),
-          border: Border.all(
-            color: AppColors.white.withValues(alpha: 0.7),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.burgundyDeep.withValues(alpha: 0.12),
-              blurRadius: 12,
-              offset: const Offset(0, 3),
-            ),
-            BoxShadow(
-              color: AppColors.brandAmber.withValues(alpha: 0.18),
-              blurRadius: 16,
-              spreadRadius: -2,
-            ),
-          ],
-        ),
-        child: button,
       ),
     );
   }
