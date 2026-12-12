@@ -8,6 +8,25 @@ import '../../../../shared/widgets/phone_list.dart';
 
 enum DashboardKpiTone { neutral, info, warning, success, danger }
 
+/// MoveX accents for FleetTrack-style KPI chrome (no purple).
+extension DashboardKpiToneColors on DashboardKpiTone {
+  Color get accent => switch (this) {
+        DashboardKpiTone.neutral => AppColors.burgundy,
+        DashboardKpiTone.info => AppColors.info,
+        DashboardKpiTone.warning => AppColors.brandAmberDeep,
+        DashboardKpiTone.success => AppColors.success,
+        DashboardKpiTone.danger => AppColors.burgundyDeep,
+      };
+
+  Color get accentSoft => switch (this) {
+        DashboardKpiTone.neutral => AppColors.burgundySoft,
+        DashboardKpiTone.info => AppColors.infoSoft,
+        DashboardKpiTone.warning => AppColors.brandAmberSoft,
+        DashboardKpiTone.success => AppColors.successSoft,
+        DashboardKpiTone.danger => AppColors.burgundySoft,
+      };
+}
+
 class DashboardKpi {
   const DashboardKpi({
     required this.label,
@@ -306,58 +325,94 @@ class _KpiTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final radius = compact ? 12.0 : 12.0;
+    final radius = compact ? 14.0 : 14.0;
+    final accent = metric.tone.accent;
+    final soft = metric.tone.accentSoft;
+    final bar = 3.5;
     return _DashboardCard(
       onTap: metric.onTap,
       radius: radius,
       decoration: AppColors.cardDecoration(radius: radius),
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: compact ? 88 : 112),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            compact ? 12 : 16,
-            compact ? 12 : 14,
-            compact ? 12 : 16,
-            compact ? 12 : 14,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                metric.icon,
-                size: compact ? 18 : 20,
-                color: AppColors.inkGray,
-              ),
-              SizedBox(height: compact ? 10 : 12),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  metric.value,
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: compact ? 22 : 26,
-                    fontWeight: FontWeight.w700,
-                    height: 1.1,
-                    letterSpacing: rtl ? 0 : -0.4,
-                    color: AppColors.ink,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+        constraints: BoxConstraints(minHeight: compact ? 96 : 112),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // FleetTrack-style thin left accent (start edge in RTL).
+                Container(
+                  width: bar,
+                  color: accent,
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      compact ? 12 : 16,
+                      compact ? 12 : 14,
+                      compact ? 12 : 16,
+                      compact ? 12 : 14,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                metric.label,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: compact ? 12.5 : 13.5,
+                                  fontWeight: FontWeight.w500,
+                                  height: 1.25,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              width: compact ? 34 : 38,
+                              height: compact ? 34 : 38,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: soft,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                metric.icon,
+                                size: compact ? 17 : 19,
+                                color: accent,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: compact ? 10 : 12),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            metric.value,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: compact ? 24 : 26,
+                              fontWeight: FontWeight.w700,
+                              height: 1.1,
+                              letterSpacing: rtl ? 0 : -0.4,
+                              color: AppColors.ink,
+                              fontFeatures: const [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                metric.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: compact ? 12 : 13,
-                  fontWeight: FontWeight.w500,
-                  height: 1.25,
-                  color: AppColors.muted,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

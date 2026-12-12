@@ -128,7 +128,7 @@ class DispatchScreen extends ConsumerWidget {
                           label: context.tr('dispatch.waitingTrips'),
                           value: '$waitingTrips',
                           icon: Icons.route_outlined,
-                          tone: IconTone.coral,
+                          tone: IconTone.info,
                           tight: true,
                         ),
                         MetricCard(

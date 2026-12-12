@@ -310,15 +310,14 @@ class DashboardScreen extends ConsumerWidget {
         Formatters.number(value, locale: locale, decimals: 0);
     final can = session.permissions.can;
     return [
+      // Distinct FleetTrack-style accents: blue / amber / burgundy / green.
       if (can(AppPermissions.shipmentsView))
         DashboardKpi(
           label: context.tr('dashboard.openRequests'),
           value: count(data.shipmentsOpen),
           hint: context.tr('dashboard.shipmentsOpenHint'),
           icon: Icons.local_shipping_outlined,
-          tone: data.shipmentsOpen > 0
-              ? DashboardKpiTone.info
-              : DashboardKpiTone.neutral,
+          tone: DashboardKpiTone.info,
           onTap: () => context.go('/shipments'),
         ),
       if (can(AppPermissions.quotationsView))
@@ -327,9 +326,7 @@ class DashboardScreen extends ConsumerWidget {
           value: count(data.quotationsPending),
           hint: context.tr('dashboard.quotationsPendingHint'),
           icon: Icons.request_quote_outlined,
-          tone: data.quotationsPending > 0
-              ? DashboardKpiTone.warning
-              : DashboardKpiTone.neutral,
+          tone: DashboardKpiTone.warning,
           onTap: () => context.go('/quotations'),
         ),
       if (can(AppPermissions.jobsView))
@@ -338,9 +335,7 @@ class DashboardScreen extends ConsumerWidget {
           value: count(data.jobsActive),
           hint: context.tr('dashboard.jobsActiveHint'),
           icon: Icons.work_outline_rounded,
-          tone: data.jobsPendingDispatch > 0
-              ? DashboardKpiTone.warning
-              : DashboardKpiTone.info,
+          tone: DashboardKpiTone.neutral, // burgundy
           onTap: () => context.go('/jobs'),
         ),
       if (can(AppPermissions.tripsView))
@@ -349,9 +344,7 @@ class DashboardScreen extends ConsumerWidget {
           value: count(data.tripsInTransit),
           hint: context.tr('dashboard.tripsInTransitHint'),
           icon: Icons.route_outlined,
-          tone: data.tripsInTransit > 0
-              ? DashboardKpiTone.info
-              : DashboardKpiTone.neutral,
+          tone: DashboardKpiTone.success,
           onTap: () => context.go('/trips'),
         ),
     ];
@@ -383,6 +376,7 @@ class DashboardScreen extends ConsumerWidget {
           value: money(data.providerReceivable),
           hint: context.tr('dashboard.receivableHint'),
           icon: Icons.account_balance_wallet_outlined,
+          tone: DashboardKpiTone.info,
           onTap: () => context.go('/finance'),
         ),
       if (can(AppPermissions.walletsView))
@@ -391,9 +385,7 @@ class DashboardScreen extends ConsumerWidget {
           value: money(data.walletAvailable),
           hint: context.tr('dashboard.availableHint'),
           icon: Icons.savings_outlined,
-          tone: data.walletAvailable > 0
-              ? DashboardKpiTone.success
-              : DashboardKpiTone.neutral,
+          tone: DashboardKpiTone.neutral, // burgundy
           onTap: () => context.go('/finance'),
         ),
       if (can(AppPermissions.invoicesView))
@@ -402,9 +394,7 @@ class DashboardScreen extends ConsumerWidget {
           value: count(data.invoicesUnpaid),
           hint: context.tr('dashboard.invoicesUnpaidHint'),
           icon: Icons.receipt_long_outlined,
-          tone: data.invoicesUnpaid > 0
-              ? DashboardKpiTone.warning
-              : DashboardKpiTone.neutral,
+          tone: DashboardKpiTone.warning,
           onTap: () => context.go('/finance'),
         ),
     ];
