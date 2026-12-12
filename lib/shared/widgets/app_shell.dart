@@ -656,6 +656,10 @@ class _SideItem extends StatelessWidget {
     final label = context.tr(item.labelKey);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     if (selected) {
+      // InkWell needs BorderRadius (not BorderRadiusDirectional).
+      final activeRadius = rtl
+          ? const BorderRadius.horizontal(right: Radius.circular(_startRadius))
+          : const BorderRadius.horizontal(left: Radius.circular(_startRadius));
       return Padding(
         padding: const EdgeInsetsDirectional.only(start: 12, bottom: 4),
         child: Stack(
@@ -663,15 +667,11 @@ class _SideItem extends StatelessWidget {
           children: [
             Material(
               color: AppColors.surface,
-              borderRadius: const BorderRadiusDirectional.horizontal(
-                start: Radius.circular(_startRadius),
-              ),
+              borderRadius: activeRadius,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () => _go(context),
-                borderRadius: const BorderRadiusDirectional.horizontal(
-                  start: Radius.circular(_startRadius),
-                ),
+                borderRadius: activeRadius,
                 child: Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(10, 10, 14, 10),
                   child: _SideItemBody(
