@@ -14,6 +14,7 @@ import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/equal_grid.dart';
 import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/status_badge.dart';
 import 'sample_dashboard.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
 import 'widgets/dashboard_insight_charts.dart';
@@ -800,7 +801,8 @@ class _FinanceOverviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tiles = metrics.take(4).toList();
-    final payments = samplePayments().take(4).toList();
+    // Same ordered sample list as Finance → Payments tab.
+    final payments = samplePayments();
 
     return DecoratedBox(
       decoration: AppColors.cardDecoration(radius: 16),
@@ -898,7 +900,6 @@ class _FinanceOverviewCard extends StatelessWidget {
               _FinanceActivityRow(
                 payment: payments[i],
                 locale: locale,
-                isArabic: isArabic,
               ),
             ],
           ],
@@ -969,23 +970,20 @@ class _FinanceActivityRow extends StatelessWidget {
   const _FinanceActivityRow({
     required this.payment,
     required this.locale,
-    required this.isArabic,
   });
 
   final Payment payment;
   final String locale;
-  final bool isArabic;
 
   @override
   Widget build(BuildContext context) {
-    final status = (payment.status ?? '').toLowerCase();
-    final pending = status.contains('pending');
-    final statusLabel = pending
-        ? (isArabic ? 'معلّق' : 'Pending')
-        : (isArabic ? 'ناجح' : 'Success');
-    final statusColor = pending ? AppColors.brandAmberDeep : AppColors.success;
-    final method = (payment.method ?? '').replaceAll('_', ' ');
-    final amount = Formatters.money(payment.amount ?? 0, locale: locale);
+    // Mirror Finance → Payments list fields (reference, method, amount, status).
+    final method = payment.method ?? '—';
+    final amount = Formatters.money(
+      payment.amount,
+      currency: payment.currency,
+      locale: locale,
+    );
 
     return Material(
       color: AppColors.white,
@@ -1016,7 +1014,7 @@ class _FinanceActivityRow extends StatelessWidget {
               Expanded(
                 flex: 2,
                 child: Text(
-                  method.isEmpty ? '—' : method,
+                  method,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
@@ -1041,19 +1039,9 @@ class _FinanceActivityRow extends StatelessWidget {
                   ),
                 ),
               ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  statusLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: TextStyle(
-                    color: statusColor,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: StatusBadge(status: payment.status),
               ),
             ],
           ),
