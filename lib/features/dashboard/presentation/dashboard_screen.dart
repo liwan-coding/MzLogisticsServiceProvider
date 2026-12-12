@@ -793,13 +793,13 @@ class _AttentionFinanceSplitState extends State<_AttentionFinanceSplit> {
           return SizedBox(height: h, width: double.infinity, child: content);
         }
 
-        // Attention larger, Payment Overview narrower; shared bottom edge.
+        // Equal width (50/50) with shared bottom edge.
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(flex: 7, child: pane(_attentionKey, attention)),
+            Expanded(child: pane(_attentionKey, attention)),
             const SizedBox(width: 12),
-            Expanded(flex: 4, child: pane(_financeKey, finance)),
+            Expanded(child: pane(_financeKey, finance)),
           ],
         );
       },
