@@ -257,7 +257,12 @@ class _QueueCard<T> extends StatelessWidget {
           children: [
             Row(
               children: [
-                IconWell(icon: icon, tone: tone, size: IconWellSize.sm),
+                IconWell(
+                  icon: icon,
+                  tone: IconTone.muted,
+                  size: IconWellSize.sm,
+                  quiet: true,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
