@@ -350,7 +350,7 @@ class _BrandPoint extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(icon, size: 18, color: AppColors.brandAmber),
+        Icon(icon, size: 18, color: AppColors.brandAmber),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
