@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/models/dashboard.dart';
 import '../../../../shared/samples/sample_data.dart';
+import '../../../../shared/widgets/phone_list.dart';
 import 'dashboard_kpi.dart';
 
 /// Weekly + Shipment requests + Projects insight cards.
@@ -43,7 +44,7 @@ class DashboardInsightCharts extends StatelessWidget {
   }
 }
 
-/// Desktop 3-up (Weekly | Shipment | Projects); stacks below ~1040px.
+/// Desktop 3-up (Weekly | Shipment | Projects); stacks on phone / narrow.
 class _InsightChartsRow extends StatelessWidget {
   const _InsightChartsRow({
     required this.shipment,
@@ -59,7 +60,9 @@ class _InsightChartsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 1040 && weekly != null;
+        final phone = isPhoneLayout(context) || constraints.maxWidth < 720;
+        final wide = !phone && constraints.maxWidth >= 1040 && weekly != null;
+
         if (wide) {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,33 +75,23 @@ class _InsightChartsRow extends StatelessWidget {
             ],
           );
         }
-        if (weekly != null) {
+
+        // Phone / tablet: full vertical stack — avoids half-width overflow.
+        if (phone || weekly != null) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              weekly!,
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: shipment),
-                  const SizedBox(width: 12),
-                  Expanded(child: projects),
-                ],
-              ),
-            ],
-          );
-        }
-        if (constraints.maxWidth < 720) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+              if (weekly != null) ...[
+                weekly!,
+                const SizedBox(height: 12),
+              ],
               shipment,
               const SizedBox(height: 12),
               projects,
             ],
           );
         }
+
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -131,67 +124,87 @@ class _ShipmentRequestsCard extends StatelessWidget {
     final pct = (rate * 100).round();
     // Sample week-over-week lift for the gauge caption.
     const deltaPct = 8;
+    final phone = isPhoneLayout(context);
 
     return DecoratedBox(
       decoration: dashboardPanelDecoration,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+        padding: EdgeInsets.fromLTRB(
+          phone ? 14 : 18,
+          phone ? 14 : 16,
+          phone ? 14 : 18,
+          phone ? 12 : 14,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Side-by-side gauge+bars only when the card is wide enough.
+            final sideBySide = constraints.maxWidth >= 340;
+            final gauge = _SuccessGauge(
+              rate: rate,
+              percentLabel: '$pct%',
+              deltaLabel: '+$deltaPct%',
+            );
+            final ticks = _SuccessTickBars(rate: rate);
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Text(
-                    isArabic ? 'طلبات الشحن' : 'Shipment requests',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
-                      height: 1.3,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        isArabic ? 'طلبات الشحن' : 'Shipment requests',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: phone ? 15 : 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                          height: 1.3,
+                        ),
+                      ),
                     ),
-                  ),
+                    _PeriodPill(label: isArabic ? 'أسبوعي' : 'Weekly'),
+                  ],
                 ),
-                _PeriodPill(label: isArabic ? 'أسبوعي' : 'Weekly'),
-              ],
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 148,
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: 5,
-                    child: _SuccessGauge(
-                      rate: rate,
-                      percentLabel: '$pct%',
-                      deltaLabel: '+$deltaPct%',
+                const SizedBox(height: 16),
+                if (sideBySide)
+                  SizedBox(
+                    height: phone ? 132 : 148,
+                    child: Row(
+                      children: [
+                        Expanded(flex: 5, child: gauge),
+                        const SizedBox(width: 10),
+                        Expanded(flex: 6, child: ticks),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 6,
-                    child: _SuccessTickBars(rate: rate),
-                  ),
+                  )
+                else ...[
+                  SizedBox(height: 120, child: gauge),
+                  const SizedBox(height: 10),
+                  SizedBox(height: 88, child: ticks),
                 ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _LegendDot(
-                  color: AppColors.burgundy,
-                  label: isArabic ? 'مكتمل $handled' : 'Handled $handled',
-                ),
-                const SizedBox(width: 18),
-                _LegendDot(
-                  color: AppColors.border,
-                  label: isArabic ? 'مفتوح $open' : 'Open $open',
+                const SizedBox(height: 12),
+                // Wrap + Flexible dots so legend never overflows ~7px on phone.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 12,
+                  runSpacing: 6,
+                  children: [
+                    _LegendDot(
+                      color: AppColors.burgundy,
+                      label:
+                          isArabic ? 'مكتمل $handled' : 'Handled $handled',
+                    ),
+                    _LegendDot(
+                      color: AppColors.border,
+                      label: isArabic ? 'مفتوح $open' : 'Open $open',
+                    ),
+                  ],
                 ),
               ],
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
@@ -447,20 +460,24 @@ class _LegendDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final phone = isPhoneLayout(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 8,
-          height: 8,
+          width: 7,
+          height: 7,
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: 5),
         Text(
           label,
-          style: const TextStyle(
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.fade,
+          style: TextStyle(
             color: AppColors.inkGray,
-            fontSize: 12,
+            fontSize: phone ? 11 : 12,
             fontWeight: FontWeight.w600,
           ),
         ),

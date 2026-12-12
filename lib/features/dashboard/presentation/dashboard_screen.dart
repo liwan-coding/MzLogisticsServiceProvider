@@ -768,7 +768,9 @@ class _AttentionFinanceSplitState extends State<_AttentionFinanceSplit> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        // Phone / narrow: stack full-width (avoids squeezed Payment tiles).
         if (constraints.maxWidth < 960) {
+          _matchedHeight = null;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
