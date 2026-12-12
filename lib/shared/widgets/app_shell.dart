@@ -870,15 +870,25 @@ class _MobileNav extends StatelessWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(radius),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+              // Strong frosted blur so content clearly bleeds through.
+              filter: ImageFilter.blur(sigmaX: 48, sigmaY: 48),
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  // Frosted cream — MoveX chrome; lighter alpha so blur reads.
-                  color: AppColors.cream.withValues(alpha: 0.58),
+                  // Real glass: low-opacity cream + soft specular wash.
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.white.withValues(alpha: 0.38),
+                      AppColors.cream.withValues(alpha: 0.22),
+                      AppColors.cream.withValues(alpha: 0.28),
+                    ],
+                    stops: const [0.0, 0.45, 1.0],
+                  ),
                   borderRadius: BorderRadius.circular(radius),
                   border: Border.all(
-                    color: AppColors.white.withValues(alpha: 0.72),
-                    width: 0.85,
+                    color: AppColors.white.withValues(alpha: 0.55),
+                    width: 0.9,
                   ),
                 ),
                 child: SizedBox(
@@ -941,7 +951,7 @@ class _MobileNavButton extends StatelessWidget {
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: selected
-                      ? AppColors.burgundySoft.withValues(alpha: 0.85)
+                      ? AppColors.burgundySoft.withValues(alpha: 0.55)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(14),
                 ),
