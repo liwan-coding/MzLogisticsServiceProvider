@@ -78,15 +78,16 @@ class _InsightChartsRow extends StatelessWidget {
 
         // Phone / tablet: full vertical stack — avoids half-width overflow.
         if (phone || weekly != null) {
+          final stackGap = isPhoneLayout(context) ? 14.0 : 12.0;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (weekly != null) ...[
                 weekly!,
-                const SizedBox(height: 12),
+                SizedBox(height: stackGap),
               ],
               shipment,
-              const SizedBox(height: 12),
+              SizedBox(height: stackGap),
               projects,
             ],
           );
@@ -234,10 +235,16 @@ class _ProjectsCard extends StatelessWidget {
     final maxJobs =
         rows.map((r) => r.jobs).fold<int>(1, (a, b) => a > b ? a : b);
 
+    final phone = isPhoneLayout(context);
     return DecoratedBox(
       decoration: dashboardPanelDecoration,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+        padding: EdgeInsets.fromLTRB(
+          phone ? 14 : 18,
+          phone ? 14 : 16,
+          phone ? 14 : 18,
+          phone ? 12 : 14,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -246,8 +253,10 @@ class _ProjectsCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     isArabic ? 'المشاريع' : 'Projects',
-                    style: const TextStyle(
-                      fontSize: 16,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: phone ? 15 : 16,
                       fontWeight: FontWeight.w700,
                       color: AppColors.ink,
                       height: 1.3,
@@ -259,9 +268,9 @@ class _ProjectsCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: phone ? 14 : 18),
             SizedBox(
-              height: 168,
+              height: phone ? 148 : 168,
               child: _ProjectsVerticalChart(
                 rows: rows,
                 maxJobs: maxJobs,
@@ -299,24 +308,30 @@ class _ProjectsVerticalChart extends StatelessWidget {
   final int maxJobs;
 
   static const _chartHeight = 140.0;
+  static const _chartHeightPhone = 120.0;
   static const _labelGap = 8.0;
 
   @override
   Widget build(BuildContext context) {
+    final phone = isPhoneLayout(context);
+    final chartHeight = phone ? _chartHeightPhone : _chartHeight;
+    final hPad = phone ? 12.0 : 20.0;
+    final barGap = phone ? 14.0 : 22.0;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: _chartHeight,
+          height: chartHeight,
           child: CustomPaint(
             painter: _DottedGridPainter(),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: EdgeInsets.symmetric(horizontal: hPad),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (var i = 0; i < rows.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 22),
+                    if (i > 0) SizedBox(width: barGap),
                     Expanded(
                       child: _ProjectsVerticalBar(
                         factor: (rows[i].jobs / maxJobs).clamp(0.08, 1.0),
@@ -330,17 +345,17 @@ class _ProjectsVerticalChart extends StatelessWidget {
         ),
         const SizedBox(height: _labelGap),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: EdgeInsets.symmetric(horizontal: hPad),
           child: Row(
             children: [
               for (var i = 0; i < rows.length; i++) ...[
-                if (i > 0) const SizedBox(width: 22),
+                if (i > 0) SizedBox(width: barGap),
                 Expanded(
                   child: Text(
                     '${rows[i].jobs}',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 12,
+                    style: TextStyle(
+                      fontSize: phone ? 11.5 : 12,
                       fontWeight: FontWeight.w600,
                       color: AppColors.inkGray,
                       height: 1.2,

@@ -14,6 +14,7 @@ import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/equal_grid.dart';
 import '../../../shared/widgets/page_header.dart';
+import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/status_badge.dart';
 import 'sample_dashboard.dart';
 import '../../../shared/widgets/sample_preview_banner.dart';
@@ -96,13 +97,15 @@ class DashboardScreen extends ConsumerWidget {
                       locale: locale,
                     ),
                   });
+            final phone = isPhoneLayout(context);
+            final sectionGap = phone ? 14.0 : 18.0;
             return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (usingSamples) ...[
                   const SamplePreviewBanner(),
-                  const SizedBox(height: 16),
+                  SizedBox(height: phone ? 12 : 16),
                 ],
                 PageHeader(
                   title: context.tr(_greetingKey(), {
@@ -133,19 +136,18 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-                // Fuller FleetTrack-style KPI strip (existing snapshot metrics).
+                // Operations KPIs — 2-up on phone via DashboardKpiGrid.
                 if (operations.isNotEmpty) ...[
-                  // Clear gap so greeting never paints over Operations.
-                  const SizedBox(height: 22),
+                  SizedBox(height: phone ? 14 : 22),
                   DashboardSection(
                     title: context.tr('dashboard.operations'),
                     framed: false,
                     child: DashboardKpiGrid(metrics: operations),
                   ),
                 ],
-                // Weekly + Shipment requests + Projects (3-up on desktop).
+                // Weekly → Shipment → Projects (stacked on phone, 3-up desktop).
                 if (usingSamples || canShipments || canTrips) ...[
-                  const SizedBox(height: 18),
+                  SizedBox(height: sectionGap),
                   DashboardInsightCharts(
                     snapshot: data,
                     isArabic: isArabic,
@@ -160,9 +162,9 @@ class DashboardScreen extends ConsumerWidget {
                         : null,
                   ),
                 ],
-                // Needs attention + Payment Overview side-by-side on desktop.
+                // Needs + Payment — stacked on phone, 50/50 desktop.
                 if (attention.isNotEmpty || finance.isNotEmpty) ...[
-                  const SizedBox(height: 18),
+                  SizedBox(height: sectionGap),
                   _AttentionFinanceSplit(
                     attention: attention.isEmpty
                         ? null
@@ -171,8 +173,8 @@ class DashboardScreen extends ConsumerWidget {
                             dense: true,
                             child: DashboardAttentionList(
                               items: attention,
-                              maxColumns: 1,
-                              minItemWidth: 200,
+                              maxColumns: phone ? 1 : 1,
+                              minItemWidth: phone ? 160 : 200,
                             ),
                           ),
                     finance: finance.isEmpty
@@ -185,14 +187,14 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                 ],
                 if (canShipments || canJobs || canTrips) ...[
-                  const SizedBox(height: 18),
+                  SizedBox(height: sectionGap),
                   DashboardQueueGrid(
                     showShipments: canShipments,
                     showJobs: canJobs,
                     showTrips: canTrips,
                   ),
                 ],
-                const SizedBox(height: 20),
+                SizedBox(height: phone ? 16 : 20),
                 const _FleetNote(),
               ],
             );
@@ -481,9 +483,11 @@ class _SampleActivityChartState extends State<_SampleActivityChart> {
     final up = deltaPct >= 0;
 
     // Compact chart: short height, narrow capsules, room for tooltip above.
-    const barMaxWidth = 28.0;
-    const chartHeight = 148.0;
-    const tooltipReserve = 40.0;
+    final phone = isPhoneLayout(context);
+    final barMaxWidth = phone ? 22.0 : 28.0;
+    final chartHeight = phone ? 128.0 : 148.0;
+    final tooltipReserve = phone ? 36.0 : 40.0;
+    final barGap = phone ? 4.0 : 6.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -493,9 +497,11 @@ class _SampleActivityChartState extends State<_SampleActivityChart> {
             Expanded(
               child: Text(
                 widget.isArabic ? 'حجم الرحلات اليومية' : 'Daily trip volume',
-                style: const TextStyle(
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
                   color: AppColors.ink,
-                  fontSize: 13.5,
+                  fontSize: phone ? 12.5 : 13.5,
                   fontWeight: FontWeight.w700,
                   height: 1.3,
                 ),
@@ -528,7 +534,7 @@ class _SampleActivityChartState extends State<_SampleActivityChart> {
                   builder: (context, constraints) {
                     final barAreaHeight =
                         (constraints.maxHeight - tooltipReserve)
-                            .clamp(64.0, 120.0);
+                            .clamp(56.0, 120.0);
                     return Stack(
                       clipBehavior: Clip.none,
                       children: [
@@ -543,7 +549,7 @@ class _SampleActivityChartState extends State<_SampleActivityChart> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               for (var i = 0; i < bars.length; i++) ...[
-                                if (i > 0) const SizedBox(width: 6),
+                                if (i > 0) SizedBox(width: barGap),
                                 Expanded(
                                   child: _CapsuleActivityBar(
                                     factor: bars[i],
@@ -771,11 +777,12 @@ class _AttentionFinanceSplitState extends State<_AttentionFinanceSplit> {
         // Phone / narrow: stack full-width (avoids squeezed Payment tiles).
         if (constraints.maxWidth < 960) {
           _matchedHeight = null;
+          final stackGap = isPhoneLayout(context) ? 14.0 : 12.0;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               attention,
-              const SizedBox(height: 12),
+              SizedBox(height: stackGap),
               finance,
             ],
           );
@@ -849,6 +856,7 @@ class _FinanceOverviewCard extends StatelessWidget {
     final tiles = metrics.take(4).toList();
     // Same ordered sample list as Finance → Payments tab.
     final payments = samplePayments();
+    final phone = isPhoneLayout(context);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -869,9 +877,11 @@ class _FinanceOverviewCard extends StatelessWidget {
                     children: [
                       Text(
                         isArabic ? 'نظرة المدفوعات' : 'Payment Overview',
-                        style: const TextStyle(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
                           color: AppColors.ink,
-                          fontSize: 16,
+                          fontSize: phone ? 15 : 16,
                           fontWeight: FontWeight.w800,
                           height: 1.3,
                         ),
@@ -881,18 +891,23 @@ class _FinanceOverviewCard extends StatelessWidget {
                         isArabic
                             ? 'ضمن الفترة المحددة'
                             : 'Within a selected period',
-                        style: const TextStyle(
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
                           color: AppColors.muted,
-                          fontSize: 13,
+                          fontSize: phone ? 12 : 13,
                           height: 1.3,
                         ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: phone ? 10 : 12,
+                    vertical: phone ? 6 : 8,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.brandAmberSoft,
                     borderRadius: BorderRadius.circular(999),
@@ -902,9 +917,9 @@ class _FinanceOverviewCard extends StatelessWidget {
                     children: [
                       Text(
                         isArabic ? 'هذا الشهر' : 'This month',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.ink,
-                          fontSize: 12.5,
+                          fontSize: phone ? 11.5 : 12.5,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -919,11 +934,11 @@ class _FinanceOverviewCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: phone ? 12 : 16),
             EqualGrid(
-              minItemWidth: 120,
+              minItemWidth: phone ? 110 : 120,
               maxColumns: 2,
-              gap: 8,
+              gap: phone ? 8 : 8,
               children: [
                 for (var i = 0; i < tiles.length; i++)
                   _FinancePastelTile(
@@ -931,21 +946,22 @@ class _FinanceOverviewCard extends StatelessWidget {
                     value: tiles[i].value,
                     color: _tileColors[i % _tileColors.length],
                     onTap: tiles[i].onTap,
+                    compact: phone,
                   ),
               ],
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: phone ? 14 : 18),
             Text(
               isArabic ? 'النشاط الأخير' : 'Recent activity',
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.muted,
-                fontSize: 13,
+                fontSize: phone ? 12 : 13,
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: phone ? 8 : 10),
             for (var i = 0; i < payments.length; i++) ...[
-              if (i > 0) const SizedBox(height: 8),
+              if (i > 0) SizedBox(height: phone ? 6 : 8),
               _FinanceActivityRow(
                 payment: payments[i],
                 locale: locale,
@@ -958,7 +974,12 @@ class _FinanceOverviewCard extends StatelessWidget {
         final panel = DecoratedBox(
           decoration: AppColors.cardDecoration(radius: 16),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+            padding: EdgeInsets.fromLTRB(
+              phone ? 14 : 18,
+              phone ? 14 : 16,
+              phone ? 14 : 18,
+              phone ? 14 : 16,
+            ),
             child: body,
           ),
         );
@@ -979,12 +1000,14 @@ class _FinancePastelTile extends StatelessWidget {
     required this.value,
     required this.color,
     required this.onTap,
+    this.compact = false,
   });
 
   final String label;
   final String value;
   final Color color;
   final VoidCallback onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -995,7 +1018,12 @@ class _FinancePastelTile extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          padding: EdgeInsets.fromLTRB(
+            compact ? 10 : 12,
+            compact ? 9 : 10,
+            compact ? 10 : 12,
+            compact ? 9 : 10,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1003,21 +1031,21 @@ class _FinancePastelTile extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.inkGray,
-                  fontSize: 11.5,
+                  fontSize: compact ? 11 : 11.5,
                   fontWeight: FontWeight.w600,
                   height: 1.2,
                 ),
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: compact ? 5 : 6),
               Text(
                 value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.ink,
-                  fontSize: 16,
+                  fontSize: compact ? 15 : 16,
                   fontWeight: FontWeight.w800,
                   height: 1.15,
                 ),
@@ -1048,6 +1076,7 @@ class _FinanceActivityRow extends StatelessWidget {
       currency: payment.currency,
       locale: locale,
     );
+    final phone = isPhoneLayout(context);
 
     return Material(
       color: AppColors.white,
@@ -1059,56 +1088,111 @@ class _FinanceActivityRow extends StatelessWidget {
         onTap: () => context.go('/finance'),
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: Text(
-                  payment.reference ?? '—',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  method,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              Expanded(
-                flex: 2,
-                child: Text(
-                  amount,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: StatusBadge(status: payment.status),
-              ),
-            ],
+          padding: EdgeInsets.symmetric(
+            horizontal: phone ? 10 : 12,
+            vertical: phone ? 10 : 12,
           ),
+          child: phone
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            payment.reference ?? '—',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        StatusBadge(status: payment.status),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            method,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          amount,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        payment.reference ?? '—',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        method,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        amount,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: StatusBadge(status: payment.status),
+                    ),
+                  ],
+                ),
         ),
       ),
     );
