@@ -7,7 +7,7 @@ import '../../../../shared/models/dashboard.dart';
 import '../../../../shared/samples/sample_data.dart';
 import 'dashboard_kpi.dart';
 
-/// Shipment requests (gauge + tick bars) and projects (jobs bars).
+/// Weekly + Shipment requests + Projects insight cards.
 /// Built from existing [DashboardSnapshot] / sample projects only — no new APIs.
 class DashboardInsightCharts extends StatelessWidget {
   const DashboardInsightCharts({
@@ -15,59 +15,96 @@ class DashboardInsightCharts extends StatelessWidget {
     required this.snapshot,
     required this.isArabic,
     this.usingSamples = true,
+    this.weekly,
   });
 
   final DashboardSnapshot snapshot;
   final bool isArabic;
   final bool usingSamples;
+  /// Optional Weekly activity card — shown in the same desktop row.
+  final Widget? weekly;
 
   @override
   Widget build(BuildContext context) {
-    return ResponsiveInsightSplit(
-      primary: _ShipmentRequestsCard(
-        snapshot: snapshot,
-        isArabic: isArabic,
-      ),
-      secondary: _ProjectsCard(
-        snapshot: snapshot,
-        isArabic: isArabic,
-        usingSamples: usingSamples,
-      ),
+    final shipment = _ShipmentRequestsCard(
+      snapshot: snapshot,
+      isArabic: isArabic,
+    );
+    final projects = _ProjectsCard(
+      snapshot: snapshot,
+      isArabic: isArabic,
+      usingSamples: usingSamples,
+    );
+    return _InsightChartsRow(
+      weekly: weekly,
+      shipment: shipment,
+      projects: projects,
     );
   }
 }
 
-/// Local split so we don't force equalHeight on the shared ResponsiveSplit.
-class ResponsiveInsightSplit extends StatelessWidget {
-  const ResponsiveInsightSplit({
-    super.key,
-    required this.primary,
-    required this.secondary,
+/// Desktop 3-up (Weekly | Shipment | Projects); stacks below ~1040px.
+class _InsightChartsRow extends StatelessWidget {
+  const _InsightChartsRow({
+    required this.shipment,
+    required this.projects,
+    this.weekly,
   });
 
-  final Widget primary;
-  final Widget secondary;
+  final Widget? weekly;
+  final Widget shipment;
+  final Widget projects;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 900) {
+        final wide = constraints.maxWidth >= 1040 && weekly != null;
+        if (wide) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: weekly!),
+              const SizedBox(width: 12),
+              Expanded(child: shipment),
+              const SizedBox(width: 12),
+              Expanded(child: projects),
+            ],
+          );
+        }
+        if (weekly != null) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              primary,
+              weekly!,
               const SizedBox(height: 12),
-              secondary,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: shipment),
+                  const SizedBox(width: 12),
+                  Expanded(child: projects),
+                ],
+              ),
+            ],
+          );
+        }
+        if (constraints.maxWidth < 720) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              shipment,
+              const SizedBox(height: 12),
+              projects,
             ],
           );
         }
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(flex: 6, child: primary),
+            Expanded(child: shipment),
             const SizedBox(width: 12),
-            Expanded(flex: 5, child: secondary),
+            Expanded(child: projects),
           ],
         );
       },

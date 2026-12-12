@@ -139,42 +139,30 @@ class DashboardScreen extends ConsumerWidget {
                     child: DashboardKpiGrid(metrics: operations),
                   ),
                 ],
-                // Chart + attention list side-by-side (Easy Van chart+list feel).
-                if (usingSamples && attention.isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  ResponsiveSplit(
-                    breakpoint: 900,
-                    equalHeight: true,
-                    primary: DashboardSection(
-                      title: isArabic ? 'نشاط الأسبوع' : 'Weekly activity',
-                      child: _SampleActivityChart(isArabic: isArabic),
-                    ),
-                    secondary: DashboardSection(
-                      title: context.tr('dashboard.attention'),
-                      dense: true,
-                      child: DashboardAttentionList(items: attention),
-                    ),
-                  ),
-                ] else if (usingSamples) ...[
-                  const SizedBox(height: 18),
-                  DashboardSection(
-                    title: isArabic ? 'نشاط الأسبوع' : 'Weekly activity',
-                    child: _SampleActivityChart(isArabic: isArabic),
-                  ),
-                ] else if (attention.isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  DashboardSection(
-                    title: context.tr('dashboard.attention'),
-                    child: DashboardAttentionList(items: attention),
-                  ),
-                ],
-                // Shipment success gauge + fleet capacity (MoveX burgundy).
-                if (canShipments || canTrips) ...[
+                // Weekly + Shipment requests + Projects (3-up on desktop).
+                if (usingSamples || canShipments || canTrips) ...[
                   const SizedBox(height: 18),
                   DashboardInsightCharts(
                     snapshot: data,
                     isArabic: isArabic,
                     usingSamples: usingSamples,
+                    weekly: usingSamples
+                        ? DashboardSection(
+                            title: isArabic
+                                ? 'نشاط الأسبوع'
+                                : 'Weekly activity',
+                            child: _SampleActivityChart(isArabic: isArabic),
+                          )
+                        : null,
+                  ),
+                ],
+                // Compact Needs attention strip (items share a row on desktop).
+                if (attention.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  DashboardSection(
+                    title: context.tr('dashboard.attention'),
+                    dense: true,
+                    child: DashboardAttentionList(items: attention),
                   ),
                 ],
                 if (canShipments || canJobs || canTrips) ...[
@@ -875,8 +863,8 @@ class _FinanceOverviewCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             EqualGrid(
-              minItemWidth: 160,
-              maxColumns: 2,
+              minItemWidth: 140,
+              maxColumns: 4,
               gap: 12,
               children: [
                 for (var i = 0; i < tiles.length; i++)

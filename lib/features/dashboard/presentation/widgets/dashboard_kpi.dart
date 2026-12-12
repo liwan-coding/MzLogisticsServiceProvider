@@ -195,9 +195,10 @@ class DashboardAttentionList extends StatelessWidget {
         children: [for (final item in items) _MobileAttentionRow(item: item)],
       );
     }
+    // Prefer one compact row on desktop (5-up when width allows).
     return EqualGrid(
-      minItemWidth: 160,
-      maxColumns: 2,
+      minItemWidth: 148,
+      maxColumns: 5,
       gap: 8,
       children: [for (final item in items) _AttentionTile(item: item)],
     );
@@ -461,7 +462,7 @@ class _AttentionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Hairline inset tiles — no extra shadow (outer panel already elevates).
+    // Compact single-line chip — sits nearby in a shared row.
     return _DashboardCard(
       onTap: item.onTap,
       radius: 10,
@@ -474,17 +475,17 @@ class _AttentionTile extends StatelessWidget {
         padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 8),
         child: Row(
           children: [
-            Icon(item.icon, size: 18, color: AppColors.inkGray),
-            const SizedBox(width: 8),
+            Icon(item.icon, size: 16, color: AppColors.inkGray),
+            const SizedBox(width: 6),
             Expanded(
               child: Text(
                 item.label,
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 13,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  height: 1.25,
+                  height: 1.2,
                   color: AppColors.ink,
                 ),
               ),
@@ -493,7 +494,7 @@ class _AttentionTile extends StatelessWidget {
             Text(
               item.count,
               style: const TextStyle(
-                fontSize: 13.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: AppColors.ink,
                 fontFeatures: [FontFeature.tabularFigures()],
