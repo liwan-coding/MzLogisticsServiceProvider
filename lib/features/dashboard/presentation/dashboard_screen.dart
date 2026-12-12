@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/permissions/app_permissions.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/page_visuals.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/models/dashboard.dart';
 import '../../../shared/models/payment.dart';
@@ -82,7 +81,6 @@ class DashboardScreen extends ConsumerWidget {
             final attention = _attention(context, data, session, locale);
             final operations = _operations(context, data, session, locale);
             final finance = _finance(context, data, session, locale);
-            final links = _links(context, session);
             final updatedLabel = updated == null
                 ? null
                 : context.tr('dashboard.updatedAt', {
@@ -185,13 +183,6 @@ class DashboardScreen extends ConsumerWidget {
                     showShipments: canShipments,
                     showJobs: canJobs,
                     showTrips: canTrips,
-                  ),
-                ],
-                if (links.isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  DashboardSection(
-                    title: context.tr('dashboard.quickLinks'),
-                    child: DashboardQuickLinkGrid(links: links),
                   ),
                 ],
                 const SizedBox(height: 20),
@@ -444,48 +435,6 @@ class DashboardScreen extends ConsumerWidget {
     ];
   }
 
-  List<DashboardQuickLink> _links(BuildContext context, SessionState session) {
-    final can = session.permissions.can;
-    final finance =
-        can(AppPermissions.paymentsView) ||
-        can(AppPermissions.invoicesView) ||
-        can(AppPermissions.settlementsView) ||
-        can(AppPermissions.walletsView);
-    return [
-      if (can(AppPermissions.shipmentsView))
-        DashboardQuickLink(
-          title: context.tr('dashboard.shortcutShipments'),
-          hint: context.tr('dashboard.shortcutShipmentsHint'),
-          icon: Icons.local_shipping_outlined,
-          tone: IconTone.teal,
-          onTap: () => context.go('/shipments'),
-        ),
-      if (can(AppPermissions.tripsAssign))
-        DashboardQuickLink(
-          title: context.tr('dashboard.shortcutDispatch'),
-          hint: context.tr('dashboard.shortcutDispatchHint'),
-          icon: Icons.assignment_ind_outlined,
-          tone: IconTone.warning,
-          onTap: () => context.go('/dispatch'),
-        ),
-      if (can(AppPermissions.tripsView))
-        DashboardQuickLink(
-          title: context.tr('dashboard.shortcutTrips'),
-          hint: context.tr('dashboard.shortcutTripsHint'),
-          icon: Icons.route_outlined,
-          tone: IconTone.success,
-          onTap: () => context.go('/trips'),
-        ),
-      if (finance)
-        DashboardQuickLink(
-          title: context.tr('dashboard.shortcutFinance'),
-          hint: context.tr('dashboard.shortcutFinanceHint'),
-          icon: Icons.account_balance_outlined,
-          tone: IconTone.info,
-          onTap: () => context.go('/finance'),
-        ),
-    ];
-  }
 }
 
 class _SampleActivityChart extends StatefulWidget {
