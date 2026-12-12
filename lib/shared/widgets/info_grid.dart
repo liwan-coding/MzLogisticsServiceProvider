@@ -372,7 +372,7 @@ class ResponsiveSplit extends StatelessWidget {
   final Widget primary;
   final Widget secondary;
   final double breakpoint;
-  /// Match bottom edges: IntrinsicHeight + stretch (headers stay top).
+  /// Match bottom edges via post-frame measure (no IntrinsicHeight).
   final bool equalHeight;
 
   @override
@@ -389,19 +389,93 @@ class ResponsiveSplit extends StatelessWidget {
             ],
           );
         }
-        final row = Row(
-          crossAxisAlignment: equalHeight
-              ? CrossAxisAlignment.stretch
-              : CrossAxisAlignment.start,
-          children: [
-            Expanded(flex: 6, child: primary),
-            const SizedBox(width: 12),
-            Expanded(flex: 5, child: secondary),
-          ],
+        if (!equalHeight) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 6, child: primary),
+              const SizedBox(width: 12),
+              Expanded(flex: 5, child: secondary),
+            ],
+          );
+        }
+        return _MeasuredEqualHeightRow(
+          primary: primary,
+          secondary: secondary,
         );
-        if (!equalHeight) return row;
-        return IntrinsicHeight(child: row);
       },
     );
+  }
+}
+
+/// Sizes both panes to the taller natural height without [IntrinsicHeight]
+/// (LayoutBuilder children report 0 intrinsic height and collapse).
+class _MeasuredEqualHeightRow extends StatefulWidget {
+  const _MeasuredEqualHeightRow({
+    required this.primary,
+    required this.secondary,
+  });
+
+  final Widget primary;
+  final Widget secondary;
+
+  @override
+  State<_MeasuredEqualHeightRow> createState() =>
+      _MeasuredEqualHeightRowState();
+}
+
+class _MeasuredEqualHeightRowState extends State<_MeasuredEqualHeightRow> {
+  final GlobalKey _primaryKey = GlobalKey();
+  final GlobalKey _secondaryKey = GlobalKey();
+  double? _matchedHeight;
+  double? _rowWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        if (_rowWidth != width) {
+          _rowWidth = width;
+          _matchedHeight = null;
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+        final h = _matchedHeight;
+        Widget pane(GlobalKey key, Widget child) {
+          final content = KeyedSubtree(key: key, child: child);
+          if (h == null) return content;
+          return SizedBox(
+            height: h,
+            width: double.infinity,
+            child: content,
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: 6, child: pane(_primaryKey, widget.primary)),
+            const SizedBox(width: 12),
+            Expanded(flex: 5, child: pane(_secondaryKey, widget.secondary)),
+          ],
+        );
+      },
+    );
+  }
+
+  void _measure() {
+    if (!mounted || _matchedHeight != null) return;
+    final left =
+        _primaryKey.currentContext?.findRenderObject() as RenderBox?;
+    final right =
+        _secondaryKey.currentContext?.findRenderObject() as RenderBox?;
+    if (left == null || right == null || !left.hasSize || !right.hasSize) {
+      return;
+    }
+    final next = left.size.height > right.size.height
+        ? left.size.height
+        : right.size.height;
+    if (next <= 0) return;
+    setState(() => _matchedHeight = next);
   }
 }

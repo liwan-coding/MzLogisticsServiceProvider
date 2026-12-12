@@ -116,14 +116,17 @@ class DashboardSection extends StatelessWidget {
                 phone ? 14 : 16,
               );
 
-    // Fill stretched height when parent uses IntrinsicHeight + stretch;
-    // title/content stay top-aligned, extra space sits at the bottom.
+    // Expand only under a tight height (matched-row SizedBox) — not under
+    // loose/unbounded scroll constraints (IntrinsicHeight collapses LayoutBuilder).
     return LayoutBuilder(
       builder: (context, constraints) {
-        final expand =
-            framed && constraints.hasBoundedHeight && constraints.maxHeight.isFinite;
+        final tightHeight = framed &&
+            constraints.hasBoundedHeight &&
+            constraints.maxHeight.isFinite &&
+            constraints.maxHeight > 0 &&
+            constraints.minHeight >= constraints.maxHeight;
         final body = Column(
-          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisSize: tightHeight ? MainAxisSize.max : MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
@@ -138,7 +141,7 @@ class DashboardSection extends StatelessWidget {
             ),
             SizedBox(height: titleGap),
             child,
-            if (expand) const Spacer(),
+            if (tightHeight) const Spacer(),
           ],
         );
         if (!framed) return body;
@@ -149,7 +152,7 @@ class DashboardSection extends StatelessWidget {
             child: body,
           ),
         );
-        if (!expand) return panel;
+        if (!tightHeight) return panel;
         return SizedBox(
           height: constraints.maxHeight,
           width: double.infinity,

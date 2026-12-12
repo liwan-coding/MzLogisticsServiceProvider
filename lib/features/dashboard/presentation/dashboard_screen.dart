@@ -130,7 +130,8 @@ class DashboardScreen extends ConsumerWidget {
                 ),
                 // Fuller FleetTrack-style KPI strip (existing snapshot metrics).
                 if (operations.isNotEmpty) ...[
-                  const SizedBox(height: 18),
+                  // Clear gap so greeting never paints over Operations.
+                  const SizedBox(height: 22),
                   DashboardSection(
                     title: context.tr('dashboard.operations'),
                     framed: false,
