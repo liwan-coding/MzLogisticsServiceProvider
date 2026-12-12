@@ -86,17 +86,22 @@ class DashboardSection extends StatelessWidget {
     required this.child,
     this.padded = true,
     this.framed = true,
+    this.dense = false,
   });
 
   final String title;
   final Widget child;
   final bool padded;
   final bool framed;
+  /// Tighter title gap + card padding (Needs attention).
+  final bool dense;
 
   @override
   Widget build(BuildContext context) {
     final phone = isPhoneLayout(context);
+    final titleGap = dense ? (phone ? 8.0 : 10.0) : (phone ? 10.0 : 14.0);
     final body = Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
@@ -109,22 +114,30 @@ class DashboardSection extends StatelessWidget {
             height: 1.3,
           ),
         ),
-        SizedBox(height: phone ? 10 : 14),
+        SizedBox(height: titleGap),
         child,
       ],
     );
     if (!framed) return body;
+    final pad = !padded
+        ? EdgeInsets.zero
+        : dense
+            ? EdgeInsets.fromLTRB(
+                phone ? 12 : 14,
+                phone ? 12 : 14,
+                phone ? 12 : 14,
+                phone ? 10 : 12,
+              )
+            : EdgeInsets.fromLTRB(
+                phone ? 14 : 18,
+                phone ? 14 : 16,
+                phone ? 14 : 18,
+                phone ? 14 : 16,
+              );
     return DecoratedBox(
       decoration: dashboardPanelDecoration,
       child: Padding(
-        padding: padded
-            ? EdgeInsets.fromLTRB(
-                phone ? 14 : 18,
-                phone ? 14 : 16,
-                phone ? 14 : 18,
-                phone ? 14 : 16,
-              )
-            : EdgeInsets.zero,
+        padding: pad,
         child: body,
       ),
     );
@@ -164,7 +177,9 @@ class DashboardAttentionList extends StatelessWidget {
       );
     }
     return EqualGrid(
-      minItemWidth: 220,
+      minItemWidth: 160,
+      maxColumns: 2,
+      gap: 8,
       children: [for (final item in items) _AttentionTile(item: item)],
     );
   }
@@ -427,43 +442,45 @@ class _AttentionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Hairline inset tiles — no extra shadow (outer panel already elevates).
     return _DashboardCard(
       onTap: item.onTap,
-      radius: 12,
-      decoration: AppColors.cardDecoration(radius: 12),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 72),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
-          child: Row(
-            children: [
-              Icon(item.icon, size: 20, color: AppColors.inkGray),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  item.label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    height: 1.35,
-                    color: AppColors.ink,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                item.count,
+      radius: 10,
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 8),
+        child: Row(
+          children: [
+            Icon(item.icon, size: 18, color: AppColors.inkGray),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                item.label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
                   color: AppColors.ink,
-                  fontFeatures: [FontFeature.tabularFigures()],
                 ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              item.count,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
         ),
       ),
     );
