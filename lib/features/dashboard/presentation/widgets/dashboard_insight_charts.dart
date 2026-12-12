@@ -162,9 +162,8 @@ class _ShipmentRequestsCard extends StatelessWidget {
 }
 
 class _ProjectBar {
-  const _ProjectBar({required this.label, required this.jobs});
+  const _ProjectBar({required this.jobs});
 
-  final String label;
   final int jobs;
 }
 
@@ -184,7 +183,6 @@ class _ProjectsCard extends StatelessWidget {
     final rows = _rows();
     final maxJobs =
         rows.map((r) => r.jobs).fold<int>(1, (a, b) => a > b ? a : b);
-    final peakIndex = rows.indexWhere((r) => r.jobs == maxJobs);
 
     return DecoratedBox(
       decoration: dashboardPanelDecoration,
@@ -211,32 +209,13 @@ class _ProjectsCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            for (var i = 0; i < rows.length; i++) ...[
-              if (i > 0) const SizedBox(height: 10),
-              _CapacityRow(
-                label: rows[i].label,
-                labelWidth: 78,
-                factor: rows[i].jobs / maxJobs,
-                showTip: i == peakIndex,
-                tipLabel: isArabic
-                    ? '${rows[i].jobs} وظائف'
-                    : '${rows[i].jobs} jobs',
+            const SizedBox(height: 18),
+            SizedBox(
+              height: 168,
+              child: _ProjectsVerticalChart(
+                rows: rows,
+                maxJobs: maxJobs,
               ),
-            ],
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                _LegendDot(
-                  color: AppColors.burgundy,
-                  label: isArabic ? 'وظائف' : 'Jobs',
-                ),
-                const Spacer(),
-                _LegendDot(
-                  color: AppColors.border,
-                  label: isArabic ? 'متبقي' : 'Remaining',
-                ),
-              ],
             ),
           ],
         ),
@@ -246,45 +225,146 @@ class _ProjectsCard extends StatelessWidget {
 
   List<_ProjectBar> _rows() {
     if (usingSamples) {
-      final projects = sampleProjects();
       return [
-        for (final p in projects)
-          _ProjectBar(
-            label: isArabic
-                ? _shortAr(p.nameAr)
-                : _shortEn(p.nameEn),
-            jobs: p.jobsCount,
-          ),
+        for (final p in sampleProjects()) _ProjectBar(jobs: p.jobsCount),
       ];
     }
     // Live snapshot has no project list — use job KPIs as workload bars.
     return [
-      _ProjectBar(
-        label: isArabic ? 'نشط' : 'Active',
-        jobs: snapshot.jobsActive,
-      ),
-      _ProjectBar(
-        label: isArabic ? 'إرسال' : 'Dispatch',
-        jobs: snapshot.jobsPendingDispatch,
-      ),
-      _ProjectBar(
-        label: isArabic ? 'مكتمل' : 'Done',
-        jobs: snapshot.jobsCompleted,
-      ),
+      _ProjectBar(jobs: snapshot.jobsActive),
+      _ProjectBar(jobs: snapshot.jobsPendingDispatch),
+      _ProjectBar(jobs: snapshot.jobsCompleted),
     ];
   }
+}
 
-  static String _shortEn(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty) return name;
-    return parts.first;
+/// Vertical rounded-top bars + dotted grid (ref style, MoveX burgundy).
+class _ProjectsVerticalChart extends StatelessWidget {
+  const _ProjectsVerticalChart({
+    required this.rows,
+    required this.maxJobs,
+  });
+
+  final List<_ProjectBar> rows;
+  final int maxJobs;
+
+  static const _chartHeight = 140.0;
+  static const _labelGap = 8.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: _chartHeight,
+          child: CustomPaint(
+            painter: _DottedGridPainter(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < rows.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 14),
+                    Expanded(
+                      child: _ProjectsVerticalBar(
+                        factor: (rows[i].jobs / maxJobs).clamp(0.08, 1.0),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: _labelGap),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            children: [
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0) const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    '${rows[i].jobs}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.inkGray,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProjectsVerticalBar extends StatelessWidget {
+  const _ProjectsVerticalBar({required this.factor});
+
+  final double factor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: FractionallySizedBox(
+        heightFactor: factor,
+        widthFactor: 0.72,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(999),
+            ),
+            gradient: const LinearGradient(
+              begin: Alignment.bottomCenter,
+              end: Alignment.topCenter,
+              colors: [
+                AppColors.burgundyDeep,
+                AppColors.burgundy,
+                AppColors.burgundyMid,
+              ],
+              stops: [0.0, 0.55, 1.0],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DottedGridPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.border
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+
+    // Three dotted horizontals: base, mid, top.
+    const levels = <double>[1.0, 0.5, 0.08];
+    const dash = 3.0;
+    const gap = 4.0;
+    for (final t in levels) {
+      final y = size.height * t;
+      var x = 0.0;
+      while (x < size.width) {
+        final end = math.min(x + dash, size.width);
+        canvas.drawLine(Offset(x, y), Offset(end, y), paint);
+        x += dash + gap;
+      }
+    }
   }
 
-  static String _shortAr(String name) {
-    final trimmed = name.trim();
-    if (trimmed.length <= 10) return trimmed;
-    return trimmed.substring(0, 10);
-  }
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _PeriodPill extends StatelessWidget {
@@ -477,154 +557,4 @@ class _SuccessTickBars extends StatelessWidget {
       },
     );
   }
-}
-
-class _CapacityRow extends StatelessWidget {
-  const _CapacityRow({
-    required this.label,
-    required this.factor,
-    required this.showTip,
-    required this.tipLabel,
-    this.labelWidth = 36,
-  });
-
-  final String label;
-  final double labelWidth;
-  final double factor;
-  final bool showTip;
-  final String tipLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final pct = (factor.clamp(0.0, 1.0) * 100).round();
-    return Row(
-      children: [
-        SizedBox(
-          width: labelWidth,
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: AppColors.inkGray,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: SizedBox(
-            height: 22,
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.centerLeft,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.chipBg,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const SizedBox.expand(),
-                ),
-                FractionallySizedBox(
-                  widthFactor: factor.clamp(0.04, 1.0),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.burgundy,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-                if (showTip)
-                  Positioned(
-                    left: (factor.clamp(0.2, 0.85) * 100) - 36,
-                    top: -28,
-                    child: _CapacityTip(label: tipLabel),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        SizedBox(
-          width: 40,
-          child: Text(
-            '$pct%',
-            textAlign: TextAlign.end,
-            style: const TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _CapacityTip extends StatelessWidget {
-  const _CapacityTip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x1A0F172A),
-                blurRadius: 8,
-                offset: Offset(0, 2),
-              ),
-            ],
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
-            ),
-          ),
-        ),
-        CustomPaint(
-          size: const Size(10, 6),
-          painter: _TipCaretPainter(),
-        ),
-      ],
-    );
-  }
-}
-
-class _TipCaretPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width / 2, size.height)
-      ..lineTo(size.width, 0)
-      ..close();
-    canvas.drawPath(path, Paint()..color = AppColors.white);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = AppColors.border
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
