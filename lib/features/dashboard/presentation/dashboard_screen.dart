@@ -644,22 +644,49 @@ class _DashboardGreetingStrip extends StatelessWidget {
         ),
         if (actions.isNotEmpty) ...[
           SizedBox(height: phone ? 14 : 16),
-          Row(
-            children: [
-              for (var i = 0; i < actions.length; i++) ...[
-                if (i > 0) SizedBox(width: phone ? 10 : 12),
-                Expanded(
-                  child: _HomeRoundAction(
-                    label: actions[i].label,
-                    icon: actions[i].icon,
-                    background: actions[i].bg,
-                    foreground: actions[i].fg,
-                    onTap: actions[i].onTap,
+          // Phone: equal-width tiles in the cream shell.
+          // Desktop/web: cap width — Expanded+AspectRatio was blowing into huge squares.
+          if (phone)
+            Row(
+              children: [
+                for (var i = 0; i < actions.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  Expanded(
+                    child: _HomeRoundAction(
+                      label: actions[i].label,
+                      icon: actions[i].icon,
+                      background: actions[i].bg,
+                      foreground: actions[i].fg,
+                      onTap: actions[i].onTap,
+                      compact: true,
+                    ),
                   ),
-                ),
+                ],
               ],
-            ],
-          ),
+            )
+          else
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < actions.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 12),
+                    SizedBox(
+                      width: 104,
+                      child: _HomeRoundAction(
+                        label: actions[i].label,
+                        icon: actions[i].icon,
+                        background: actions[i].bg,
+                        foreground: actions[i].fg,
+                        onTap: actions[i].onTap,
+                        compact: false,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
         ],
       ],
     );
@@ -721,6 +748,7 @@ class _HomeRoundAction extends StatelessWidget {
     required this.background,
     required this.foreground,
     required this.onTap,
+    this.compact = false,
   });
 
   final String label;
@@ -728,29 +756,35 @@ class _HomeRoundAction extends StatelessWidget {
   final Color background;
   final Color foreground;
   final VoidCallback onTap;
+  /// Phone shell: slightly shorter face. Desktop uses fixed width parent.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    final faceHeight = compact ? 72.0 : 80.0;
+    final radius = compact ? 16.0 : 18.0;
     return Material(
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(radius),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            AspectRatio(
-              aspectRatio: 1.15,
+            SizedBox(
+              height: faceHeight,
+              width: double.infinity,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: background,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(radius),
                   border: Border.all(
                     color: background == AppColors.cream
                         ? AppColors.burgundy.withValues(alpha: 0.35)
                         : AppColors.border.withValues(alpha: 0.35),
                   ),
                 ),
-                child: Icon(icon, size: 26, color: foreground),
+                child: Icon(icon, size: compact ? 24 : 26, color: foreground),
               ),
             ),
             const SizedBox(height: 8),
@@ -759,9 +793,9 @@ class _HomeRoundAction extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.ink,
-                fontSize: 12.5,
+                fontSize: compact ? 12 : 12.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
