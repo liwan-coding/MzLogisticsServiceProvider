@@ -258,6 +258,9 @@ class AppShell extends ConsumerWidget {
       appBar: showAppBar
           ? AppBar(
               automaticallyImplyLeading: false,
+              // Theme AppBarTheme uses white — force transparency so flexibleSpace
+              // warm gradient paints through on phone chrome.
+              forceMaterialTransparency: true,
               backgroundColor: Colors.transparent,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
@@ -270,9 +273,11 @@ class AppShell extends ConsumerWidget {
                 statusBarIconBrightness: Brightness.light,
                 statusBarBrightness: Brightness.dark,
               ),
-              flexibleSpace: const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: AppColors.headerWarmGradient,
+              flexibleSpace: const SizedBox.expand(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: AppColors.headerWarmGradient,
+                  ),
                 ),
               ),
               // Goldcom-structure home chrome: taller row, circular actions + mark tile.
