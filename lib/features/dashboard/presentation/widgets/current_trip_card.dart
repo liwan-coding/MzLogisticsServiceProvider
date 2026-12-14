@@ -31,7 +31,9 @@ class CurrentTripCard extends StatelessWidget {
         const SizedBox(height: 10),
         if (trips.isEmpty)
           const _EmptyTripCard()
-        else
+        else if (trips.length == 1)
+          _TripTile(trip: trips.first)
+        else ...[
           SizedBox(
             height: 124,
             child: PageView.builder(
@@ -48,7 +50,6 @@ class CurrentTripCard extends StatelessWidget {
               },
             ),
           ),
-        if (trips.length > 1) ...[
           const SizedBox(height: 10),
           _RouteDots(count: trips.length),
         ],
