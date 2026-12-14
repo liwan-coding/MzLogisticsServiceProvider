@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -257,10 +258,23 @@ class AppShell extends ConsumerWidget {
       appBar: showAppBar
           ? AppBar(
               automaticallyImplyLeading: false,
-              backgroundColor: AppColors.cream,
+              backgroundColor: Colors.transparent,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               scrolledUnderElevation: 0,
+              foregroundColor: AppColors.cream,
+              iconTheme: const IconThemeData(color: AppColors.cream),
+              actionsIconTheme: const IconThemeData(color: AppColors.cream),
+              systemOverlayStyle: const SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: Brightness.light,
+                statusBarBrightness: Brightness.dark,
+              ),
+              flexibleSpace: const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: AppColors.headerWarmGradient,
+                ),
+              ),
               // Goldcom-structure home chrome: taller row, circular actions + mark tile.
               toolbarHeight: isDashboardHome ? 70 : kToolbarHeight,
               leadingWidth: isDashboardHome && parent == null
@@ -274,6 +288,7 @@ class AppShell extends ConsumerWidget {
                         Directionality.of(context) == TextDirection.rtl
                             ? Icons.arrow_forward
                             : Icons.arrow_back,
+                        color: AppColors.cream,
                       ),
                     )
                   : (isDashboardHome && showAppBarActions
@@ -313,17 +328,26 @@ class AppShell extends ConsumerWidget {
                           : const BrandMark(
                               size: 32,
                               wordmark: true,
+                              onDark: true,
                             ),
                     )
                   : Row(
                       children: [
-                        IconWell(icon: visual.icon, tone: visual.tone, size: IconWellSize.sm),
+                        Icon(
+                          visual.icon,
+                          size: 22,
+                          color: AppColors.cream,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             context.tr(_titleKey(location)),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.cream,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
@@ -336,7 +360,7 @@ class AppShell extends ConsumerWidget {
                       onPressed: () => context.go('/notifications'),
                       icon: const Icon(
                         Icons.notifications_outlined,
-                        color: AppColors.burgundyDeep,
+                        color: AppColors.cream,
                         size: 24,
                       ),
                     ),
@@ -346,7 +370,7 @@ class AppShell extends ConsumerWidget {
                         ref.read(localeControllerProvider.notifier).toggle(),
                     icon: const Icon(
                       Icons.language,
-                      color: AppColors.burgundyDeep,
+                      color: AppColors.cream,
                       size: 24,
                     ),
                   ),
@@ -447,25 +471,29 @@ class _TopBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(sessionProvider).user;
     final initials = _initials(user?.name ?? '');
+    final onWarm = AppColors.cream;
     return Container(
       height: 68,
       padding: EdgeInsets.symmetric(horizontal: Breakpoints.isLarge(context) ? 32 : 20),
       decoration: const BoxDecoration(
-        color: AppColors.white,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+        gradient: AppColors.headerWarmGradient,
       ),
       child: Row(
         children: [
-          IconWell(
-            icon: PageVisuals.of(location).icon,
-            tone: IconTone.muted,
-            size: IconWellSize.sm,
+          Icon(
+            PageVisuals.of(location).icon,
+            size: 22,
+            color: onWarm,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               context.tr(_desktopTitle(location)),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.3),
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    height: 1.3,
+                    color: onWarm,
+                  ),
               overflow: TextOverflow.ellipsis,
               maxLines: 1,
             ),
@@ -482,6 +510,7 @@ class _TopBar extends ConsumerWidget {
                   children: [
                     TextButton.icon(
                       onPressed: () => ref.read(localeControllerProvider.notifier).toggle(),
+                      style: TextButton.styleFrom(foregroundColor: onWarm),
                       icon: const Icon(Icons.language, size: 18),
                       label: Text(context.tr('nav.language')),
                     ),
@@ -489,7 +518,7 @@ class _TopBar extends ConsumerWidget {
                       IconButton(
                         tooltip: context.tr('nav.notifications'),
                         onPressed: () => context.go('/notifications'),
-                        icon: const Icon(Icons.notifications_outlined),
+                        icon: Icon(Icons.notifications_outlined, color: onWarm),
                       ),
                     const SizedBox(width: 8),
                     InkWell(
@@ -499,11 +528,11 @@ class _TopBar extends ConsumerWidget {
                         children: [
                           CircleAvatar(
                             radius: 16,
-                            backgroundColor: AppColors.tealSoft,
+                            backgroundColor: AppColors.cream.withValues(alpha: 0.92),
                             child: Text(
                               initials,
                               style: const TextStyle(
-                                color: AppColors.teal800,
+                                color: AppColors.burgundyDeep,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 12,
                               ),
@@ -518,13 +547,21 @@ class _TopBar extends ConsumerWidget {
                               children: [
                                 Text(
                                   user?.name ?? '',
-                                  style: const TextStyle(fontWeight: FontWeight.w600, height: 1.3),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.3,
+                                    color: onWarm,
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                   maxLines: 1,
                                 ),
                                 Text(
                                   user?.organization?.name ?? user?.primaryRole ?? '',
-                                  style: const TextStyle(color: AppColors.muted, fontSize: 12, height: 1.3),
+                                  style: TextStyle(
+                                    color: onWarm.withValues(alpha: 0.85),
+                                    fontSize: 12,
+                                    height: 1.3,
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                   maxLines: 1,
                                 ),

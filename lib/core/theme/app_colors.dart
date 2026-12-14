@@ -134,6 +134,20 @@ class AppColors {
     colors: [brandAmberSoft, burgundySoft],
   );
 
+  /// Monzo-style warm sunset header chrome — MoveX burgundy → amber (L→R).
+  static const LinearGradient headerWarmGradient = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [
+      burgundyDeep,
+      burgundy,
+      burgundyMid,
+      brandAmberDeep,
+      brandAmber,
+    ],
+    stops: [0.0, 0.28, 0.52, 0.78, 1.0],
+  );
+
   @Deprecated('Use accentWashGradient')
   static const LinearGradient pinkSoftGradient = accentWashGradient;
 }

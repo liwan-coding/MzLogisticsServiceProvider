@@ -476,7 +476,7 @@ class _DashboardGreetingStrip extends StatelessWidget {
               height: phone ? 36 : 40,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: AppColors.burgundyDeep,
+                  gradient: AppColors.headerWarmGradient,
                   borderRadius: BorderRadius.circular(20),
                 ),
               ),
