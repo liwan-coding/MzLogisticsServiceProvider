@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import 'home_section_stagger.dart';
+import 'home_v2_tokens.dart';
 
 class OperationsBentoItem {
   const OperationsBentoItem({
@@ -11,7 +12,7 @@ class OperationsBentoItem {
     required this.value,
     required this.path,
     required this.icon,
-    this.accent = AppColors.burgundy,
+    this.accent = HomeV2Tokens.brand,
   });
 
   final String label;
@@ -21,7 +22,7 @@ class OperationsBentoItem {
   final Color accent;
 }
 
-/// Compact 2-column operations grid — 88px cards; zeros muted.
+/// Color bento — saturated accent wells; zeros muted; 88px tiles.
 class OperationsBento extends StatelessWidget {
   const OperationsBento({super.key, required this.items});
 
@@ -54,15 +55,15 @@ class OperationsBento extends StatelessWidget {
             crossAxisSpacing: 10,
             mainAxisExtent: 88,
           ),
-          itemBuilder: (context, index) => _OpsTile(item: items[index]),
+          itemBuilder: (context, index) => _ColorTile(item: items[index]),
         ),
       ],
     );
   }
 }
 
-class _OpsTile extends StatelessWidget {
-  const _OpsTile({required this.item});
+class _ColorTile extends StatelessWidget {
+  const _ColorTile({required this.item});
 
   final OperationsBentoItem item;
 
@@ -70,75 +71,81 @@ class _OpsTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final muted = item.value == 0;
-    final fg = muted
-        ? (isDark ? AppColors.onSidebarMuted : AppColors.muted)
-        : (isDark ? AppColors.cream : AppColors.ink);
+    final fill = isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white;
 
     return HomePressScale(
       onTap: () => context.go(item.path),
-      child: Semantics(
-        button: true,
-        label: '${item.label}: ${item.value}',
-        child: Opacity(
-          opacity: muted ? 0.55 : 1,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E1819) : AppColors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isDark ? const Color(0x33FFFFFF) : AppColors.border,
-              ),
-              boxShadow: isDark ? null : AppColors.cardShadow,
+      child: Opacity(
+        opacity: muted ? 0.5 : 1,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: fill,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: muted
+                  ? (isDark ? const Color(0x22FFFFFF) : AppColors.border)
+                  : item.accent.withValues(alpha: 0.35),
             ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-              child: Row(
-                children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: item.accent.withValues(alpha: muted ? 0.08 : 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: SizedBox(
-                      width: 36,
-                      height: 36,
-                      child: Icon(item.icon, size: 18, color: item.accent),
-                    ),
+            gradient: muted
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      item.accent.withValues(alpha: isDark ? 0.22 : 0.10),
+                      fill,
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        HomeCountUp(
-                          value: item.value,
-                          style: TextStyle(
-                            color: fg,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            height: 1.05,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          item.label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: isDark
-                                ? AppColors.onSidebarMuted
-                                : AppColors.inkGray,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            height: 1.2,
-                          ),
-                        ),
-                      ],
-                    ),
+            boxShadow: HomeV2Tokens.softShadow(isDark),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Row(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: item.accent.withValues(alpha: isDark ? 0.28 : 0.16),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                ],
-              ),
+                  child: SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: Icon(item.icon, size: 20, color: item.accent),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      HomeCountUp(
+                        value: item.value,
+                        style: TextStyle(
+                          color: isDark ? AppColors.cream : AppColors.ink,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          height: 1.05,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: isDark
+                              ? AppColors.onSidebarMuted
+                              : AppColors.inkGray,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          height: 1.15,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),

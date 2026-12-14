@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import 'home_section_stagger.dart';
+import 'home_v2_tokens.dart';
 
 /// Shown when all Home operational counts are zero and there are no live trips.
 class DashboardEmptyState extends StatelessWidget {
@@ -15,7 +16,7 @@ class DashboardEmptyState extends StatelessWidget {
       liveRegion: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E1819) : AppColors.white,
+          color: isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isDark ? const Color(0x33FFFFFF) : AppColors.border,
@@ -99,7 +100,7 @@ class _HomeDashboardSkeletonState extends State<HomeDashboardSkeleton>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final base = isDark ? const Color(0xFF2A1C1F) : const Color(0xFFE8EAED);
+    final base = isDark ? HomeV2Tokens.cardDarkElevated : const Color(0xFFE8EAED);
     final highlight =
         isDark ? const Color(0xFF3A2A2E) : const Color(0xFFF5F6F8);
 
