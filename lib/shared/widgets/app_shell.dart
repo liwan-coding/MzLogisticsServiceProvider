@@ -217,6 +217,8 @@ class AppShell extends ConsumerWidget {
       return const ColoredBox(color: AppColors.surface);
     }
     final desktop = Breakpoints.isDesktop(context);
+    final isDashboardHome =
+        location == '/dashboard' || location == '/' || location.isEmpty;
 
     if (desktop) {
       return Scaffold(
@@ -226,7 +228,8 @@ class AppShell extends ConsumerWidget {
             Expanded(
               child: Column(
                 children: [
-                  _TopBar(location: location),
+                  // Home owns its gradient greeting header.
+                  if (!isDashboardHome) _TopBar(location: location),
                   Expanded(
                     child: ColoredBox(
                       color: AppColors.surface,
@@ -243,7 +246,8 @@ class AppShell extends ConsumerWidget {
 
     final mobileTabs = _mobileTabs(items);
     final currentIndex = _mobileIndex(mobileTabs, location);
-    final showAppBar = size.width >= 160;
+    // Home uses in-body HomeGradientHeader (no duplicate AppBar).
+    final showAppBar = size.width >= 160 && !isDashboardHome;
     final showAppBarActions = size.width >= 280;
     final parent = _parentPath(location);
     final visual = PageVisuals.of(location);
@@ -252,8 +256,6 @@ class AppShell extends ConsumerWidget {
         session.permissions.can(AppPermissions.tripsAssign);
 
     final showMobileNav = mobileTabs.length >= 2;
-    final isDashboardHome =
-        location == '/dashboard' || location == '/' || location.isEmpty;
     // Float clearance so scroll content clears the liquid-glass bar.
     final floatClearance = showMobileNav ? _MobileNav.floatClearance : 0.0;
     final bodyPadding = MediaQuery.paddingOf(context);

@@ -11,21 +11,17 @@ class OperationsBentoItem {
     required this.value,
     required this.path,
     required this.icon,
-    this.badge,
     this.accent = AppColors.burgundy,
-    this.large = false,
   });
 
   final String label;
   final int value;
   final String path;
   final IconData icon;
-  final String? badge;
   final Color accent;
-  final bool large;
 }
 
-/// Bento-style operations KPIs — large actionable tile + smaller grid. No fake trends.
+/// Compact 2-column operations grid — 88px cards; zeros muted.
 class OperationsBento extends StatelessWidget {
   const OperationsBento({super.key, required this.items});
 
@@ -35,12 +31,6 @@ class OperationsBento extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final large = items.where((e) => e.large).toList();
-    final small = items.where((e) => !e.large).toList();
-    final hero = large.isNotEmpty ? large.first : items.first;
-    final rest = large.isNotEmpty
-        ? [...large.skip(1), ...small]
-        : items.skip(1).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -54,132 +44,97 @@ class OperationsBento extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        _BentoTile(item: hero, tall: true),
-        if (rest.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final columns = constraints.maxWidth >= 720 ? 4 : 2;
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: rest.length,
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: columns,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: columns >= 4 ? 1.55 : 1.35,
-                ),
-                itemBuilder: (context, index) =>
-                    _BentoTile(item: rest[index], tall: false),
-              );
-            },
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: items.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            mainAxisExtent: 88,
           ),
-        ],
+          itemBuilder: (context, index) => _OpsTile(item: items[index]),
+        ),
       ],
     );
   }
 }
 
-class _BentoTile extends StatelessWidget {
-  const _BentoTile({required this.item, required this.tall});
+class _OpsTile extends StatelessWidget {
+  const _OpsTile({required this.item});
 
   final OperationsBentoItem item;
-  final bool tall;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Semantics(
-      button: true,
-      label: '${item.label}: ${item.value}',
-      child: Material(
-        color: isDark ? const Color(0xFF1E1819) : AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: () => context.go(item.path),
-          borderRadius: BorderRadius.circular(16),
-          child: Ink(
+    final muted = item.value == 0;
+    final fg = muted
+        ? (isDark ? AppColors.onSidebarMuted : AppColors.muted)
+        : (isDark ? AppColors.cream : AppColors.ink);
+
+    return HomePressScale(
+      onTap: () => context.go(item.path),
+      child: Semantics(
+        button: true,
+        label: '${item.label}: ${item.value}',
+        child: Opacity(
+          opacity: muted ? 0.55 : 1,
+          child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              color: isDark ? const Color(0xFF1E1819) : AppColors.white,
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: isDark ? const Color(0x33FFFFFF) : AppColors.border,
               ),
               boxShadow: isDark ? null : AppColors.cardShadow,
             ),
-            // Tall hero sits in an unbounded scroll Column — never use Spacer/
-            // Expanded here (unbounded height → RenderFlex crash, blank Home).
             child: Padding(
-              padding: EdgeInsets.all(tall ? 16 : 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: tall ? MainAxisSize.min : MainAxisSize.max,
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: item.accent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: SizedBox(
-                          width: tall ? 40 : 32,
-                          height: tall ? 40 : 32,
-                          child: Icon(
-                            item.icon,
-                            size: tall ? 22 : 18,
-                            color: item.accent,
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      if (item.badge != null && item.value > 0)
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: AppColors.brandAmber,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            child: Text(
-                              item.badge!,
-                              style: const TextStyle(
-                                color: AppColors.ink,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  SizedBox(height: tall ? 28 : 12),
-                  if (!tall) const Spacer(),
-                  HomeCountUp(
-                    value: item.value,
-                    style: TextStyle(
-                      color: isDark ? AppColors.cream : AppColors.ink,
-                      fontSize: tall ? 32 : 22,
-                      fontWeight: FontWeight.w800,
-                      height: 1.05,
-                      letterSpacing: -0.5,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: item.accent.withValues(alpha: muted ? 0.08 : 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: Icon(item.icon, size: 18, color: item.accent),
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: isDark
-                          ? AppColors.onSidebarMuted
-                          : AppColors.inkGray,
-                      fontSize: tall ? 13.5 : 12,
-                      fontWeight: FontWeight.w600,
-                      height: 1.25,
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        HomeCountUp(
+                          value: item.value,
+                          style: TextStyle(
+                            color: fg,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            height: 1.05,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isDark
+                                ? AppColors.onSidebarMuted
+                                : AppColors.inkGray,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

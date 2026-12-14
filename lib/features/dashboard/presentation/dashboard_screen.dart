@@ -14,10 +14,11 @@ import '../../../shared/widgets/async_body.dart';
 import 'widgets/current_trip_card.dart';
 import 'widgets/dashboard_empty_state.dart';
 import 'widgets/dashboard_queues.dart';
-import 'widgets/home_compact_header.dart';
+import 'widgets/home_attention_strip.dart';
+import 'widgets/home_gradient_header.dart';
+import 'widgets/home_pipeline_card.dart';
 import 'widgets/home_quick_actions.dart';
 import 'widgets/home_section_stagger.dart';
-import 'widgets/live_map_card.dart';
 import 'widgets/operations_bento.dart';
 
 final dashboardUpdatedAtProvider = StateProvider<DateTime?>((ref) => null);
@@ -28,7 +29,8 @@ class DashboardViewData {
   final DashboardSnapshot snapshot;
 }
 
-final dashboardProvider = FutureProvider.autoDispose<DashboardViewData>((ref) async {
+final dashboardProvider =
+    FutureProvider.autoDispose<DashboardViewData>((ref) async {
   // Live API/DB only — never substitute demo KPI/chart numbers.
   final live = await ref.watch(dashboardRepositoryProvider).fetch();
   return DashboardViewData(snapshot: live);
@@ -36,6 +38,8 @@ final dashboardProvider = FutureProvider.autoDispose<DashboardViewData>((ref) as
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
+
+  static const double _headerOverlap = 24;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -71,14 +75,21 @@ class DashboardScreen extends ConsumerWidget {
       ),
       child: AppPage(
         physics: const AlwaysScrollableScrollPhysics(),
+        edgeToEdge: true,
         child: async.when(
           skipLoadingOnReload: true,
           skipLoadingOnRefresh: true,
-          loading: () => const HomeDashboardSkeleton(),
-          error: (error, stack) => AsyncBody(
-            value: AsyncValue<DashboardViewData>.error(error, stack),
-            onRetry: () => ref.invalidate(dashboardProvider),
-            builder: (_) => const SizedBox.shrink(),
+          loading: () => const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: HomeDashboardSkeleton(),
+          ),
+          error: (error, stack) => Padding(
+            padding: const EdgeInsets.all(16),
+            child: AsyncBody(
+              value: AsyncValue<DashboardViewData>.error(error, stack),
+              onRetry: () => ref.invalidate(dashboardProvider),
+              builder: (_) => const SizedBox.shrink(),
+            ),
           ),
           data: (view) {
             final data = view.snapshot;
@@ -96,9 +107,8 @@ class DashboardScreen extends ConsumerWidget {
               canTrips: canTrips,
               canQuotations: canQuotations,
               canDispatch: canDispatch,
-              canJobs: canJobs,
             );
-            final bento = _bentoItems(
+            final ops = _opsItems(
               context,
               data,
               canShipments: canShipments,
@@ -113,8 +123,6 @@ class DashboardScreen extends ConsumerWidget {
                   orElse: () => const <Trip>[],
                 ),
             ];
-            // Empty only when KPI counts are all zero AND there are no live trips
-            // (counts can lag the trips list; never hide trip/bento when either is live).
             final empty =
                 _isOperationallyEmpty(data) && liveTrips.isEmpty;
 
@@ -128,57 +136,62 @@ class DashboardScreen extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                section(
-                  HomeCompactHeader(
-                    greeting: context.tr(_greetingKey(), {
-                      'name': _firstName(context, session),
-                    }),
-                    subtitle: context.tr('dashboard.subtitle'),
-                    updatedLabel: updatedLabel,
-                    onRefresh: () {
-                      _reload(
-                        ref,
-                        shipments: canShipments,
-                        jobs: canJobs,
-                        trips: canTrips,
-                      );
-                    },
+                HomeGradientHeader(
+                  greeting: context.tr(_greetingKey(), {
+                    'name': _firstName(context, session),
+                  }),
+                  updatedLabel: updatedLabel,
+                  onRefresh: () {
+                    _reload(
+                      ref,
+                      shipments: canShipments,
+                      jobs: canJobs,
+                      trips: canTrips,
+                    );
+                  },
+                  overlap: _headerOverlap,
+                ),
+                Transform.translate(
+                  offset: const Offset(0, -_headerOverlap),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        section(HomePipelineCard(snapshot: data)),
+                        const SizedBox(height: 14),
+                        section(HomeAttentionStrip(snapshot: data)),
+                        if (actions.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          section(HomeQuickActions(actions: actions)),
+                        ],
+                        const SizedBox(height: 14),
+                        if (canTrips)
+                          section(CurrentTripCard(trips: liveTrips)),
+                        if (empty) ...[
+                          const SizedBox(height: 14),
+                          section(const DashboardEmptyState()),
+                        ] else if (ops.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          section(OperationsBento(items: ops)),
+                        ],
+                        const SizedBox(height: 12),
+                        Text(
+                          context.tr('app.companyFleetNote'),
+                          style: TextStyle(
+                            color:
+                                Theme.of(context).brightness == Brightness.dark
+                                    ? AppColors.onSidebarMuted
+                                    : AppColors.muted,
+                            fontSize: 12,
+                            height: 1.35,
+                          ),
+                        ),
+                        const SizedBox(height: 12 + _headerOverlap),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 14),
-                if (canTrips) ...[
-                  section(LiveMapCard(snapshot: data)),
-                  const SizedBox(height: 14),
-                ],
-                if (actions.isNotEmpty) ...[
-                  section(HomeQuickActions(actions: actions)),
-                  const SizedBox(height: 14),
-                ],
-                if (empty) ...[
-                  section(const DashboardEmptyState()),
-                  const SizedBox(height: 14),
-                ] else ...[
-                  if (canTrips && liveTrips.isNotEmpty) ...[
-                    section(CurrentTripCard(trips: liveTrips)),
-                    const SizedBox(height: 14),
-                  ],
-                  if (bento.isNotEmpty) ...[
-                    section(OperationsBento(items: bento)),
-                    const SizedBox(height: 14),
-                  ],
-                ],
-                const SizedBox(height: 8),
-                Text(
-                  context.tr('app.companyFleetNote'),
-                  style: TextStyle(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? AppColors.onSidebarMuted
-                        : AppColors.muted,
-                    fontSize: 12,
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 12),
               ],
             );
           },
@@ -230,6 +243,7 @@ class DashboardScreen extends ConsumerWidget {
         data.quotationsPending == 0 &&
         data.jobsActive == 0 &&
         data.jobsPendingDispatch == 0 &&
+        data.jobsCompleted == 0 &&
         data.tripsActive == 0 &&
         data.tripsUnassigned == 0 &&
         data.tripsInTransit == 0;
@@ -241,55 +255,56 @@ class DashboardScreen extends ConsumerWidget {
     required bool canTrips,
     required bool canQuotations,
     required bool canDispatch,
-    required bool canJobs,
   }) {
-    // TODO(nav): add further quick actions only when routes exist in app_router.
+    // Brief: New shipment, Request quote, Assign trip, Quotations.
+    // No Dispatch + tile; no Shipments/Trips labels.
     final items = <HomeQuickAction>[
       if (canShipments)
         HomeQuickAction(
-          label: context.tr('nav.tabShipments'),
-          icon: Icons.local_shipping_outlined,
+          label: context.tr('dashboard.qaNewShipment'),
+          icon: Icons.add_box_outlined,
           path: '/shipments',
-          background: AppColors.brandAmber,
-          foreground: AppColors.ink,
+          tint: AppColors.brandAmberSoft,
+          foreground: AppColors.burgundyDeep,
+        ),
+      if (canShipments || canQuotations)
+        HomeQuickAction(
+          label: context.tr('dashboard.qaRequestQuote'),
+          icon: Icons.edit_note_outlined,
+          path: canShipments ? '/shipments' : '/quotations',
+          tint: AppColors.burgundySoft,
+          foreground: AppColors.burgundy,
         ),
       if (canDispatch)
         HomeQuickAction(
-          label: context.tr('nav.dispatch'),
-          icon: Icons.add_rounded,
+          label: context.tr('dashboard.qaAssignTrip'),
+          icon: Icons.assignment_ind_outlined,
           path: '/dispatch',
-          background: AppColors.burgundy,
-          foreground: AppColors.cream,
+          tint: AppColors.burgundy.withValues(alpha: 0.12),
+          foreground: AppColors.burgundyDeep,
         )
-      else if (canJobs)
+      else if (canTrips)
+        // TODO(nav): Assign trip prefers /dispatch when permitted.
         HomeQuickAction(
-          label: context.tr('nav.tabJobs'),
-          icon: Icons.work_outline_rounded,
-          path: '/jobs',
-          background: AppColors.burgundy,
-          foreground: AppColors.cream,
-        ),
-      if (canTrips)
-        HomeQuickAction(
-          label: context.tr('nav.trips'),
-          icon: Icons.alt_route_outlined,
+          label: context.tr('dashboard.qaAssignTrip'),
+          icon: Icons.assignment_ind_outlined,
           path: '/trips',
-          background: AppColors.cream,
+          tint: AppColors.burgundy.withValues(alpha: 0.12),
           foreground: AppColors.burgundyDeep,
         ),
       if (canQuotations)
         HomeQuickAction(
-          label: context.tr('nav.quotations'),
+          label: context.tr('dashboard.qaQuotations'),
           icon: Icons.request_quote_outlined,
           path: '/quotations',
-          background: AppColors.surface,
+          tint: AppColors.surface,
           foreground: AppColors.burgundyDeep,
         ),
     ];
     return items.take(4).toList();
   }
 
-  List<OperationsBentoItem> _bentoItems(
+  List<OperationsBentoItem> _opsItems(
     BuildContext context,
     DashboardSnapshot data, {
     required bool canShipments,
@@ -305,10 +320,6 @@ class DashboardScreen extends ConsumerWidget {
           path: '/shipments',
           icon: Icons.local_shipping_outlined,
           accent: AppColors.burgundy,
-          large: true,
-          badge: data.shipmentsOpen > 0
-              ? context.tr('dashboard.badgeOpen')
-              : null,
         ),
       if (canQuotations)
         OperationsBentoItem(
@@ -317,9 +328,6 @@ class DashboardScreen extends ConsumerWidget {
           path: '/quotations',
           icon: Icons.request_quote_outlined,
           accent: AppColors.brandAmberDeep,
-          badge: data.quotationsPending > 0
-              ? '${data.quotationsPending}'
-              : null,
         ),
       if (canJobs)
         OperationsBentoItem(
@@ -336,9 +344,14 @@ class DashboardScreen extends ConsumerWidget {
           path: '/jobs',
           icon: Icons.pending_actions_outlined,
           accent: AppColors.brandAmber,
-          badge: data.jobsPendingDispatch > 0
-              ? '${data.jobsPendingDispatch}'
-              : null,
+        ),
+      if (canTrips)
+        OperationsBentoItem(
+          label: context.tr('dashboard.activeTrips'),
+          value: data.tripsActive,
+          path: '/trips',
+          icon: Icons.alt_route_outlined,
+          accent: AppColors.burgundyDeep,
         ),
       if (canTrips)
         OperationsBentoItem(
@@ -346,8 +359,7 @@ class DashboardScreen extends ConsumerWidget {
           value: data.tripsUnassigned,
           path: '/trips',
           icon: Icons.person_off_outlined,
-          accent: AppColors.burgundyDeep,
-          badge: data.tripsUnassigned > 0 ? '${data.tripsUnassigned}' : null,
+          accent: AppColors.burgundy,
         ),
       if (canTrips)
         OperationsBentoItem(
@@ -356,6 +368,14 @@ class DashboardScreen extends ConsumerWidget {
           path: '/trips',
           icon: Icons.route_outlined,
           accent: AppColors.info,
+        ),
+      if (canJobs)
+        OperationsBentoItem(
+          label: context.tr('dashboard.completedJobs'),
+          value: data.jobsCompleted,
+          path: '/jobs',
+          icon: Icons.check_circle_outline_rounded,
+          accent: AppColors.brandAmberDeep,
         ),
     ];
   }

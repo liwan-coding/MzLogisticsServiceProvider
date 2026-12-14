@@ -37,8 +37,8 @@ class AppColors {
   static const Color onAccent = ink;
   static const Color onBurgundy = white;
 
-  /// Page / scaffold canvas — cool gray so white cards lift (FleetTrack-style).
-  static const Color surface = Color(0xFFF4F5F7);
+  /// Page / scaffold canvas — cool gray so white cards lift.
+  static const Color surface = Color(0xFFF6F6F7);
   /// Alias for slightly lighter gray fills (tables, nested wells).
   static const Color surfaceSubtle = Color(0xFFF8F9FA);
   static const Color border = Color(0xFFE5E7EB);

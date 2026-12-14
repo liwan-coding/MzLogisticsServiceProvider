@@ -93,3 +93,45 @@ class HomeCountUp extends StatelessWidget {
     );
   }
 }
+
+/// Press feedback at 0.97 scale (skipped when reduce-motion).
+class HomePressScale extends StatefulWidget {
+  const HomePressScale({
+    super.key,
+    required this.child,
+    required this.onTap,
+  });
+
+  final Widget child;
+  final VoidCallback onTap;
+
+  @override
+  State<HomePressScale> createState() => _HomePressScaleState();
+}
+
+class _HomePressScaleState extends State<HomePressScale> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = homeReduceMotion(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: reduce ? null : (_) => setState(() => _pressed = true),
+      onTapCancel: reduce ? null : () => setState(() => _pressed = false),
+      onTapUp: reduce
+          ? null
+          : (_) {
+              setState(() => _pressed = false);
+              widget.onTap();
+            },
+      onTap: reduce ? widget.onTap : null,
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : 1,
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+        child: widget.child,
+      ),
+    );
+  }
+}

@@ -305,9 +305,21 @@
     "liveMapTitle": "Live trips map",
     "liveMapTap": "Open trips",
     "currentTrips": "Current trips",
+    "currentTripsEmpty": "No trips on the road right now.",
     "emptyTitle": "You’re all caught up",
     "emptyBody": "No open requests, jobs, or trips right now. Check back when new work arrives.",
-    "badgeOpen": "Open"
+    "badgeOpen": "Open",
+    "pipelineTitle": "Today’s pipeline",
+    "pipelineRequests": "Requests",
+    "pipelineQuotes": "Quotes",
+    "pipelineJobs": "Jobs",
+    "pipelineOnRoad": "On the road",
+    "pipelineDone": "Done",
+    "allClear": "All clear — nothing needs attention",
+    "qaNewShipment": "New shipment",
+    "qaRequestQuote": "Request quote",
+    "qaAssignTrip": "Assign trip",
+    "qaQuotations": "Quotations"
   },
   "shipments": {
     "title": "Available shipment requests",

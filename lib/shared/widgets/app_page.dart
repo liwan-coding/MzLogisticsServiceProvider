@@ -3,10 +3,17 @@ import 'package:flutter/material.dart';
 import '../../core/utils/breakpoints.dart';
 
 class AppPage extends StatelessWidget {
-  const AppPage({super.key, required this.child, this.physics});
+  const AppPage({
+    super.key,
+    required this.child,
+    this.physics,
+    this.edgeToEdge = false,
+  });
 
   final Widget child;
   final ScrollPhysics? physics;
+  /// When true, skip horizontal/top page padding (Home gradient header owns edges).
+  final bool edgeToEdge;
 
   @override
   Widget build(BuildContext context) {
@@ -25,10 +32,12 @@ class AppPage extends StatelessWidget {
               alignment: Alignment.topCenter,
               child: SizedBox(
                 width: width,
-                child: Padding(
-                  padding: Breakpoints.pagePadding(context),
-                  child: child,
-                ),
+                child: edgeToEdge
+                    ? child
+                    : Padding(
+                        padding: Breakpoints.pagePadding(context),
+                        child: child,
+                      ),
               ),
             ),
           ],

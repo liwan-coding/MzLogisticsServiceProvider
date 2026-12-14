@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
+import 'home_section_stagger.dart';
 
-/// Shown when all Home operational counts are zero — map + quick actions stay above.
+/// Shown when all Home operational counts are zero and there are no live trips.
 class DashboardEmptyState extends StatelessWidget {
   const DashboardEmptyState({super.key});
 
@@ -57,47 +58,95 @@ class DashboardEmptyState extends StatelessWidget {
   }
 }
 
-/// Skeleton placeholders while Home reloads (avoid flashing zeros).
-class HomeDashboardSkeleton extends StatelessWidget {
+/// Shimmer skeleton while Home reloads (avoid flashing zeros).
+class HomeDashboardSkeleton extends StatefulWidget {
   const HomeDashboardSkeleton({super.key});
+
+  @override
+  State<HomeDashboardSkeleton> createState() => _HomeDashboardSkeletonState();
+}
+
+class _HomeDashboardSkeletonState extends State<HomeDashboardSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (homeReduceMotion(context)) {
+      _controller.stop();
+      _controller.value = 0.35;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bone = isDark ? const Color(0xFF2A1C1F) : const Color(0xFFE8EAED);
-    Widget block({double h = 16, double? w, double r = 10}) => DecoratedBox(
-          decoration: BoxDecoration(
-            color: bone,
-            borderRadius: BorderRadius.circular(r),
-          ),
-          child: SizedBox(height: h, width: w ?? double.infinity),
-        );
+    final base = isDark ? const Color(0xFF2A1C1F) : const Color(0xFFE8EAED);
+    final highlight =
+        isDark ? const Color(0xFF3A2A2E) : const Color(0xFFF5F6F8);
+
+    Widget bone({double h = 16, double? w, double r = 10}) {
+      return AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(r),
+              gradient: LinearGradient(
+                begin: Alignment(-1 + 2 * _controller.value, 0),
+                end: Alignment(1 + 2 * _controller.value, 0),
+                colors: [base, highlight, base],
+              ),
+            ),
+            child: SizedBox(height: h, width: w ?? double.infinity),
+          );
+        },
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        block(h: 88, r: 18),
+        bone(h: 120, r: 18),
         const SizedBox(height: 14),
-        block(h: 200, r: 18),
-        const SizedBox(height: 14),
-        block(h: 14, w: 120),
+        bone(h: 14, w: 140),
         const SizedBox(height: 10),
+        bone(h: 88, r: 14),
+        const SizedBox(height: 14),
         Row(
           children: [
             for (var i = 0; i < 4; i++) ...[
-              if (i > 0) const SizedBox(width: 10),
-              Expanded(child: block(h: 72, r: 14)),
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: bone(h: 72, r: 14)),
             ],
           ],
         ),
         const SizedBox(height: 14),
-        block(h: 120, r: 16),
+        bone(h: 100, r: 16),
         const SizedBox(height: 10),
         Row(
           children: [
-            Expanded(child: block(h: 96, r: 16)),
+            Expanded(child: bone(h: 88, r: 14)),
             const SizedBox(width: 10),
-            Expanded(child: block(h: 96, r: 16)),
+            Expanded(child: bone(h: 88, r: 14)),
           ],
         ),
       ],

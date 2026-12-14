@@ -305,9 +305,21 @@
     "liveMapTitle": "خريطة الرحلات المباشرة",
     "liveMapTap": "فتح الرحلات",
     "currentTrips": "الرحلات الحالية",
+    "currentTripsEmpty": "لا توجد رحلات على الطريق حالياً.",
     "emptyTitle": "لا يوجد عمل حالياً",
     "emptyBody": "لا توجد طلبات أو عمليات أو رحلات مفتوحة الآن. عد لاحقاً عند وصول عمل جديد.",
-    "badgeOpen": "مفتوح"
+    "badgeOpen": "مفتوح",
+    "pipelineTitle": "مسار اليوم",
+    "pipelineRequests": "طلبات",
+    "pipelineQuotes": "عروض",
+    "pipelineJobs": "عمليات",
+    "pipelineOnRoad": "على الطريق",
+    "pipelineDone": "منجز",
+    "allClear": "كل شيء على ما يرام — لا يوجد ما يحتاج متابعة",
+    "qaNewShipment": "شحنة جديدة",
+    "qaRequestQuote": "طلب عرض",
+    "qaAssignTrip": "تعيين رحلة",
+    "qaQuotations": "عروض الأسعار"
   },
   "shipments": {
     "title": "طلبات الشحن المتاحة",
