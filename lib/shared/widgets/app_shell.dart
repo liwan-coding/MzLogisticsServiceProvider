@@ -280,11 +280,11 @@ class AppShell extends ConsumerWidget {
                   ),
                 ),
               ),
-              // Goldcom-structure home chrome: taller row, circular actions + mark tile.
-              toolbarHeight: isDashboardHome ? 70 : kToolbarHeight,
+              // Compact goldcom home chrome (was 70) — keep warm gradient, less height.
+              toolbarHeight: isDashboardHome ? 52 : 48,
               leadingWidth: isDashboardHome && parent == null
-                  ? (showAppBarActions ? 108 : 0)
-                  : (parent == null ? 0 : 48),
+                  ? (showAppBarActions ? 88 : 0)
+                  : (parent == null ? 0 : 44),
               leading: parent != null
                   ? IconButton(
                       tooltip: context.tr('common.back'),
@@ -294,11 +294,12 @@ class AppShell extends ConsumerWidget {
                             ? Icons.arrow_forward
                             : Icons.arrow_back,
                         color: AppColors.cream,
+                        size: 22,
                       ),
                     )
                   : (isDashboardHome && showAppBarActions
                       ? Padding(
-                          padding: const EdgeInsetsDirectional.only(start: 10),
+                          padding: const EdgeInsetsDirectional.only(start: 8),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -310,7 +311,7 @@ class AppShell extends ConsumerWidget {
                                       context.go('/notifications'),
                                 ),
                               if (!session.isAccountRestricted)
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 6),
                               _RoundChromeAction(
                                 tooltip: context.tr('nav.language'),
                                 icon: Icons.language,
@@ -322,7 +323,7 @@ class AppShell extends ConsumerWidget {
                           ),
                         )
                       : null),
-              titleSpacing: parent == null ? 12 : 4,
+              titleSpacing: parent == null ? 8 : 4,
               title: parent == null
                   ? Align(
                       alignment: isDashboardHome
@@ -331,7 +332,7 @@ class AppShell extends ConsumerWidget {
                       child: isDashboardHome
                           ? const _HomeBrandTile()
                           : const BrandMark(
-                              size: 32,
+                              size: 28,
                               wordmark: true,
                               onDark: true,
                             ),
@@ -478,8 +479,10 @@ class _TopBar extends ConsumerWidget {
     final initials = _initials(user?.name ?? '');
     final onWarm = AppColors.cream;
     return Container(
-      height: 68,
-      padding: EdgeInsets.symmetric(horizontal: Breakpoints.isLarge(context) ? 32 : 20),
+      height: 52,
+      padding: EdgeInsets.symmetric(
+        horizontal: Breakpoints.isLarge(context) ? 24 : 16,
+      ),
       decoration: const BoxDecoration(
         gradient: AppColors.headerWarmGradient,
       ),
@@ -487,23 +490,24 @@ class _TopBar extends ConsumerWidget {
         children: [
           Icon(
             PageVisuals.of(location).icon,
-            size: 22,
+            size: 20,
             color: onWarm,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               context.tr(_desktopTitle(location)),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    height: 1.3,
+                    height: 1.2,
+                    fontSize: 16,
                     color: onWarm,
                   ),
               overflow: TextOverflow.ellipsis,
               maxLines: 1,
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           Flexible(
             child: Align(
               alignment: AlignmentDirectional.centerEnd,
@@ -515,37 +519,42 @@ class _TopBar extends ConsumerWidget {
                   children: [
                     TextButton.icon(
                       onPressed: () => ref.read(localeControllerProvider.notifier).toggle(),
-                      style: TextButton.styleFrom(foregroundColor: onWarm),
-                      icon: const Icon(Icons.language, size: 18),
+                      style: TextButton.styleFrom(
+                        foregroundColor: onWarm,
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      icon: const Icon(Icons.language, size: 16),
                       label: Text(context.tr('nav.language')),
                     ),
                     if (!ref.watch(sessionProvider).isAccountRestricted)
                       IconButton(
                         tooltip: context.tr('nav.notifications'),
                         onPressed: () => context.go('/notifications'),
-                        icon: Icon(Icons.notifications_outlined, color: onWarm),
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(Icons.notifications_outlined, color: onWarm, size: 20),
                       ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     InkWell(
                       onTap: () => context.go('/profile'),
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(20),
                       child: Row(
                         children: [
                           CircleAvatar(
-                            radius: 16,
+                            radius: 14,
                             backgroundColor: AppColors.cream.withValues(alpha: 0.92),
                             child: Text(
                               initials,
                               style: const TextStyle(
                                 color: AppColors.burgundyDeep,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 12,
+                                fontSize: 11,
                               ),
                             ),
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 180),
+                            constraints: const BoxConstraints(maxWidth: 160),
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -554,7 +563,8 @@ class _TopBar extends ConsumerWidget {
                                   user?.name ?? '',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
-                                    height: 1.3,
+                                    height: 1.2,
+                                    fontSize: 13,
                                     color: onWarm,
                                   ),
                                   overflow: TextOverflow.ellipsis,
@@ -564,8 +574,8 @@ class _TopBar extends ConsumerWidget {
                                   user?.organization?.name ?? user?.primaryRole ?? '',
                                   style: TextStyle(
                                     color: onWarm.withValues(alpha: 0.85),
-                                    fontSize: 12,
-                                    height: 1.3,
+                                    fontSize: 11,
+                                    height: 1.2,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                   maxLines: 1,
@@ -937,9 +947,9 @@ class _RoundChromeAction extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: onPressed,
           child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(icon, size: 20, color: AppColors.burgundyDeep),
+            width: 32,
+            height: 32,
+            child: Icon(icon, size: 17, color: AppColors.burgundyDeep),
           ),
         ),
       ),
@@ -956,19 +966,19 @@ class _HomeBrandTile extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.cream,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x140F172A),
-            blurRadius: 12,
-            offset: Offset(0, 4),
+            blurRadius: 8,
+            offset: Offset(0, 2),
           ),
         ],
       ),
       child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: BrandMark(size: 34, wordmark: true),
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: BrandMark(size: 26, wordmark: true),
       ),
     );
   }
