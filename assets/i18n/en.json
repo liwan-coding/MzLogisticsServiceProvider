@@ -35,7 +35,8 @@
     "requests": "Requests",
     "logout": "Sign out",
     "language": "Language",
-    "account": "Account"
+    "account": "Account",
+    "tabTrips": "Trips"
   },
   "auth": {
     "loginTitle": "Sign in to your company",
@@ -299,7 +300,14 @@
     "shortcutTrips": "Follow trips",
     "shortcutTripsHint": "See trips that are moving or still open.",
     "shortcutFinance": "Review finance",
-    "shortcutFinanceHint": "Check payments, invoices, and what you can withdraw."
+    "shortcutFinanceHint": "Check payments, invoices, and what you can withdraw.",
+    "quickActions": "Quick actions",
+    "liveMapTitle": "Live trips map",
+    "liveMapTap": "Open trips",
+    "currentTrips": "Current trips",
+    "emptyTitle": "You’re all caught up",
+    "emptyBody": "No open requests, jobs, or trips right now. Check back when new work arrives.",
+    "badgeOpen": "Open"
   },
   "shipments": {
     "title": "Available shipment requests",

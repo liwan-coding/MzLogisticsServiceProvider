@@ -81,6 +81,7 @@ const sidebarDestinations = <NavDestination>[
   NavDestination(
     path: '/trips',
     labelKey: 'nav.trips',
+    shortLabelKey: 'nav.tabTrips',
     icon: Icons.route_outlined,
     selectedIcon: Icons.route_rounded,
     permission: AppPermissions.tripsView,
@@ -246,6 +247,9 @@ class AppShell extends ConsumerWidget {
     final showAppBarActions = size.width >= 280;
     final parent = _parentPath(location);
     final visual = PageVisuals.of(location);
+    // Center + → Dispatch when assign permission exists; else hide (TODO).
+    final showCenterAction =
+        session.permissions.can(AppPermissions.tripsAssign);
 
     final showMobileNav = mobileTabs.length >= 2;
     final isDashboardHome =
@@ -398,6 +402,11 @@ class AppShell extends ConsumerWidget {
           ? _MobileNav(
               tabs: mobileTabs,
               currentIndex: currentIndex < 0 ? 0 : currentIndex,
+              // Jobs/Trucks live under More; center + is Dispatch assign.
+              showCenterAction: showCenterAction,
+              onCenterAction: showCenterAction
+                  ? () => context.go('/dispatch')
+                  : null,
             )
           : null,
     );
@@ -414,8 +423,10 @@ class AppShell extends ConsumerWidget {
     return '/${parts.sublist(0, parts.length - 1).join('/')}';
   }
 
+  /// Phone tabs: Home · Shipments · (center +) · Trips · More.
+  /// Jobs & Trucks intentionally omitted — available via More + desktop sidebar.
   List<NavDestination> _mobileTabs(List<NavDestination> items) {
-    final preferred = ['/dashboard', '/shipments', '/jobs', '/trucks'];
+    final preferred = ['/dashboard', '/shipments', '/trips'];
     final tabs = <NavDestination>[];
     for (final path in preferred) {
       final match = items.where((item) => item.path == path);
@@ -986,10 +997,17 @@ class _HomeBrandTile extends StatelessWidget {
 
 /// WhatsApp-style liquid-glass phone tab bar (frosted cream float).
 class _MobileNav extends StatelessWidget {
-  const _MobileNav({required this.tabs, required this.currentIndex});
+  const _MobileNav({
+    required this.tabs,
+    required this.currentIndex,
+    this.showCenterAction = false,
+    this.onCenterAction,
+  });
 
   final List<NavDestination> tabs;
   final int currentIndex;
+  final bool showCenterAction;
+  final VoidCallback? onCenterAction;
 
   /// Horizontal inset of the floating capsule.
   static const double hInset = 14;
@@ -1057,7 +1075,17 @@ class _MobileNav extends StatelessWidget {
                   height: barHeight,
                   child: Row(
                     children: [
-                      for (var index = 0; index < tabs.length; index++)
+                      for (var index = 0; index < tabs.length; index++) ...[
+                        // Insert center + between Shipments (1) and Trips (2)
+                        // when we have the Home·Shipments·Trips·More pattern.
+                        if (showCenterAction &&
+                            onCenterAction != null &&
+                            tabs.length >= 4 &&
+                            index == 2)
+                          _MobileCenterAction(
+                            tooltip: context.tr('nav.dispatch'),
+                            onTap: onCenterAction!,
+                          ),
                         Expanded(
                           child: _MobileNavButton(
                             item: tabs[index],
@@ -1065,9 +1093,49 @@ class _MobileNav extends StatelessWidget {
                             onTap: () => context.go(tabs[index].path),
                           ),
                         ),
+                      ],
                     ],
                   ),
                 ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MobileCenterAction extends StatelessWidget {
+  const _MobileCenterAction({
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Material(
+            color: AppColors.burgundy,
+            shape: const CircleBorder(),
+            elevation: 2,
+            shadowColor: const Color(0x401A1214),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: const SizedBox(
+                width: 46,
+                height: 46,
+                child: Icon(Icons.add_rounded, color: AppColors.cream, size: 26),
               ),
             ),
           ),

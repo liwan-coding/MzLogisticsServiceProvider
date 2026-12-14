@@ -35,7 +35,8 @@
     "requests": "الطلبات",
     "logout": "تسجيل الخروج",
     "language": "اللغة",
-    "account": "الحساب"
+    "account": "الحساب",
+    "tabTrips": "الرحلات"
   },
   "auth": {
     "loginTitle": "دخول حساب الشركة",
@@ -299,7 +300,14 @@
     "shortcutTrips": "متابعة الرحلات",
     "shortcutTripsHint": "اطلع على الرحلات المتحركة أو التي ما زالت مفتوحة.",
     "shortcutFinance": "مراجعة المالية",
-    "shortcutFinanceHint": "راجع المدفوعات والفواتير والمبلغ الجاهز للسحب."
+    "shortcutFinanceHint": "راجع المدفوعات والفواتير والمبلغ الجاهز للسحب.",
+    "quickActions": "إجراءات سريعة",
+    "liveMapTitle": "خريطة الرحلات المباشرة",
+    "liveMapTap": "فتح الرحلات",
+    "currentTrips": "الرحلات الحالية",
+    "emptyTitle": "لا يوجد عمل حالياً",
+    "emptyBody": "لا توجد طلبات أو عمليات أو رحلات مفتوحة الآن. عد لاحقاً عند وصول عمل جديد.",
+    "badgeOpen": "مفتوح"
   },
   "shipments": {
     "title": "طلبات الشحن المتاحة",
