@@ -42,15 +42,36 @@ class HomeQuickActions extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            for (var i = 0; i < actions.length; i++) ...[
-              if (i > 0) const SizedBox(width: 10),
-              Expanded(
-                child: _QuickActionTile(action: actions[i]),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // Phone: equal stretch. Desktop: cap tile width so actions stay compact.
+            final wide = constraints.maxWidth >= 600;
+            if (!wide) {
+              return Row(
+                children: [
+                  for (var i = 0; i < actions.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    Expanded(child: _QuickActionTile(action: actions[i])),
+                  ],
+                ],
+              );
+            }
+            return Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < actions.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    SizedBox(
+                      width: 96,
+                      child: _QuickActionTile(action: actions[i]),
+                    ),
+                  ],
+                ],
               ),
-            ],
-          ],
+            );
+          },
         ),
       ],
     );
