@@ -11,6 +11,7 @@ import '../../core/permissions/app_permissions.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/page_visuals.dart';
 import '../../core/utils/breakpoints.dart';
+import '../../features/dashboard/presentation/widgets/home_quick_actions_sheet.dart';
 import '../providers/session_provider.dart';
 import 'confirm_dialog.dart';
 import 'icon_well.dart';
@@ -407,7 +408,7 @@ class AppShell extends ConsumerWidget {
               // Jobs/Trucks live under More; center + is Dispatch assign.
               showCenterAction: showCenterAction,
               onCenterAction: showCenterAction
-                  ? () => context.go('/dispatch')
+                  ? () => showHomeQuickActionsSheet(context)
                   : null,
             )
           : null,

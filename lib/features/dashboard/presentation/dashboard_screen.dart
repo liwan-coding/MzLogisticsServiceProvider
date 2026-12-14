@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/permissions/app_permissions.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../shared/models/dashboard.dart';
 import '../../../shared/models/trip.dart';
 import '../../../shared/providers/session_provider.dart';
@@ -13,10 +11,9 @@ import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
 import 'widgets/dashboard_empty_state.dart';
 import 'widgets/dashboard_queues.dart';
-import 'widgets/home_attention_strip.dart';
+import 'widgets/home_all_clear_parcel.dart';
 import 'widgets/home_mesh_hero.dart';
 import 'widgets/home_pipeline_card.dart';
-import 'widgets/home_quick_actions.dart';
 import 'widgets/home_section_stagger.dart';
 import 'widgets/home_ticket_trip_card.dart';
 import 'widgets/home_v2_tokens.dart';
@@ -26,7 +23,6 @@ final dashboardUpdatedAtProvider = StateProvider<DateTime?>((ref) => null);
 
 class DashboardViewData {
   const DashboardViewData({required this.snapshot});
-
   final DashboardSnapshot snapshot;
 }
 
@@ -39,7 +35,7 @@ final dashboardProvider =
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
-  static const double _headerOverlap = 28;
+  static const double _headerOverlap = 36;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,21 +49,18 @@ class DashboardScreen extends ConsumerWidget {
       }
     });
 
-    final locale = Localizations.localeOf(context).languageCode;
     final canShipments = session.permissions.can(AppPermissions.shipmentsView);
     final canJobs = session.permissions.can(AppPermissions.jobsView);
     final canTrips = session.permissions.can(AppPermissions.tripsView);
     final canQuotations =
         session.permissions.can(AppPermissions.quotationsView);
-    final canDispatch = session.permissions.can(AppPermissions.tripsAssign);
-    final updated = ref.watch(dashboardUpdatedAtProvider);
     final async = ref.watch(dashboardProvider);
     final transitAsync =
         canTrips ? ref.watch(dashboardTransitTripsProvider) : null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ColoredBox(
-      color: isDark ? HomeV2Tokens.canvasDark : HomeV2Tokens.canvasLight,
+      color: isDark ? HomeV2Tokens.canvasDark : const Color(0xFFFFF8F1),
       child: RefreshIndicator(
         color: HomeV2Tokens.brand,
         onRefresh: () => _reload(
@@ -96,29 +89,6 @@ class DashboardScreen extends ConsumerWidget {
             ),
             data: (view) {
               final data = view.snapshot;
-              final updatedLabel = updated == null
-                  ? null
-                  : context.tr('dashboard.updatedAt', {
-                      'time': Formatters.dateTime(
-                        updated.toIso8601String(),
-                        locale: locale,
-                      ),
-                    });
-              final actions = _quickActions(
-                context,
-                canShipments: canShipments,
-                canTrips: canTrips,
-                canQuotations: canQuotations,
-                canDispatch: canDispatch,
-              );
-              final ops = _opsItems(
-                context,
-                data,
-                canShipments: canShipments,
-                canJobs: canJobs,
-                canTrips: canTrips,
-                canQuotations: canQuotations,
-              );
               final liveTrips = <Trip>[
                 if (transitAsync != null)
                   ...transitAsync.maybeWhen(
@@ -128,6 +98,18 @@ class DashboardScreen extends ConsumerWidget {
               ];
               final empty =
                   _isOperationallyEmpty(data) && liveTrips.isEmpty;
+              final attentionClear = data.tripsUnassigned == 0 &&
+                  data.jobsPendingDispatch == 0 &&
+                  data.quotationsPending == 0;
+
+              final ops = _opsItems(
+                context,
+                data,
+                canShipments: canShipments,
+                canJobs: canJobs,
+                canTrips: canTrips,
+                canQuotations: canQuotations,
+              );
 
               var stagger = 0;
               Widget section(Widget child) => HomeSectionStagger(
@@ -135,16 +117,17 @@ class DashboardScreen extends ConsumerWidget {
                     child: child,
                   );
 
+              final name = _firstName(context, session);
+              final greetingOnly = context.tr(_greetingKeyShort());
+
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   HomeMeshHero(
-                    greeting: context.tr(_greetingKey(), {
-                      'name': _firstName(context, session),
-                    }),
+                    greetingLine: greetingOnly,
+                    name: name,
                     snapshot: data,
-                    updatedLabel: updatedLabel,
                     onRefresh: () {
                       _reload(
                         ref,
@@ -162,35 +145,19 @@ class DashboardScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          section(HomePipelineCard(snapshot: data)),
-                          const SizedBox(height: 14),
-                          section(HomeAttentionStrip(snapshot: data)),
-                          if (actions.isNotEmpty) ...[
-                            const SizedBox(height: 14),
-                            section(HomeQuickActions(actions: actions)),
-                          ],
-                          const SizedBox(height: 14),
                           if (canTrips)
                             section(HomeTicketTripCard(trips: liveTrips)),
-                          if (empty) ...[
-                            const SizedBox(height: 14),
-                            section(const DashboardEmptyState()),
-                          ] else if (ops.isNotEmpty) ...[
-                            const SizedBox(height: 14),
+                          const SizedBox(height: 18),
+                          section(HomePipelineCard(snapshot: data)),
+                          if (ops.isNotEmpty) ...[
+                            const SizedBox(height: 16),
                             section(OperationsBento(items: ops)),
                           ],
-                          const SizedBox(height: 12),
-                          Text(
-                            context.tr('app.companyFleetNote'),
-                            style: TextStyle(
-                              color: isDark
-                                  ? AppColors.onSidebarMuted
-                                  : AppColors.muted,
-                              fontSize: 12,
-                              height: 1.35,
-                            ),
-                          ),
-                          const SizedBox(height: 12 + _headerOverlap),
+                          if (attentionClear || empty) ...[
+                            const SizedBox(height: 14),
+                            section(const HomeAllClearParcel()),
+                          ],
+                          const SizedBox(height: 16 + _headerOverlap),
                         ],
                       ),
                     ),
@@ -229,11 +196,11 @@ class DashboardScreen extends ConsumerWidget {
     await Future.wait(tasks);
   }
 
-  String _greetingKey() {
+  String _greetingKeyShort() {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'dashboard.greetingMorning';
-    if (hour < 17) return 'dashboard.greetingAfternoon';
-    return 'dashboard.greetingEvening';
+    if (hour < 12) return 'dashboard.greetingMorningShort';
+    if (hour < 17) return 'dashboard.greetingAfternoonShort';
+    return 'dashboard.greetingEveningShort';
   }
 
   String _firstName(BuildContext context, SessionState session) {
@@ -253,64 +220,6 @@ class DashboardScreen extends ConsumerWidget {
         data.tripsInTransit == 0;
   }
 
-  List<HomeQuickAction> _quickActions(
-    BuildContext context, {
-    required bool canShipments,
-    required bool canTrips,
-    required bool canQuotations,
-    required bool canDispatch,
-  }) {
-    final items = <HomeQuickAction>[
-      if (canShipments)
-        HomeQuickAction(
-          label: context.tr('dashboard.qaNewShipment'),
-          icon: Icons.add_box_outlined,
-          path: '/shipments',
-          tint: HomeV2Tokens.amber.withValues(alpha: 0.28),
-          foreground: HomeV2Tokens.crimsonDeep,
-        ),
-      if (canShipments || canQuotations)
-        HomeQuickAction(
-          label: context.tr('dashboard.qaRequestQuote'),
-          icon: Icons.edit_note_outlined,
-          path: canShipments ? '/shipments' : '/quotations',
-          tint: HomeV2Tokens.orange.withValues(alpha: 0.22),
-          foreground: HomeV2Tokens.crimson,
-        ),
-      if (canDispatch)
-        HomeQuickAction(
-          label: context.tr('dashboard.qaAssignTrip'),
-          icon: Icons.assignment_ind_outlined,
-          path: '/dispatch',
-          tint: HomeV2Tokens.crimson.withValues(alpha: 0.14),
-          foreground: HomeV2Tokens.crimsonDeep,
-        )
-      else if (canTrips)
-        HomeQuickAction(
-          label: context.tr('dashboard.qaAssignTrip'),
-          icon: Icons.assignment_ind_outlined,
-          path: '/trips',
-          tint: HomeV2Tokens.crimson.withValues(alpha: 0.14),
-          foreground: HomeV2Tokens.crimsonDeep,
-        ),
-      if (canQuotations)
-        HomeQuickAction(
-          label: context.tr('dashboard.qaQuotations'),
-          icon: Icons.request_quote_outlined,
-          path: '/quotations',
-          tint: isDarkQuickTint(context),
-          foreground: HomeV2Tokens.crimsonDeep,
-        ),
-    ];
-    return items.take(4).toList();
-  }
-
-  Color isDarkQuickTint(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark
-        ? HomeV2Tokens.cardDarkElevated
-        : AppColors.surface;
-  }
-
   List<OperationsBentoItem> _opsItems(
     BuildContext context,
     DashboardSnapshot data, {
@@ -319,14 +228,16 @@ class DashboardScreen extends ConsumerWidget {
     required bool canTrips,
     required bool canQuotations,
   }) {
+    // Mockup 2×2: deep red + orange filled, then cream cards — real KPIs only.
     return [
-      if (canShipments)
+      if (canTrips)
         OperationsBentoItem(
-          label: context.tr('dashboard.openRequests'),
-          value: data.shipmentsOpen,
-          path: '/shipments',
+          label: context.tr('dashboard.tripsUnassigned'),
+          value: data.tripsUnassigned,
+          path: '/trips',
           icon: Icons.local_shipping_outlined,
-          accent: HomeV2Tokens.crimson,
+          accent: HomeV2Tokens.crimsonDeep,
+          filled: true,
         ),
       if (canQuotations)
         OperationsBentoItem(
@@ -335,14 +246,16 @@ class DashboardScreen extends ConsumerWidget {
           path: '/quotations',
           icon: Icons.request_quote_outlined,
           accent: HomeV2Tokens.orange,
+          filled: true,
         ),
-      if (canJobs)
+      if (canTrips)
         OperationsBentoItem(
-          label: context.tr('dashboard.activeJobs'),
-          value: data.jobsActive,
-          path: '/jobs',
-          icon: Icons.work_outline_rounded,
-          accent: HomeV2Tokens.brand,
+          label: context.tr('dashboard.activeTrips'),
+          value: data.tripsActive,
+          path: '/trips',
+          icon: Icons.alt_route_outlined,
+          accent: HomeV2Tokens.orange,
+          filled: false,
         ),
       if (canJobs)
         OperationsBentoItem(
@@ -351,38 +264,16 @@ class DashboardScreen extends ConsumerWidget {
           path: '/jobs',
           icon: Icons.pending_actions_outlined,
           accent: HomeV2Tokens.amber,
-        ),
-      if (canTrips)
+          filled: false,
+        )
+      else if (canShipments)
         OperationsBentoItem(
-          label: context.tr('dashboard.activeTrips'),
-          value: data.tripsActive,
-          path: '/trips',
-          icon: Icons.alt_route_outlined,
-          accent: HomeV2Tokens.crimsonDeep,
-        ),
-      if (canTrips)
-        OperationsBentoItem(
-          label: context.tr('dashboard.tripsUnassigned'),
-          value: data.tripsUnassigned,
-          path: '/trips',
-          icon: Icons.person_off_outlined,
-          accent: HomeV2Tokens.orange,
-        ),
-      if (canTrips)
-        OperationsBentoItem(
-          label: context.tr('dashboard.inTransit'),
-          value: data.tripsInTransit,
-          path: '/trips',
-          icon: Icons.route_outlined,
+          label: context.tr('dashboard.openRequests'),
+          value: data.shipmentsOpen,
+          path: '/shipments',
+          icon: Icons.inbox_outlined,
           accent: HomeV2Tokens.amber,
-        ),
-      if (canJobs)
-        OperationsBentoItem(
-          label: context.tr('dashboard.completedJobs'),
-          value: data.jobsCompleted,
-          path: '/jobs',
-          icon: Icons.check_circle_outline_rounded,
-          accent: HomeV2Tokens.success,
+          filled: false,
         ),
     ];
   }

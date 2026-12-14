@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import 'home_section_stagger.dart';
 import 'home_v2_tokens.dart';
@@ -12,7 +11,8 @@ class OperationsBentoItem {
     required this.value,
     required this.path,
     required this.icon,
-    this.accent = HomeV2Tokens.brand,
+    required this.accent,
+    this.filled = false,
   });
 
   final String label;
@@ -20,9 +20,11 @@ class OperationsBentoItem {
   final String path;
   final IconData icon;
   final Color accent;
+  /// Saturated fill (mockup top row) vs cream card with tint.
+  final bool filled;
 }
 
-/// Color bento — saturated accent wells; zeros muted; 88px tiles.
+/// Mockup 2×2 color bento — real KPIs only (no km/fuel/on-time fakes).
 class OperationsBento extends StatelessWidget {
   const OperationsBento({super.key, required this.items});
 
@@ -31,122 +33,110 @@ class OperationsBento extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          context.tr('dashboard.operations'),
-          style: TextStyle(
-            color: isDark ? AppColors.cream : AppColors.ink,
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 10),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: items.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            mainAxisExtent: 88,
-          ),
-          itemBuilder: (context, index) => _ColorTile(item: items[index]),
-        ),
-      ],
+    final show = items.take(4).toList();
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: show.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 12,
+        crossAxisSpacing: 12,
+        mainAxisExtent: 112,
+      ),
+      itemBuilder: (context, i) => _BentoTile(item: show[i]),
     );
   }
 }
 
-class _ColorTile extends StatelessWidget {
-  const _ColorTile({required this.item});
+class _BentoTile extends StatelessWidget {
+  const _BentoTile({required this.item});
 
   final OperationsBentoItem item;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final muted = item.value == 0;
-    final fill = isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white;
+    final filled = item.filled;
+    final bg = filled
+        ? item.accent
+        : (isDark ? HomeV2Tokens.cardDarkElevated : const Color(0xFFFFF7ED));
+    final fg = filled
+        ? AppColors.white
+        : (isDark ? AppColors.cream : AppColors.ink);
+    final mutedFg = filled
+        ? AppColors.cream.withValues(alpha: 0.9)
+        : (isDark ? AppColors.onSidebarMuted : AppColors.inkGray);
 
     return HomePressScale(
       onTap: () => context.go(item.path),
-      child: Opacity(
-        opacity: muted ? 0.5 : 1,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: muted
-                  ? (isDark ? const Color(0x22FFFFFF) : AppColors.border)
-                  : item.accent.withValues(alpha: 0.35),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(
+              color: item.accent.withValues(alpha: filled ? 0.35 : 0.12),
+              blurRadius: 16,
+              offset: const Offset(0, 8),
             ),
-            gradient: muted
-                ? null
-                : LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      item.accent.withValues(alpha: isDark ? 0.22 : 0.10),
-                      fill,
-                    ],
-                  ),
-            boxShadow: HomeV2Tokens.softShadow(isDark),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            child: Row(
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: item.accent.withValues(alpha: isDark ? 0.28 : 0.16),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: Icon(item.icon, size: 20, color: item.accent),
-                  ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -8,
+                bottom: -10,
+                child: Icon(
+                  item.icon,
+                  size: 72,
+                  color: (filled ? AppColors.white : item.accent)
+                      .withValues(alpha: 0.18),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      HomeCountUp(
-                        value: item.value,
-                        style: TextStyle(
-                          color: isDark ? AppColors.cream : AppColors.ink,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          height: 1.05,
-                        ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: mutedFg,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        item.label,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: isDark
-                              ? AppColors.onSidebarMuted
-                              : AppColors.inkGray,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          height: 1.15,
+                    ),
+                    const Spacer(),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: HomeCountUp(
+                            value: item.value,
+                            style: TextStyle(
+                              color: fg,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w900,
+                              height: 1,
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: mutedFg,
+                          size: 22,
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

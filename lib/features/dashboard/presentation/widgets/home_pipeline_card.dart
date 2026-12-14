@@ -7,7 +7,7 @@ import '../../../../shared/models/dashboard.dart';
 import 'home_section_stagger.dart';
 import 'home_v2_tokens.dart';
 
-/// Journey pipeline — connected stages from existing KPI counts.
+/// Mockup "Your journey progress" — dashed connector + glowing active nodes.
 class HomePipelineCard extends StatelessWidget {
   const HomePipelineCard({super.key, required this.snapshot});
 
@@ -21,14 +21,14 @@ class HomePipelineCard extends StatelessWidget {
         context.tr('dashboard.pipelineRequests'),
         snapshot.shipmentsOpen,
         '/shipments',
-        Icons.inbox_outlined,
+        Icons.assignment_outlined,
         HomeV2Tokens.crimson,
       ),
       _Stage(
         context.tr('dashboard.pipelineQuotes'),
         snapshot.quotationsPending,
         '/quotations',
-        Icons.request_quote_outlined,
+        Icons.description_outlined,
         HomeV2Tokens.orange,
       ),
       _Stage(
@@ -36,91 +36,68 @@ class HomePipelineCard extends StatelessWidget {
         snapshot.jobsActive,
         '/jobs',
         Icons.work_outline_rounded,
-        HomeV2Tokens.brand,
+        HomeV2Tokens.orange,
       ),
       _Stage(
         context.tr('dashboard.pipelineOnRoad'),
         snapshot.tripsInTransit,
         '/trips',
         Icons.local_shipping_outlined,
-        HomeV2Tokens.amber,
+        HomeV2Tokens.orange,
       ),
       _Stage(
         context.tr('dashboard.pipelineDone'),
         snapshot.jobsCompleted,
         '/jobs',
-        Icons.check_circle_outline_rounded,
+        Icons.check_rounded,
         HomeV2Tokens.success,
       ),
     ];
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isDark ? const Color(0x33FFFFFF) : AppColors.border,
-        ),
-        boxShadow: HomeV2Tokens.softShadow(isDark),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.tr('dashboard.pipelineTitle'),
-                    style: TextStyle(
-                      color: isDark ? AppColors.cream : AppColors.ink,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                Icon(
-                  Icons.route_outlined,
-                  size: 18,
-                  color: isDark ? AppColors.onSidebarMuted : AppColors.muted,
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              height: 108,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  return Stack(
-                    children: [
-                      Positioned(
-                        left: 36,
-                        right: 36,
-                        top: 22,
-                        child: CustomPaint(
-                          size: Size(constraints.maxWidth - 72, 2),
-                          painter: _JourneyLinePainter(
-                            active: stages.map((s) => s.value > 0).toList(),
-                            rtl: Directionality.of(context) ==
-                                TextDirection.rtl,
-                          ),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          for (final stage in stages)
-                            Expanded(child: _JourneyNode(stage: stage)),
-                        ],
-                      ),
-                    ],
-                  );
-                },
+            Text(
+              context.tr('dashboard.journeyProgress'),
+              style: TextStyle(
+                color: isDark ? AppColors.cream : AppColors.ink,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
               ),
             ),
+            const SizedBox(width: 6),
+            const Icon(Icons.auto_awesome, size: 16, color: HomeV2Tokens.orange),
           ],
         ),
-      ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 92,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 28,
+                right: 28,
+                top: 22,
+                child: CustomPaint(
+                  size: const Size(double.infinity, 2),
+                  painter: _DashedLinePainter(
+                    color: isDark
+                        ? const Color(0x44FFFFFF)
+                        : const Color(0x33F97316),
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  for (final s in stages) Expanded(child: _Node(stage: s)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -134,52 +111,30 @@ class _Stage {
   final Color color;
 }
 
-class _JourneyLinePainter extends CustomPainter {
-  _JourneyLinePainter({required this.active, required this.rtl});
-
-  final List<bool> active;
-  final bool rtl;
+class _DashedLinePainter extends CustomPainter {
+  _DashedLinePainter({required this.color});
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (active.length < 2) return;
-    final n = active.length;
-    final paintTrack = Paint()
-      ..color = const Color(0x33FFFFFF)
-      ..strokeWidth = 3
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
-    // Use muted track in light via alpha on ink
-    paintTrack.color = const Color(0x221A1214);
-    canvas.drawLine(Offset(0, size.height / 2), Offset(size.width, size.height / 2), paintTrack);
-
-    for (var i = 0; i < n - 1; i++) {
-      if (!active[i] && !active[i + 1]) continue;
-      final x0 = size.width * (i + 0.5) / n;
-      final x1 = size.width * (i + 1.5) / n;
-      final paint = Paint()
-        ..shader = LinearGradient(
-          colors: [
-            HomeV2Tokens.orange.withValues(alpha: active[i] ? 0.9 : 0.25),
-            HomeV2Tokens.amber.withValues(alpha: active[i + 1] ? 0.9 : 0.25),
-          ],
-        ).createShader(Rect.fromPoints(Offset(x0, 0), Offset(x1, size.height)))
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round;
-      canvas.drawLine(
-        Offset(rtl ? size.width - x0 : x0, size.height / 2),
-        Offset(rtl ? size.width - x1 : x1, size.height / 2),
-        paint,
-      );
+    var x = 0.0;
+    while (x < size.width) {
+      canvas.drawLine(Offset(x, 1), Offset(x + 5, 1), p);
+      x += 10;
     }
   }
 
   @override
-  bool shouldRepaint(covariant _JourneyLinePainter oldDelegate) =>
-      oldDelegate.active != active || oldDelegate.rtl != rtl;
+  bool shouldRepaint(covariant _DashedLinePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
-class _JourneyNode extends StatelessWidget {
-  const _JourneyNode({required this.stage});
+class _Node extends StatelessWidget {
+  const _Node({required this.stage});
 
   final _Stage stage;
 
@@ -192,48 +147,36 @@ class _JourneyNode extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 46,
+            height: 46,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: on
-                  ? stage.color.withValues(alpha: isDark ? 0.35 : 0.14)
-                  : (isDark ? const Color(0xFF2A2224) : AppColors.surface),
+              color: AppColors.white,
               border: Border.all(
                 color: on
-                    ? stage.color.withValues(alpha: 0.7)
+                    ? stage.color
                     : (isDark ? const Color(0x33FFFFFF) : AppColors.border),
-                width: on ? 2 : 1,
+                width: on ? 2.5 : 1,
               ),
-              boxShadow: on && !isDark
+              boxShadow: on
                   ? [
                       BoxShadow(
-                        color: stage.color.withValues(alpha: 0.25),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
+                        color: stage.color.withValues(alpha: 0.45),
+                        blurRadius: 14,
+                        spreadRadius: 1,
                       ),
                     ]
-                  : null,
+                  : HomeV2Tokens.softShadow(isDark),
             ),
             child: Icon(
               stage.icon,
-              size: 18,
+              size: 20,
               color: on
                   ? stage.color
                   : (isDark ? AppColors.onSidebarMuted : AppColors.muted),
             ),
           ),
           const SizedBox(height: 8),
-          HomeCountUp(
-            value: stage.value,
-            style: TextStyle(
-              color: isDark ? AppColors.cream : AppColors.ink,
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              height: 1,
-            ),
-          ),
-          const SizedBox(height: 4),
           Text(
             stage.label,
             maxLines: 1,
@@ -242,7 +185,7 @@ class _JourneyNode extends StatelessWidget {
             style: TextStyle(
               color: isDark ? AppColors.onSidebarMuted : AppColors.inkGray,
               fontSize: 10,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],

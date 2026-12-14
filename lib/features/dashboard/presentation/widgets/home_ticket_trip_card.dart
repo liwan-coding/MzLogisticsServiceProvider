@@ -3,12 +3,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/utils/directional_text.dart';
 import '../../../../shared/models/trip.dart';
 import 'home_section_stagger.dart';
 import 'home_v2_tokens.dart';
 
-/// Ticket-style current trips deck (perforation + stub); carousel when many.
+/// Mockup ticket: route + driver + stub chevron + 1/N.
 class HomeTicketTripCard extends StatelessWidget {
   const HomeTicketTripCard({super.key, required this.trips});
 
@@ -16,59 +15,66 @@ class HomeTicketTripCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (trips.isEmpty) return const _EmptyTicket();
+    return _TicketPager(trips: trips);
+  }
+}
+
+class _TicketPager extends StatefulWidget {
+  const _TicketPager({required this.trips});
+  final List<Trip> trips;
+
+  @override
+  State<_TicketPager> createState() => _TicketPagerState();
+}
+
+class _TicketPagerState extends State<_TicketPager> {
+  late final PageController _controller = PageController();
+  var _index = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final trips = widget.trips;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.tr('dashboard.currentTrips'),
-          style: TextStyle(
-            color: isDark ? AppColors.cream : AppColors.ink,
-            fontSize: 15,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 10),
-        if (trips.isEmpty)
-          const _EmptyTicket()
-        else if (trips.length == 1)
-          _Ticket(trip: trips.first)
-        else ...[
-          SizedBox(
-            height: 132,
-            child: PageView.builder(
-              controller: PageController(viewportFraction: 0.88),
-              padEnds: false,
-              itemCount: trips.length,
-              itemBuilder: (context, index) {
-                return Padding(
-                  padding: EdgeInsetsDirectional.only(
-                    end: index == trips.length - 1 ? 0 : 10,
-                  ),
-                  child: _Ticket(trip: trips[index], depth: index == 0),
-                );
-              },
+        SizedBox(
+          height: 118,
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: trips.length,
+            onPageChanged: (i) => setState(() => _index = i),
+            itemBuilder: (context, i) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: _Ticket(trip: trips[i]),
             ),
           ),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < trips.length; i++) ...[
-                if (i > 0) const SizedBox(width: 6),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: i == 0
-                        ? HomeV2Tokens.brand
-                        : HomeV2Tokens.brand.withValues(alpha: 0.25),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const SizedBox(width: 6, height: 6),
-                ),
-              ],
-            ],
+        ),
+        const SizedBox(height: 8),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white,
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: HomeV2Tokens.softShadow(isDark),
           ),
-        ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            child: Text(
+              '${_index + 1} / ${trips.length}',
+              style: TextStyle(
+                color: isDark ? AppColors.cream : AppColors.inkGray,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -80,31 +86,20 @@ class _EmptyTicket extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return CustomPaint(
-      painter: _TicketBorderPainter(
-        fill: isDark ? HomeV2Tokens.cardDark : AppColors.white,
-        border: isDark ? const Color(0x33FFFFFF) : AppColors.border,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: HomeV2Tokens.softShadow(isDark),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        child: Row(
-          children: [
-            Icon(
-              Icons.confirmation_number_outlined,
-              color: isDark ? AppColors.onSidebarMuted : AppColors.muted,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                context.tr('dashboard.currentTripsEmpty'),
-                style: TextStyle(
-                  color: isDark ? AppColors.onSidebarMuted : AppColors.inkGray,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13.5,
-                ),
-              ),
-            ),
-          ],
+        padding: const EdgeInsets.all(18),
+        child: Text(
+          context.tr('dashboard.currentTripsEmpty'),
+          style: TextStyle(
+            color: isDark ? AppColors.onSidebarMuted : AppColors.inkGray,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
@@ -112,45 +107,68 @@ class _EmptyTicket extends StatelessWidget {
 }
 
 class _Ticket extends StatelessWidget {
-  const _Ticket({required this.trip, this.depth = true});
-
+  const _Ticket({required this.trip});
   final Trip trip;
-  final bool depth;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ref = (trip.reference?.trim().isNotEmpty ?? false)
-        ? trip.reference!.trim()
+    final pickup = (trip.pickupCity?.trim().isNotEmpty ?? false)
+        ? trip.pickupCity!.trim()
         : '—';
-    final route =
-        directionalRouteOf(context, trip.pickupCity, trip.deliveryCity);
+    final delivery = (trip.deliveryCity?.trim().isNotEmpty ?? false)
+        ? trip.deliveryCity!.trim()
+        : '—';
     final driver = trip.driver?.name?.trim();
     final status = context.l10n.status(trip.status);
     final initials = _initials(driver);
+    final fill = isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white;
 
     return HomePressScale(
       onTap: () => context.go('/trips/${trip.id}'),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          boxShadow: depth ? HomeV2Tokens.softShadow(isDark) : null,
-        ),
-        child: CustomPaint(
-          painter: _TicketBorderPainter(
-            fill: isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white,
-            border: isDark ? const Color(0x33FFFFFF) : AppColors.border,
-            accent: HomeV2Tokens.orange,
-          ),
-          child: IntrinsicHeight(
-            child: Row(
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-                    child: Row(
+      child: CustomPaint(
+        painter: _TicketPainter(fill: fill, isDark: isDark),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 6, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _RouteRow(pickup: pickup, delivery: delivery),
+                        ),
+                        const SizedBox(width: 6),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: HomeV2Tokens.orange.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              status,
+                              style: const TextStyle(
+                                color: HomeV2Tokens.orange,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    Row(
                       children: [
                         CircleAvatar(
-                          radius: 22,
+                          radius: 16,
                           backgroundColor:
                               HomeV2Tokens.crimson.withValues(alpha: 0.12),
                           child: Text(
@@ -158,92 +176,63 @@ class _Ticket extends StatelessWidget {
                             style: const TextStyle(
                               color: HomeV2Tokens.crimsonDeep,
                               fontWeight: FontWeight.w800,
-                              fontSize: 13,
+                              fontSize: 11,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                ref,
+                                context.tr('dashboard.driverLabel'),
+                                style: TextStyle(
+                                  color: isDark
+                                      ? AppColors.onSidebarMuted
+                                      : AppColors.muted,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                (driver == null || driver.isEmpty)
+                                    ? '—'
+                                    : driver,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color:
                                       isDark ? AppColors.cream : AppColors.ink,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 13.5,
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                route,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: isDark
-                                      ? AppColors.onSidebarMuted
-                                      : AppColors.inkGray,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              if (driver != null && driver.isNotEmpty) ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  driver,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: isDark
-                                        ? AppColors.onSidebarMuted
-                                        : AppColors.muted,
-                                    fontSize: 11.5,
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),
                       ],
                     ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                width: 12,
+                child: CustomPaint(
+                  painter: _PerforationPainter(
+                    color: isDark ? const Color(0x44FFFFFF) : AppColors.border,
                   ),
                 ),
-                SizedBox(
-                  width: 12,
-                  child: CustomPaint(
-                    painter: _PerforationPainter(
-                      color: isDark
-                          ? const Color(0x44FFFFFF)
-                          : AppColors.border,
-                    ),
-                    child: const SizedBox.expand(),
-                  ),
+              ),
+              const SizedBox(
+                width: 36,
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.muted,
+                  size: 26,
                 ),
-                SizedBox(
-                  width: 76,
-                  child: Center(
-                    child: RotatedBox(
-                      quarterTurns: 3,
-                      child: Text(
-                        status.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: HomeV2Tokens.orange,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 10.5,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -261,96 +250,137 @@ class _Ticket extends StatelessWidget {
   }
 }
 
-class _TicketBorderPainter extends CustomPainter {
-  _TicketBorderPainter({
-    required this.fill,
-    required this.border,
-    this.accent,
-  });
+class _RouteRow extends StatelessWidget {
+  const _RouteRow({required this.pickup, required this.delivery});
+  final String pickup;
+  final String delivery;
 
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final style = TextStyle(
+      color: isDark ? AppColors.cream : AppColors.ink,
+      fontWeight: FontWeight.w800,
+      fontSize: 14,
+    );
+    return Row(
+      children: [
+        Flexible(
+          child: Text(
+            pickup,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                CustomPaint(
+                  size: const Size(double.infinity, 2),
+                  painter: _RouteDashPainter(
+                    color: HomeV2Tokens.orange.withValues(alpha: 0.55),
+                  ),
+                ),
+                const Icon(
+                  Icons.local_shipping_rounded,
+                  size: 16,
+                  color: HomeV2Tokens.orange,
+                ),
+              ],
+            ),
+          ),
+        ),
+        Flexible(
+          child: Text(
+            delivery,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+            style: style,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TicketPainter extends CustomPainter {
+  _TicketPainter({required this.fill, required this.isDark});
   final Color fill;
-  final Color border;
-  final Color? accent;
+  final bool isDark;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final r = RRect.fromRectAndRadius(
-      Offset.zero & size,
-      const Radius.circular(16),
-    );
-    canvas.drawRRect(r, Paint()..color = fill);
-    canvas.drawRRect(
-      r,
-      Paint()
-        ..color = border
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1,
-    );
-    if (accent != null) {
-      canvas.drawRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTWH(0, 0, 5, size.height),
-          topLeft: const Radius.circular(16),
-          bottomLeft: const Radius.circular(16),
-        ),
-        Paint()..color = accent!,
-      );
-    }
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(18));
+    final path = Path()..addRRect(rrect);
     // Side notches
-    final notch = Paint()..color = fill;
-    final notchBorder = Paint()
-      ..color = border
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    void notchAt(double y) {
-      canvas.drawCircle(Offset(0, y), 7, notch);
-      canvas.drawArc(
-        Rect.fromCircle(center: Offset(0, y), radius: 7),
-        -1.2,
-        2.4,
-        false,
-        notchBorder,
-      );
-      canvas.drawCircle(Offset(size.width, y), 7, notch);
-      canvas.drawArc(
-        Rect.fromCircle(center: Offset(size.width, y), radius: 7),
-        1.9,
-        2.4,
-        false,
-        notchBorder,
-      );
-    }
+    path.addOval(
+      Rect.fromCircle(center: Offset(0, size.height * 0.58), radius: 9),
+    );
+    path.addOval(
+      Rect.fromCircle(center: Offset(size.width, size.height * 0.58), radius: 9),
+    );
+    final ticket = Path.combine(PathOperation.difference, Path()..addRRect(rrect), Path()
+      ..addOval(Rect.fromCircle(center: Offset(0, size.height * 0.58), radius: 9))
+      ..addOval(Rect.fromCircle(
+          center: Offset(size.width, size.height * 0.58), radius: 9)));
 
-    notchAt(size.height * 0.5);
+    canvas.drawShadow(ticket, Colors.black.withValues(alpha: 0.25), 10, true);
+    canvas.drawPath(ticket, Paint()..color = fill);
   }
 
   @override
-  bool shouldRepaint(covariant _TicketBorderPainter oldDelegate) =>
-      oldDelegate.fill != fill ||
-      oldDelegate.border != border ||
-      oldDelegate.accent != accent;
+  bool shouldRepaint(covariant _TicketPainter oldDelegate) =>
+      oldDelegate.fill != fill || oldDelegate.isDark != isDark;
 }
 
 class _PerforationPainter extends CustomPainter {
   _PerforationPainter({required this.color});
-
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
+    final p = Paint()
       ..color = color
-      ..strokeWidth = 1.2
-      ..style = PaintingStyle.stroke;
-    const dash = 4.0;
+      ..strokeWidth = 1.3;
     var y = 10.0;
     while (y < size.height - 10) {
-      canvas.drawLine(Offset(size.width / 2, y), Offset(size.width / 2, y + dash), paint);
-      y += dash + 4;
+      canvas.drawLine(Offset(size.width / 2, y), Offset(size.width / 2, y + 4), p);
+      y += 8;
     }
   }
 
   @override
   bool shouldRepaint(covariant _PerforationPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+class _RouteDashPainter extends CustomPainter {
+  _RouteDashPainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 1.6;
+    var x = 0.0;
+    while (x < size.width) {
+      canvas.drawLine(
+        Offset(x, size.height / 2),
+        Offset(x + 4, size.height / 2),
+        p,
+      );
+      x += 8;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RouteDashPainter oldDelegate) =>
       oldDelegate.color != color;
 }
