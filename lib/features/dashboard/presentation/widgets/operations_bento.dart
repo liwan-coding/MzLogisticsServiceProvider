@@ -107,10 +107,13 @@ class _BentoTile extends StatelessWidget {
               ),
               boxShadow: isDark ? null : AppColors.cardShadow,
             ),
+            // Tall hero sits in an unbounded scroll Column — never use Spacer/
+            // Expanded here (unbounded height → RenderFlex crash, blank Home).
             child: Padding(
               padding: EdgeInsets.all(tall ? 16 : 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: tall ? MainAxisSize.min : MainAxisSize.max,
                 children: [
                   Row(
                     children: [
@@ -153,7 +156,8 @@ class _BentoTile extends StatelessWidget {
                         ),
                     ],
                   ),
-                  const Spacer(),
+                  SizedBox(height: tall ? 28 : 12),
+                  if (!tall) const Spacer(),
                   HomeCountUp(
                     value: item.value,
                     style: TextStyle(

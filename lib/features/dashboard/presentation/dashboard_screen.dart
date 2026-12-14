@@ -106,7 +106,6 @@ class DashboardScreen extends ConsumerWidget {
               canTrips: canTrips,
               canQuotations: canQuotations,
             );
-            final empty = _isOperationallyEmpty(data);
             final liveTrips = <Trip>[
               if (transitAsync != null)
                 ...transitAsync.maybeWhen(
@@ -114,6 +113,10 @@ class DashboardScreen extends ConsumerWidget {
                   orElse: () => const <Trip>[],
                 ),
             ];
+            // Empty only when KPI counts are all zero AND there are no live trips
+            // (counts can lag the trips list; never hide trip/bento when either is live).
+            final empty =
+                _isOperationallyEmpty(data) && liveTrips.isEmpty;
 
             var stagger = 0;
             Widget section(Widget child) => HomeSectionStagger(

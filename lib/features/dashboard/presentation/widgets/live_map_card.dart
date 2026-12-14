@@ -48,54 +48,60 @@ class LiveMapCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   const _MapPlaceholder(),
-                  Positioned(
-                    left: 12,
-                    right: 12,
-                    top: 12,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            context.tr('dashboard.liveMapTitle'),
-                            style: const TextStyle(
-                              color: AppColors.cream,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14,
-                            ),
+                  // Single overlay column so title + chips never paint over each other.
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  context.tr('dashboard.liveMapTitle'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.cream,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                context.tr('dashboard.liveMapTap'),
+                                style: TextStyle(
+                                  color:
+                                      AppColors.cream.withValues(alpha: 0.85),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        Text(
-                          context.tr('dashboard.liveMapTap'),
-                          style: TextStyle(
-                            color: AppColors.cream.withValues(alpha: 0.85),
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
+                          const Spacer(),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              _OverlayChip(
+                                label: context.tr('dashboard.inTransit'),
+                                value: inTransit,
+                              ),
+                              _OverlayChip(
+                                label: context.tr('dashboard.unassignedTrips'),
+                                value: unassigned,
+                              ),
+                              _OverlayChip(
+                                label: context.tr('dashboard.activeTrips'),
+                                value: active,
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    left: 12,
-                    right: 12,
-                    bottom: 12,
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        _OverlayChip(
-                          label: context.tr('dashboard.inTransit'),
-                          value: inTransit,
-                        ),
-                        _OverlayChip(
-                          label: context.tr('dashboard.unassignedTrips'),
-                          value: unassigned,
-                        ),
-                        _OverlayChip(
-                          label: context.tr('dashboard.activeTrips'),
-                          value: active,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ],
