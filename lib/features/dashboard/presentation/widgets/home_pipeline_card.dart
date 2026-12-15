@@ -53,7 +53,7 @@ class HomePipelineCard extends StatelessWidget {
         value: snapshot.quotationsPending,
         path: '/quotations',
         color: _stageColors[1],
-        needsAction: true,
+        needsAction: false,
       ),
       _Stage(
         label: context.tr('dashboard.pipelineJobs'),
