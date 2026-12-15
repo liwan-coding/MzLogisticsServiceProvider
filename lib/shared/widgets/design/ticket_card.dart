@@ -30,17 +30,39 @@ class TicketCard extends StatelessWidget {
   }
 }
 
-/// Origin ---truck--- Destination row.
+/// Where the truck sits on the route line.
+enum TicketTruckPhase { atOrigin, inTransit, atDestination }
+
+TicketTruckPhase ticketTruckPhaseFor(String? status) {
+  switch (status) {
+    case 'completed':
+      return TicketTruckPhase.atDestination;
+    case 'in_transit':
+    case 'arrived_at_pickup':
+    case 'loaded':
+    case 'arrived':
+    case 'delivered':
+      return TicketTruckPhase.inTransit;
+    case 'unassigned':
+    case 'assigned':
+    default:
+      return TicketTruckPhase.atOrigin;
+  }
+}
+
+/// Origin ---truck--- Destination row. Truck position/color follows [status].
 class TicketRouteRow extends StatelessWidget {
   const TicketRouteRow({
     super.key,
     required this.origin,
     required this.destination,
+    this.status,
     this.citySize = 15,
   });
 
   final String origin;
   final String destination;
+  final String? status;
   final double citySize;
 
   @override
@@ -51,6 +73,7 @@ class TicketRouteRow extends StatelessWidget {
       fontWeight: FontWeight.w800,
       fontSize: citySize,
     );
+    final phase = ticketTruckPhaseFor(status);
     return Row(
       children: [
         Flexible(
@@ -64,22 +87,7 @@ class TicketRouteRow extends StatelessWidget {
         Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                CustomPaint(
-                  size: const Size(double.infinity, 2),
-                  painter: _DashPainter(
-                    color: HomeV2Tokens.orange.withValues(alpha: 0.55),
-                  ),
-                ),
-                const Icon(
-                  Icons.local_shipping_rounded,
-                  size: 16,
-                  color: HomeV2Tokens.orange,
-                ),
-              ],
-            ),
+            child: _RouteTruckTrack(phase: phase),
           ),
         ),
         Flexible(
@@ -92,6 +100,128 @@ class TicketRouteRow extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _RouteTruckTrack extends StatelessWidget {
+  const _RouteTruckTrack({required this.phase});
+  final TicketTruckPhase phase;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (phase) {
+      TicketTruckPhase.atOrigin => AppColors.muted,
+      TicketTruckPhase.inTransit => HomeV2Tokens.orange,
+      TicketTruckPhase.atDestination => HomeV2Tokens.success,
+    };
+    final dash = switch (phase) {
+      TicketTruckPhase.atOrigin =>
+        AppColors.muted.withValues(alpha: 0.45),
+      TicketTruckPhase.inTransit =>
+        HomeV2Tokens.orange.withValues(alpha: 0.55),
+      TicketTruckPhase.atDestination =>
+        HomeV2Tokens.success.withValues(alpha: 0.5),
+    };
+
+    return SizedBox(
+      height: 20,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          CustomPaint(
+            size: const Size(double.infinity, 2),
+            painter: _DashPainter(color: dash),
+          ),
+          _PhaseTruck(phase: phase, color: color),
+        ],
+      ),
+    );
+  }
+}
+
+class _PhaseTruck extends StatefulWidget {
+  const _PhaseTruck({required this.phase, required this.color});
+  final TicketTruckPhase phase;
+  final Color color;
+
+  @override
+  State<_PhaseTruck> createState() => _PhaseTruckState();
+}
+
+class _PhaseTruckState extends State<_PhaseTruck>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncAnim();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PhaseTruck oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.phase != widget.phase) _syncAnim();
+  }
+
+  void _syncAnim() {
+    final move = widget.phase == TicketTruckPhase.inTransit &&
+        !homeReduceMotion(context);
+    if (move) {
+      if (!_c.isAnimating) _c.repeat(reverse: true);
+    } else {
+      _c.stop();
+      _c.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    // Alignment along the track: start = origin, end = destination.
+    final alignX = switch (widget.phase) {
+      TicketTruckPhase.atOrigin => rtl ? 1.0 : -1.0,
+      TicketTruckPhase.inTransit => 0.0,
+      TicketTruckPhase.atDestination => rtl ? -1.0 : 1.0,
+    };
+
+    Widget icon = Icon(
+      Icons.local_shipping_rounded,
+      size: 16,
+      color: widget.color,
+    );
+
+    if (widget.phase == TicketTruckPhase.inTransit &&
+        !homeReduceMotion(context)) {
+      icon = AnimatedBuilder(
+        animation: _c,
+        builder: (context, child) {
+          final dx = (rtl ? -1 : 1) * (-3 + _c.value * 6);
+          return Transform.translate(offset: Offset(dx, 0), child: child);
+        },
+        child: icon,
+      );
+    }
+
+    return Align(
+      alignment: Alignment(alignX, 0),
+      child: icon,
     );
   }
 }

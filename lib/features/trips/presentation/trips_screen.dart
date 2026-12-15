@@ -275,7 +275,10 @@ class TripsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 16),
                     FilterChipBar(
-                      padding: EdgeInsets.symmetric(horizontal: sidePad),
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 16,
+                        end: 8,
+                      ),
                       chips: [
                         FilterChipSpec(
                           id: 'all',
@@ -752,22 +755,30 @@ class TripListTicket extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          TicketRouteRow(origin: origin, destination: destination),
+          TicketRouteRow(
+            origin: origin,
+            destination: destination,
+            status: trip.status,
+          ),
           const TicketDashedDivider(),
           Row(
             children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: HomeV2Tokens.crimson.withValues(alpha: 0.12),
-                child: Text(
-                  _initials(hasDriver ? driver : null),
-                  style: const TextStyle(
-                    color: HomeV2Tokens.crimsonDeep,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 11,
+              if (hasDriver)
+                CircleAvatar(
+                  radius: 16,
+                  backgroundColor:
+                      HomeV2Tokens.crimson.withValues(alpha: 0.12),
+                  child: Text(
+                    _initials(driver),
+                    style: const TextStyle(
+                      color: HomeV2Tokens.crimsonDeep,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11,
+                    ),
                   ),
-                ),
-              ),
+                )
+              else
+                const _NoDriverAvatar(),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -847,6 +858,62 @@ class TripListTicket extends StatelessWidget {
     return '${list.first.substring(0, 1)}${list.last.substring(0, 1)}'
         .toUpperCase();
   }
+}
+
+class _NoDriverAvatar extends StatelessWidget {
+  const _NoDriverAvatar();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final muted = isDark ? AppColors.onSidebarMuted : AppColors.muted;
+    return SizedBox(
+      width: 32,
+      height: 32,
+      child: CustomPaint(
+        painter: _DashedCirclePainter(color: muted.withValues(alpha: 0.7)),
+        child: Icon(
+          Icons.person_outline_rounded,
+          size: 18,
+          color: muted,
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedCirclePainter extends CustomPainter {
+  _DashedCirclePainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.shortestSide / 2 - 0.7;
+    const dash = 2.8;
+    const gap = 2.2;
+    final circ = 2 * 3.1415926535 * radius;
+    final n = (circ / (dash + gap)).floor();
+    final sweep = (dash / circ) * 2 * 3.1415926535;
+    final step = 2 * 3.1415926535 / n;
+    for (var i = 0; i < n; i++) {
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        i * step,
+        sweep,
+        false,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedCirclePainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _EmptyFiltered extends StatelessWidget {

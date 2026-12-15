@@ -21,12 +21,13 @@ class FilterChipSpec {
   final Widget? leading;
 }
 
-/// Horizontal scroll chip bar (status / city / jobs filters).
+/// Horizontal scroll chip bar with trailing fade hint.
 class FilterChipBar extends StatelessWidget {
   const FilterChipBar({
     super.key,
     required this.chips,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    /// Start padding stays 16; end gets room for the fade.
+    this.padding = const EdgeInsetsDirectional.only(start: 16, end: 8),
   });
 
   final List<FilterChipSpec> chips;
@@ -34,14 +35,43 @@ class FilterChipBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fadeColor = isDark ? const Color(0xFF121014) : AppColors.surface;
+
     return SizedBox(
       height: 40,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: padding,
-        itemCount: chips.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (context, i) => _Chip(spec: chips[i]),
+      child: Stack(
+        children: [
+          ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: padding,
+            itemCount: chips.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (context, i) => _Chip(spec: chips[i]),
+          ),
+          PositionedDirectional(
+            top: 0,
+            bottom: 0,
+            end: 0,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: AlignmentDirectional.centerStart,
+                    end: AlignmentDirectional.centerEnd,
+                    colors: [
+                      fadeColor.withValues(alpha: 0),
+                      fadeColor.withValues(alpha: 0.85),
+                      fadeColor,
+                    ],
+                    stops: const [0.0, 0.45, 1.0],
+                  ),
+                ),
+                child: const SizedBox(width: 28),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
