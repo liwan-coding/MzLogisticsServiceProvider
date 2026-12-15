@@ -78,28 +78,11 @@ class HomePipelineCard extends StatelessWidget {
       ),
     ];
 
-    Widget stepper = Stack(
+    Widget stepper = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Positioned(
-          left: 28,
-          right: 28,
-          top: 23,
-          child: CustomPaint(
-            size: const Size(double.infinity, 2),
-            painter: _ConnectorPainter(
-              color: isDark
-                  ? const Color(0x33FFFFFF)
-                  : const Color(0x40F97316),
-            ),
-          ),
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final stage in stages)
-              Expanded(child: _CountNode(stage: stage)),
-          ],
-        ),
+        for (final stage in stages)
+          Expanded(child: _CountNode(stage: stage)),
       ],
     );
 
@@ -169,29 +152,6 @@ class _Stage {
   final String path;
   final Color color;
   final bool needsAction;
-}
-
-class _ConnectorPainter extends CustomPainter {
-  _ConnectorPainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    var x = 0.0;
-    while (x < size.width) {
-      final end = (x + 5).clamp(0.0, size.width);
-      canvas.drawLine(Offset(x, 1), Offset(end, 1), paint);
-      x += 10;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ConnectorPainter oldDelegate) =>
-      oldDelegate.color != color;
 }
 
 class _CountNode extends StatelessWidget {
