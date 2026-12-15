@@ -28,7 +28,8 @@ abstract final class FloatingNavMetrics {
   }
 }
 
-/// Top chrome row for seamless gradient headers (logo + actions).
+/// Top chrome row for seamless gradient headers.
+/// LTR: logo at start, bell+language at end. RTL mirrors via Directionality.
 class GradientHeaderChrome extends ConsumerWidget {
   const GradientHeaderChrome({super.key});
 
@@ -37,6 +38,9 @@ class GradientHeaderChrome extends ConsumerWidget {
     final session = ref.watch(sessionProvider);
     return Row(
       children: [
+        // Light wordmark on gradient — no container (matches Home onDark mark).
+        const BrandMark(size: 26, wordmark: true, onDark: true),
+        const Spacer(),
         if (!session.isAccountRestricted)
           _ChromeIcon(
             tooltip: context.tr('nav.notifications'),
@@ -50,22 +54,12 @@ class GradientHeaderChrome extends ConsumerWidget {
           onPressed: () =>
               ref.read(localeControllerProvider.notifier).toggle(),
         ),
-        const Spacer(),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.cream,
-            borderRadius: BorderRadius.all(Radius.circular(12)),
-          ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: BrandMark(size: 26, wordmark: true),
-          ),
-        ),
       ],
     );
   }
 }
 
+/// Translucent white circle action — same as Home mesh hero `_RoundAction`.
 class _ChromeIcon extends StatelessWidget {
   const _ChromeIcon({
     required this.tooltip,
@@ -82,15 +76,15 @@ class _ChromeIcon extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: AppColors.cream.withValues(alpha: 0.95),
+        color: Colors.white.withValues(alpha: 0.22),
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onPressed,
           child: SizedBox(
-            width: 36,
-            height: 36,
-            child: Icon(icon, size: 18, color: AppColors.burgundyDeep),
+            width: 40,
+            height: 40,
+            child: Icon(icon, color: AppColors.cream, size: 20),
           ),
         ),
       ),
