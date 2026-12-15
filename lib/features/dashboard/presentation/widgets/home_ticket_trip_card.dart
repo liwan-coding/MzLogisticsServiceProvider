@@ -46,14 +46,14 @@ class _TicketPagerState extends State<_TicketPager> {
       children: [
         SizedBox(
           // Extra vertical room so the notched ticket isn't clipped into a hard rect.
-          height: 128,
+          height: 124,
           child: PageView.builder(
             controller: _controller,
             clipBehavior: Clip.none,
             itemCount: trips.length,
             onPageChanged: (i) => setState(() => _index = i),
             itemBuilder: (context, i) => Padding(
-              padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
+              padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
               child: _Ticket(trip: trips[i]),
             ),
           ),
@@ -136,6 +136,7 @@ class _Ticket extends StatelessWidget {
             children: [
               Expanded(
                 child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(

@@ -305,102 +305,100 @@ class _WalletCard extends StatelessWidget {
               gradient: item.gradient,
               borderRadius: BorderRadius.circular(24),
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: Stack(
-                children: [
-                  // Vector watermark — inset inside bounds, soft white.
-                  PositionedDirectional(
-                    end: 12,
-                    bottom: 10,
-                    child: IgnorePointer(
-                      child: Icon(
-                        item.icon,
-                        size: 42,
-                        color: AppColors.white.withValues(alpha: 0.11),
-                      ),
+            // No ClipRRect — watermark stays fully visible at 16px inset.
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                PositionedDirectional(
+                  end: 16,
+                  bottom: 16,
+                  child: IgnorePointer(
+                    child: Icon(
+                      item.icon,
+                      size: 42,
+                      color: AppColors.white.withValues(alpha: 0.11),
                     ),
                   ),
-                  if (showContent)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
-                      child: Row(
-                        children: [
-                          HomeCountUp(
-                            value: item.value,
-                            style: const TextStyle(
-                              color: AppColors.white,
-                              fontSize: 40,
-                              fontWeight: FontWeight.w900,
-                              height: 1,
-                            ),
+                ),
+                if (showContent)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+                    child: Row(
+                      children: [
+                        HomeCountUp(
+                          value: item.value,
+                          style: const TextStyle(
+                            color: AppColors.white,
+                            fontSize: 40,
+                            fontWeight: FontWeight.w900,
+                            height: 1,
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: AppColors.white,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 14,
-                                  ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  item.helper,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color:
-                                        AppColors.white.withValues(alpha: 0.86),
-                                    fontWeight: FontWeight.w500,
-                                    fontSize: 12,
-                                    height: 1.2,
-                                  ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                item.helper,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color:
+                                      AppColors.white.withValues(alpha: 0.86),
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 12,
+                                  height: 1.2,
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 36),
-                            child: Material(
-                              color: AppColors.white,
+                        ),
+                        const SizedBox(width: 8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 36),
+                          child: Material(
+                            color: AppColors.white,
+                            borderRadius: BorderRadius.circular(999),
+                            child: InkWell(
+                              // Collapsed deck: let the stack absorb taps to expand.
+                              onTap: interactive
+                                  ? () => context.go(item.path)
+                                  : null,
                               borderRadius: BorderRadius.circular(999),
-                              child: InkWell(
-                                // Collapsed deck: let the stack absorb taps to expand.
-                                onTap: interactive
-                                    ? () => context.go(item.path)
-                                    : null,
-                                borderRadius: BorderRadius.circular(999),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 8,
-                                  ),
-                                  child: Text(
-                                    item.cta,
-                                    style: TextStyle(
-                                      color: item.gradient.colors.last,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 12.5,
-                                    ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 8,
+                                ),
+                                child: Text(
+                                  item.cta,
+                                  style: TextStyle(
+                                    color: item.gradient.colors.last,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12.5,
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         ),

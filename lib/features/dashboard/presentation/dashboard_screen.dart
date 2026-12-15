@@ -37,6 +37,9 @@ class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   static const double _headerOverlap = 36;
+  /// Keep in sync with `_MobileNav.barHeight` / `bottomGap` in app_shell.dart.
+  static const double _floatingNavBarHeight = 58;
+  static const double _floatingNavBottomGap = 10;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -116,6 +119,12 @@ class DashboardScreen extends ConsumerWidget {
 
               final name = _firstName(context, session);
               final greetingOnly = context.tr(_greetingKeyShort());
+              // Floating glass nav: bar 58 + gap 10 + safe area + 24 breath.
+              // (+ overlap) cancels Transform.translate so wallet never sits under nav.
+              final bottomClearance = MediaQuery.viewPaddingOf(context).bottom +
+                  _floatingNavBarHeight +
+                  _floatingNavBottomGap +
+                  24;
 
               return Column(
                 mainAxisSize: MainAxisSize.min,
@@ -147,8 +156,7 @@ class DashboardScreen extends ConsumerWidget {
                           const SizedBox(height: 18),
                           section(HomePipelineCard(snapshot: data)),
                           if (canTrips) ...[
-                            // Journey → live strip: match other section gaps (20–24).
-                            const SizedBox(height: 22),
+                            const SizedBox(height: 24),
                             section(HomeLiveStrip(activeTrips: data.tripsActive)),
                           ],
                           if (walletItems.isNotEmpty) ...[
@@ -159,7 +167,7 @@ class DashboardScreen extends ConsumerWidget {
                             const SizedBox(height: 16),
                             section(const HomeAllClearParcel()),
                           ],
-                          const SizedBox(height: 16 + _headerOverlap),
+                          SizedBox(height: _headerOverlap + bottomClearance),
                         ],
                       ),
                     ),
