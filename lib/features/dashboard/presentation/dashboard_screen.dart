@@ -259,6 +259,7 @@ class DashboardScreen extends ConsumerWidget {
       asCard: true,
       activeTrips: canTrips ? data.tripsActive : null,
       stepperMaxWidth: HomeLayout.stepperMax,
+      expand: desktop,
     );
 
     final tickets = canTrips
@@ -308,22 +309,19 @@ class DashboardScreen extends ConsumerWidget {
                         ],
                       );
                     }
-                    return IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            flex: 7,
-                            child: tickets,
-                          ),
-                          SizedBox(width: gap),
-                          Expanded(
-                            flex: 5,
-                            child: journey,
-                          ),
-                        ],
-                      ),
+                    // Fixed row height avoids IntrinsicHeight + Expanded crashes.
+                    final rowH = desktop ? 240.0 : null;
+                    final row = Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(flex: 7, child: tickets),
+                        SizedBox(width: gap),
+                        Expanded(flex: 5, child: journey),
+                      ],
                     );
+                    return rowH == null
+                        ? IntrinsicHeight(child: row)
+                        : SizedBox(height: rowH, child: row);
                   },
                 ),
               ),

@@ -19,12 +19,15 @@ class HomePipelineCard extends StatelessWidget {
     this.asCard = false,
     this.activeTrips,
     this.stepperMaxWidth,
+    /// Fill equal-height row cell (desktop); live strip pins to bottom.
+    this.expand = false,
   });
 
   final DashboardSnapshot snapshot;
   final bool asCard;
   final int? activeTrips;
   final double? stepperMaxWidth;
+  final bool expand;
 
   /// Furthest in-progress stage: On the road > Jobs > Quotes > Requests > Done.
   int _currentIndex(List<_Stage> stages) {
@@ -137,7 +140,7 @@ class HomePipelineCard extends StatelessWidget {
               context.tr('dashboard.journeyProgress'),
               style: TextStyle(
                 color: isDark ? AppColors.cream : AppColors.ink,
-                fontSize: 16,
+                fontSize: expand ? 18 : 16,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -150,7 +153,8 @@ class HomePipelineCard extends StatelessWidget {
         // is exactly the SizedBox between sections in dashboard_screen.
         stepper,
         if (asCard && activeTrips != null) ...[
-          const SizedBox(height: 20),
+          if (expand) const Spacer() else const SizedBox(height: 20),
+          if (expand) const SizedBox(height: 16),
           HomeLiveStrip(activeTrips: activeTrips!),
         ],
       ],
@@ -158,7 +162,7 @@ class HomePipelineCard extends StatelessWidget {
 
     if (!asCard) return column;
 
-    return DecoratedBox(
+    final card = DecoratedBox(
       decoration: BoxDecoration(
         color: isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white,
         borderRadius: BorderRadius.circular(24),
@@ -172,6 +176,8 @@ class HomePipelineCard extends StatelessWidget {
         child: column,
       ),
     );
+
+    return expand ? SizedBox.expand(child: card) : card;
   }
 }
 

@@ -122,9 +122,7 @@ class _TicketPagerState extends State<_TicketPager> {
                 wide ? 6 : 4,
                 6,
               ),
-              child: widget.fillHeight
-                  ? SizedBox.expand(child: ticket)
-                  : ticket,
+              child: ticket,
             );
           },
         ),
@@ -185,22 +183,13 @@ class _TicketPagerState extends State<_TicketPager> {
           ]
         : const <Widget>[];
 
-    if (widget.fillHeight) {
-      return Column(
-        children: [
-          Expanded(child: pager),
-          ...chrome,
-        ],
-      );
-    }
+    // Fixed pager height — never Expanded inside IntrinsicHeight parents.
+    final pagerH = widget.fillHeight ? 188.0 : (wide ? 136.0 : 124.0);
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          // Extra vertical room so the notched ticket isn't clipped into a hard rect.
-          height: wide ? 136 : 124,
-          child: pager,
-        ),
+        SizedBox(height: pagerH, child: pager),
         // Mobile unchanged: always show 1/N pill. Wide: only when multi.
         ...chrome,
       ],
