@@ -235,13 +235,38 @@ class _GradientHeaderDelegate extends SliverPersistentHeaderDelegate {
   static const double _chromeH = 40;
   static const double _searchH = 48;
   static const double _padX = 20;
+  static const double _padBottom = 14;
+  static const double _padTopExtra = 8;
+
+  /// Collapsed: chrome + compact titles + search — with slack so text metrics
+  /// never overflow (was short by ~9px → yellow/black stripe).
+  @override
+  double get minExtent =>
+      topInset +
+      _padTopExtra +
+      _chromeH +
+      8 + // gap under chrome
+      16 + // "Trips" line
+      4 +
+      24 + // count line
+      10 + // gap above search
+      _searchH +
+      _padBottom;
 
   @override
   double get maxExtent =>
-      topInset + 8 + _chromeH + 14 + 18 + 4 + 38 + 6 + 40 + 16 + _searchH + 18;
-
-  @override
-  double get minExtent => topInset + 8 + _chromeH + 10 + 22 + 10 + _searchH + 14;
+      topInset +
+      _padTopExtra +
+      _chromeH +
+      14 +
+      18 + // title
+      4 +
+      40 + // big count
+      8 +
+      44 + // description (2 lines)
+      16 +
+      _searchH +
+      _padBottom;
 
   @override
   Widget build(
@@ -253,8 +278,7 @@ class _GradientHeaderDelegate extends SliverPersistentHeaderDelegate {
     final t = (shrinkOffset / range).clamp(0.0, 1.0);
     final countSize = lerpDouble(34, 20, t)!;
     final titleSize = lerpDouble(15, 12, t)!;
-    final descOpacity = (1.0 - t * 1.35).clamp(0.0, 1.0);
-    final titleOpacity = (1.0 - t * 0.5).clamp(0.55, 1.0);
+    final descFactor = (1.0 - t * 1.25).clamp(0.0, 1.0);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -262,73 +286,112 @@ class _GradientHeaderDelegate extends SliverPersistentHeaderDelegate {
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
       ),
-      child: SizedBox.expand(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: HomeV2Tokens.meshHero,
-            borderRadius: BorderRadius.vertical(
-              bottom: Radius.circular(bottomRadius),
-            ),
-            boxShadow: t > 0.4
-                ? const [
-                    BoxShadow(
-                      color: Color(0x22000000),
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(_padX, topInset + 8, _padX, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(height: _chromeH, child: chrome),
-                SizedBox(height: lerpDouble(14, 10, t)),
-                Opacity(
-                  opacity: titleOpacity,
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      color: AppColors.cream.withValues(alpha: 0.92),
-                      fontSize: titleSize,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                SizedBox(height: lerpDouble(4, 2, t)),
-                Text(
-                  countLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColors.white,
-                    fontSize: countSize,
-                    fontWeight: FontWeight.w900,
-                    height: 1.1,
-                  ),
-                ),
-                if (descOpacity > 0.02) ...[
-                  SizedBox(height: lerpDouble(6, 0, t)),
-                  Opacity(
-                    opacity: descOpacity,
-                    child: Text(
-                      description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppColors.cream.withValues(alpha: 0.82),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        height: 1.35,
+      child: ClipRect(
+        child: SizedBox.expand(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: HomeV2Tokens.meshHero,
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(bottomRadius),
+              ),
+              boxShadow: t > 0.4
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x22000000),
+                        blurRadius: 12,
+                        offset: Offset(0, 4),
                       ),
+                    ]
+                  : null,
+            ),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                _padX,
+                topInset + _padTopExtra,
+                _padX,
+                _padBottom,
+              ),
+              child: Stack(
+                children: [
+                  // Titles collapse upward; search stays pinned to bottom.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    bottom: _searchH + 10,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          height: _chromeH,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: chrome,
+                          ),
+                        ),
+                        SizedBox(height: lerpDouble(14, 8, t)),
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.cream.withValues(alpha: 0.92),
+                            fontSize: titleSize,
+                            fontWeight: FontWeight.w700,
+                            height: 1.15,
+                          ),
+                        ),
+                        SizedBox(height: lerpDouble(4, 2, t)),
+                        Text(
+                          countLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.white,
+                            fontSize: countSize,
+                            fontWeight: FontWeight.w900,
+                            height: 1.1,
+                          ),
+                        ),
+                        // Collapse height (not just opacity) so layout shrinks.
+                        ClipRect(
+                          child: Align(
+                            alignment: Alignment.topCenter,
+                            heightFactor: descFactor,
+                            child: Opacity(
+                              opacity: descFactor,
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  top: lerpDouble(8, 0, t)!,
+                                ),
+                                child: Text(
+                                  description,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: AppColors.cream
+                                        .withValues(alpha: 0.82),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: _searchH,
+                    child: search,
                   ),
                 ],
-                const Spacer(),
-                search,
-              ],
+              ),
             ),
           ),
         ),
@@ -345,6 +408,10 @@ class _GradientHeaderDelegate extends SliverPersistentHeaderDelegate {
         bottomRadius != oldDelegate.bottomRadius;
   }
 }
+
+/// Local alias so the class name stays clear in diffs.
+typedef SpersistentHeaderDelegateFix = SpersistentHeaderDelegate;
+
 
 /// White rounded search field for [GradientHeader].
 class GradientSearchField extends StatelessWidget {
