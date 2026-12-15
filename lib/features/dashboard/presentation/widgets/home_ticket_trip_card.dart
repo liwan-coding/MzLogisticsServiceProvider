@@ -45,13 +45,15 @@ class _TicketPagerState extends State<_TicketPager> {
     return Column(
       children: [
         SizedBox(
-          height: 128,
+          // Extra vertical room so the notched ticket isn't clipped into a hard rect.
+          height: 140,
           child: PageView.builder(
             controller: _controller,
+            clipBehavior: Clip.none,
             itemCount: trips.length,
             onPageChanged: (i) => setState(() => _index = i),
             itemBuilder: (context, i) => Padding(
-              padding: const EdgeInsets.fromLTRB(2, 2, 2, 6),
+              padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
               child: _Ticket(trip: trips[i]),
             ),
           ),
@@ -330,15 +332,18 @@ class _TicketPainter extends CustomPainter {
       ..addOval(Rect.fromCircle(
           center: Offset(size.width, size.height * 0.58), radius: 9)));
 
-    // Depth reserved for the main trip ticket (other Home cards stay flatter).
-    canvas.drawShadow(ticket, Colors.black.withValues(alpha: 0.34), 20, true);
+    // No drawShadow — PageView/parent clips make it a rectangular box under
+    // the notches. Depth comes from a soft path-following stroke only.
     canvas.drawPath(ticket, Paint()..color = fill);
+    final border = isDark
+        ? const Color(0x44FFFFFF)
+        : HomeV2Tokens.orange.withValues(alpha: 0.42);
     canvas.drawPath(
       ticket,
       Paint()
-        ..color = HomeV2Tokens.orange.withValues(alpha: 0.58)
+        ..color = border
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.9,
+        ..strokeWidth = 1.4,
     );
   }
 
