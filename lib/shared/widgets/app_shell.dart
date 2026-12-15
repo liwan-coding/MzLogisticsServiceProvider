@@ -220,6 +220,10 @@ class AppShell extends ConsumerWidget {
     final desktop = Breakpoints.isDesktop(context);
     final isDashboardHome =
         location == '/dashboard' || location == '/' || location.isEmpty;
+    // List screens that own a seamless in-body GradientHeader (no shell chrome).
+    final isSeamlessHeader = isDashboardHome ||
+        location == '/trips' ||
+        location == '/trips/';
 
     if (desktop) {
       return Scaffold(
@@ -229,8 +233,8 @@ class AppShell extends ConsumerWidget {
             Expanded(
               child: Column(
                 children: [
-                  // Home owns its gradient greeting header.
-                  if (!isDashboardHome) _TopBar(location: location),
+                  // Seamless screens own their gradient header chrome.
+                  if (!isSeamlessHeader) _TopBar(location: location),
                   Expanded(
                     child: ColoredBox(
                       color: AppColors.surface,
@@ -247,8 +251,8 @@ class AppShell extends ConsumerWidget {
 
     final mobileTabs = _mobileTabs(items);
     final currentIndex = _mobileIndex(mobileTabs, location);
-    // Home uses in-body HomeGradientHeader (no duplicate AppBar).
-    final showAppBar = size.width >= 160 && !isDashboardHome;
+    // Seamless screens use in-body GradientHeader (no duplicate AppBar).
+    final showAppBar = size.width >= 160 && !isSeamlessHeader;
     final showAppBarActions = size.width >= 280;
     final parent = _parentPath(location);
     final visual = PageVisuals.of(location);

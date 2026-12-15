@@ -12,7 +12,6 @@ import '../../../shared/models/job.dart';
 import '../../../shared/models/trip.dart';
 import '../../../shared/providers/session_provider.dart';
 import '../../../shared/samples/sample_filters.dart';
-import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/design/filter_chip_bar.dart';
 import '../../../shared/widgets/design/gradient_header.dart';
@@ -187,205 +186,251 @@ class TripsScreen extends ConsumerWidget {
     final jobLabel = ref.watch(tripJobLabelProvider);
     final asyncTrips = ref.watch(tripsProvider);
 
+    final bottomPad = FloatingNavMetrics.contentBottomPadding(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final band = HomeLayout.bandFor(width);
+    final desktop = band == HomeBand.desktop;
+    final cols = desktop
+        ? (width >= 1400 ? 3 : 2)
+        : (band == HomeBand.tablet ? 2 : 1);
+    final sidePad = desktop
+        ? HomeLayout.sidePadDesktop
+        : (band == HomeBand.tablet ? HomeLayout.sidePadTablet : 16.0);
+
     return RefreshIndicator(
       color: HomeV2Tokens.brand,
+      displacement: 80,
       onRefresh: () async {
         ref.invalidate(tripsProvider);
         await ref.read(tripsProvider.future);
       },
-      child: AppPage(
-        edgeToEdge: true,
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        child: asyncTrips.when(
-          skipLoadingOnReload: true,
-          loading: () => const Padding(
-            padding: EdgeInsets.only(top: 120),
-            child: LoadingState(),
-          ),
-          error: (error, _) => Padding(
-            padding: const EdgeInsets.fromLTRB(16, 80, 16, 24),
-            child: ErrorState(
-              message: context.tr('common.error'),
-              onRetry: () => ref.invalidate(tripsProvider),
+      child: asyncTrips.when(
+        skipLoadingOnReload: true,
+        loading: () => CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            GradientHeaderSliver(
+              title: context.tr('trips.title'),
+              countLabel: context.tr('trips.resultCountOther', {'count': '…'}),
+              description: context.tr('trips.listDescription'),
+              chrome: const GradientHeaderChrome(),
+              search: GradientSearchField(
+                hint: context.tr('common.searchReference'),
+                onChanged: (_) {},
+              ),
             ),
-          ),
-          data: (page) {
-            final loaded = page.items;
-            final sorted = _sortedTrips(loaded);
-            final active = sorted.where((t) => !_isCompleted(t.status)).toList();
-            final completed =
-                sorted.where((t) => _isCompleted(t.status)).toList();
+            const SliverFillRemaining(child: LoadingState()),
+          ],
+        ),
+        error: (error, _) => CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            GradientHeaderSliver(
+              title: context.tr('trips.title'),
+              countLabel: context.tr('trips.title'),
+              description: context.tr('trips.listDescription'),
+              chrome: const GradientHeaderChrome(),
+              search: GradientSearchField(
+                hint: context.tr('common.searchReference'),
+                onChanged: (_) {},
+              ),
+            ),
+            SliverFillRemaining(
+              child: ErrorState(
+                message: context.tr('common.error'),
+                onRetry: () => ref.invalidate(tripsProvider),
+              ),
+            ),
+          ],
+        ),
+        data: (page) {
+          final loaded = page.items;
+          final sorted = _sortedTrips(loaded);
+          final active =
+              sorted.where((t) => !_isCompleted(t.status)).toList();
+          final completed =
+              sorted.where((t) => _isCompleted(t.status)).toList();
 
-            int countOf(bool Function(Trip) test) =>
-                loaded.where(test).length;
+          int countOf(bool Function(Trip) test) => loaded.where(test).length;
 
-            final allCount = loaded.length;
-            final unassignedCount =
-                countOf((t) => t.status == 'unassigned');
-            final assignedCount = countOf((t) => t.status == 'assigned');
-            final inTransitCount = countOf(
-              (t) =>
-                  t.status == 'in_transit' ||
-                  t.status == 'arrived_at_pickup' ||
-                  t.status == 'loaded' ||
-                  t.status == 'arrived' ||
-                  t.status == 'delivered',
-            );
-            final completedCount =
-                countOf((t) => _isCompleted(t.status));
+          final allCount = loaded.length;
+          final unassignedCount = countOf((t) => t.status == 'unassigned');
+          final assignedCount = countOf((t) => t.status == 'assigned');
+          final inTransitCount = countOf(
+            (t) =>
+                t.status == 'in_transit' ||
+                t.status == 'arrived_at_pickup' ||
+                t.status == 'loaded' ||
+                t.status == 'arrived' ||
+                t.status == 'delivered',
+          );
+          final completedCount = countOf((t) => _isCompleted(t.status));
+          final filteredEmpty = sorted.isEmpty && _hasFilters(ref);
+          final countLabel = context.tr(
+            page.total == 1
+                ? 'trips.resultCountOne'
+                : 'trips.resultCountOther',
+            {'count': '${page.total}'},
+          );
 
-            final width = MediaQuery.sizeOf(context).width;
-            final band = HomeLayout.bandFor(width);
-            final desktop = band == HomeBand.desktop;
-            final cols = desktop
-                ? (width >= 1400 ? 3 : 2)
-                : (band == HomeBand.tablet ? 2 : 1);
-            final sidePad = desktop
-                ? HomeLayout.sidePadDesktop
-                : (band == HomeBand.tablet ? HomeLayout.sidePadTablet : 16.0);
+          final chips = [
+            FilterChipSpec(
+              id: 'all',
+              label: context.tr('trips.filterAll'),
+              count: allCount,
+              selected: statusFilter == null,
+              onTap: () {
+                ref.read(tripStatusProvider.notifier).state = null;
+                ref.read(tripPageProvider.notifier).state = 1;
+              },
+            ),
+            FilterChipSpec(
+              id: 'unassigned',
+              label: context.l10n.status('unassigned'),
+              count: unassignedCount,
+              selected: statusFilter == 'unassigned',
+              onTap: () {
+                ref.read(tripStatusProvider.notifier).state = 'unassigned';
+                ref.read(tripPageProvider.notifier).state = 1;
+              },
+            ),
+            FilterChipSpec(
+              id: 'assigned',
+              label: context.l10n.status('assigned'),
+              count: assignedCount,
+              selected: statusFilter == 'assigned',
+              onTap: () {
+                ref.read(tripStatusProvider.notifier).state = 'assigned';
+                ref.read(tripPageProvider.notifier).state = 1;
+              },
+            ),
+            FilterChipSpec(
+              id: 'in_transit',
+              label: context.l10n.status('in_transit'),
+              count: inTransitCount,
+              selected: statusFilter == 'in_transit',
+              onTap: () {
+                ref.read(tripStatusProvider.notifier).state = 'in_transit';
+                ref.read(tripPageProvider.notifier).state = 1;
+              },
+            ),
+            FilterChipSpec(
+              id: 'completed',
+              label: context.l10n.status('completed'),
+              count: completedCount,
+              selected: statusFilter == 'completed',
+              onTap: () {
+                ref.read(tripStatusProvider.notifier).state = 'completed';
+                ref.read(tripPageProvider.notifier).state = 1;
+              },
+            ),
+            FilterChipSpec(
+              id: 'city',
+              label: cityFilter.trim().isEmpty
+                  ? context.tr('common.city')
+                  : cityFilter.trim(),
+              selected: cityFilter.trim().isNotEmpty,
+              leading: Icon(
+                Icons.place_outlined,
+                size: 16,
+                color: cityFilter.trim().isNotEmpty
+                    ? AppColors.white
+                    : HomeV2Tokens.brand,
+              ),
+              onTap: () => _pickCity(context, ref),
+            ),
+            if (canFilterByJob)
+              FilterChipSpec(
+                id: 'job',
+                label: jobLabel?.trim().isNotEmpty == true
+                    ? jobLabel!
+                    : context.tr('common.job'),
+                selected: jobId != null,
+                leading: Icon(
+                  Icons.work_outline_rounded,
+                  size: 16,
+                  color:
+                      jobId != null ? AppColors.white : HomeV2Tokens.brand,
+                ),
+                onTap: () => _pickJob(context, ref),
+              ),
+          ];
 
-            final filteredEmpty = sorted.isEmpty && _hasFilters(ref);
-
-            return Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints:
-                    const BoxConstraints(maxWidth: HomeLayout.contentMax),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    GradientHeader(
-                      title: context.tr('trips.title'),
-                      countLabel: context.tr(
-                        page.total == 1
-                            ? 'trips.resultCountOne'
-                            : 'trips.resultCountOther',
-                        {'count': '${page.total}'},
-                      ),
-                      description: context.tr('trips.listDescription'),
-                      search: GradientSearchField(
-                        hint: context.tr('common.searchReference'),
-                        onChanged: (value) {
-                          ref.read(tripSearchProvider.notifier).state = value;
-                          ref.read(tripPageProvider.notifier).state = 1;
-                        },
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: HomeLayout.contentMax),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                slivers: [
+                  GradientHeaderSliver(
+                    title: context.tr('trips.title'),
+                    countLabel: countLabel,
+                    description: context.tr('trips.listDescription'),
+                    chrome: const GradientHeaderChrome(),
+                    search: GradientSearchField(
+                      hint: context.tr('common.searchReference'),
+                      onChanged: (value) {
+                        ref.read(tripSearchProvider.notifier).state = value;
+                        ref.read(tripPageProvider.notifier).state = 1;
+                      },
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: FilterChipBar(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: 16,
+                          end: 8,
+                        ),
+                        chips: chips,
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    FilterChipBar(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: 16,
-                        end: 8,
-                      ),
-                      chips: [
-                        FilterChipSpec(
-                          id: 'all',
-                          label: context.tr('trips.filterAll'),
-                          count: allCount,
-                          selected: statusFilter == null,
-                          onTap: () {
-                            ref.read(tripStatusProvider.notifier).state = null;
-                            ref.read(tripPageProvider.notifier).state = 1;
-                          },
+                  ),
+                  if (filteredEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          sidePad,
+                          24,
+                          sidePad,
+                          bottomPad,
                         ),
-                        FilterChipSpec(
-                          id: 'unassigned',
-                          label: context.l10n.status('unassigned'),
-                          count: unassignedCount,
-                          selected: statusFilter == 'unassigned',
-                          onTap: () {
-                            ref.read(tripStatusProvider.notifier).state =
-                                'unassigned';
-                            ref.read(tripPageProvider.notifier).state = 1;
-                          },
-                        ),
-                        FilterChipSpec(
-                          id: 'assigned',
-                          label: context.l10n.status('assigned'),
-                          count: assignedCount,
-                          selected: statusFilter == 'assigned',
-                          onTap: () {
-                            ref.read(tripStatusProvider.notifier).state =
-                                'assigned';
-                            ref.read(tripPageProvider.notifier).state = 1;
-                          },
-                        ),
-                        FilterChipSpec(
-                          id: 'in_transit',
-                          label: context.l10n.status('in_transit'),
-                          count: inTransitCount,
-                          selected: statusFilter == 'in_transit',
-                          onTap: () {
-                            ref.read(tripStatusProvider.notifier).state =
-                                'in_transit';
-                            ref.read(tripPageProvider.notifier).state = 1;
-                          },
-                        ),
-                        FilterChipSpec(
-                          id: 'completed',
-                          label: context.l10n.status('completed'),
-                          count: completedCount,
-                          selected: statusFilter == 'completed',
-                          onTap: () {
-                            ref.read(tripStatusProvider.notifier).state =
-                                'completed';
-                            ref.read(tripPageProvider.notifier).state = 1;
-                          },
-                        ),
-                        FilterChipSpec(
-                          id: 'city',
-                          label: cityFilter.trim().isEmpty
-                              ? context.tr('common.city')
-                              : cityFilter.trim(),
-                          selected: cityFilter.trim().isNotEmpty,
-                          leading: Icon(
-                            Icons.place_outlined,
-                            size: 16,
-                            color: cityFilter.trim().isNotEmpty
-                                ? AppColors.white
-                                : HomeV2Tokens.brand,
-                          ),
-                          onTap: () => _pickCity(context, ref),
-                        ),
-                        if (canFilterByJob)
-                          FilterChipSpec(
-                            id: 'job',
-                            label: jobLabel?.trim().isNotEmpty == true
-                                ? jobLabel!
-                                : context.tr('common.job'),
-                            selected: jobId != null,
-                            leading: Icon(
-                              Icons.work_outline_rounded,
-                              size: 16,
-                              color: jobId != null
-                                  ? AppColors.white
-                                  : HomeV2Tokens.brand,
-                            ),
-                            onTap: () => _pickJob(context, ref),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    if (filteredEmpty)
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(sidePad, 24, sidePad, 40),
                         child: _EmptyFiltered(
                           onClear: () => _clearFilters(ref),
                         ),
-                      )
-                    else if (sorted.isEmpty)
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(sidePad, 24, sidePad, 40),
+                      ),
+                    )
+                  else if (sorted.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          sidePad,
+                          24,
+                          sidePad,
+                          bottomPad,
+                        ),
                         child: EmptyState(
                           message: context.tr('trips.empty'),
                           icon: Icons.route_outlined,
                         ),
-                      )
-                    else
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(sidePad, 0, sidePad, 32),
+                      ),
+                    )
+                  else ...[
+                    // Shell already injects float clearance into MediaQuery.padding;
+                    // use viewPadding-based inset so Completed + last ticket clear nav.
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        sidePad,
+                        16,
+                        sidePad,
+                        page.lastPage > 1 ? 16 : bottomPad,
+                      ),
+                      sliver: SliverToBoxAdapter(
                         child: _TripTicketGrid(
                           active: active,
                           completed: completed,
@@ -395,22 +440,30 @@ class TripsScreen extends ConsumerWidget {
                               showAssignSheet(context, ref, trip: trip),
                         ),
                       ),
-                    if (page.lastPage > 1 && sorted.isNotEmpty)
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(sidePad, 0, sidePad, 48),
-                        child: _Pager(
-                          current: page.currentPage,
-                          last: page.lastPage,
-                          onPage: (p) =>
-                              ref.read(tripPageProvider.notifier).state = p,
+                    ),
+                    if (page.lastPage > 1)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            sidePad,
+                            0,
+                            sidePad,
+                            bottomPad,
+                          ),
+                          child: _Pager(
+                            current: page.currentPage,
+                            last: page.lastPage,
+                            onPage: (p) =>
+                                ref.read(tripPageProvider.notifier).state = p,
+                          ),
                         ),
                       ),
                   ],
-                ),
+                ],
               ),
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }
