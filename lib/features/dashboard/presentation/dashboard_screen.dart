@@ -147,6 +147,7 @@ class DashboardScreen extends ConsumerWidget {
                           const SizedBox(height: 18),
                           section(HomePipelineCard(snapshot: data)),
                           if (canTrips) ...[
+                            // Journey → live strip: match other section gaps (20–24).
                             const SizedBox(height: 22),
                             section(HomeLiveStrip(activeTrips: data.tripsActive)),
                           ],

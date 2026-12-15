@@ -17,7 +17,12 @@ class HomeLiveStrip extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final live = activeTrips > 0;
     final label = live
-        ? context.tr('dashboard.tripsLiveCount', {'count': '$activeTrips'})
+        ? context.tr(
+            activeTrips == 1
+                ? 'dashboard.tripsActiveLiveOne'
+                : 'dashboard.tripsActiveLiveOther',
+            {'count': '$activeTrips'},
+          )
         : context.tr('dashboard.noTripsOnRoad');
 
     final bg = live

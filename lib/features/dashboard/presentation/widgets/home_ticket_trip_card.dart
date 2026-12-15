@@ -46,14 +46,14 @@ class _TicketPagerState extends State<_TicketPager> {
       children: [
         SizedBox(
           // Extra vertical room so the notched ticket isn't clipped into a hard rect.
-          height: 140,
+          height: 128,
           child: PageView.builder(
             controller: _controller,
             clipBehavior: Clip.none,
             itemCount: trips.length,
             onPageChanged: (i) => setState(() => _index = i),
             itemBuilder: (context, i) => Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
+              padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
               child: _Ticket(trip: trips[i]),
             ),
           ),
@@ -131,7 +131,7 @@ class _Ticket extends StatelessWidget {
       child: CustomPaint(
         painter: _TicketPainter(fill: fill, isDark: isDark),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 12, 6, 12),
+          padding: const EdgeInsets.fromLTRB(18, 10, 6, 10),
           child: Row(
             children: [
               Expanded(
@@ -166,7 +166,7 @@ class _Ticket extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const Spacer(),
+                    const SizedBox(height: 8),
                     Row(
                       children: [
                         CircleAvatar(

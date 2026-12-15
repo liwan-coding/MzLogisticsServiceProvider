@@ -149,7 +149,11 @@ class HomeMeshHero extends ConsumerWidget {
                                     constraints:
                                         const BoxConstraints(maxWidth: 110),
                                     child: Text(
-                                      context.tr('dashboard.tripsMovingToday'),
+                                      context.tr(
+                                        moving == 1
+                                            ? 'dashboard.tripsInTransitTodayOne'
+                                            : 'dashboard.tripsInTransitTodayOther',
+                                      ),
                                       style: TextStyle(
                                         color: AppColors.cream
                                             .withValues(alpha: 0.95),

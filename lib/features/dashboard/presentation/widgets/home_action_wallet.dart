@@ -172,7 +172,8 @@ class _CollapsedStack extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final behind = (items.length - 1).clamp(0, 2);
-    final height = _cardH + behind * _peek + 4;
+    // Full card height + peek of each real behind card (rounded, not a flat strip).
+    final height = _cardH + behind * _peek + 6;
 
     return Semantics(
       button: true,
@@ -187,18 +188,21 @@ class _CollapsedStack extends StatelessWidget {
             children: [
               for (var i = behind; i >= 1; i--)
                 Positioned(
-                  left: 6.0 * i,
-                  right: 6.0 * i,
+                  left: 0,
+                  right: 0,
                   top: _peek * i,
-                  child: Transform.scale(
-                    scale: i == 1 ? 0.95 : 0.90,
+                  child: Transform(
                     alignment: Alignment.topCenter,
-                    child: Opacity(
-                      opacity: i == 1 ? 0.94 : 0.84,
-                      child: _WalletCard(
-                        item: items[i < items.length ? i : items.length - 1],
-                        interactive: false,
-                      ),
+                    // Width-only scale so the peek keeps full height + 24px radius.
+                    transform: Matrix4.diagonal3Values(
+                      i == 1 ? 0.95 : 0.90,
+                      1.0,
+                      1.0,
+                    ),
+                    child: _WalletCard(
+                      item: items[i < items.length ? i : items.length - 1],
+                      interactive: false,
+                      showContent: false,
                     ),
                   ),
                 ),
@@ -265,10 +269,16 @@ class _ExpandedList extends StatelessWidget {
 }
 
 class _WalletCard extends StatelessWidget {
-  const _WalletCard({required this.item, required this.interactive});
+  const _WalletCard({
+    required this.item,
+    required this.interactive,
+    this.showContent = true,
+  });
 
   final HomeWalletItem item;
   final bool interactive;
+  /// Peek cards keep full gradient + radius; hide text so the strip reads as depth.
+  final bool showContent;
 
   @override
   Widget build(BuildContext context) {
@@ -299,91 +309,96 @@ class _WalletCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(24),
               child: Stack(
                 children: [
+                  // Vector watermark — inset inside bounds, soft white.
                   PositionedDirectional(
-                    end: -6,
-                    bottom: -14,
-                    child: Icon(
-                      item.icon,
-                      size: 56,
-                      color: AppColors.white.withValues(alpha: 0.10),
+                    end: 12,
+                    bottom: 10,
+                    child: IgnorePointer(
+                      child: Icon(
+                        item.icon,
+                        size: 42,
+                        color: AppColors.white.withValues(alpha: 0.11),
+                      ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
-                    child: Row(
-                      children: [
-                        HomeCountUp(
-                          value: item.value,
-                          style: const TextStyle(
-                            color: AppColors.white,
-                            fontSize: 40,
-                            fontWeight: FontWeight.w900,
-                            height: 1,
+                  if (showContent)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+                      child: Row(
+                        children: [
+                          HomeCountUp(
+                            value: item.value,
+                            style: const TextStyle(
+                              color: AppColors.white,
+                              fontSize: 40,
+                              fontWeight: FontWeight.w900,
+                              height: 1,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                item.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                item.helper,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: AppColors.white.withValues(alpha: 0.86),
-                                  fontWeight: FontWeight.w500,
-                                  fontSize: 12,
-                                  height: 1.2,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 36),
-                          child: Material(
-                            color: AppColors.white,
-                            borderRadius: BorderRadius.circular(999),
-                            child: InkWell(
-                              // Collapsed deck: let the stack absorb taps to expand.
-                              onTap: interactive
-                                  ? () => context.go(item.path)
-                                  : null,
-                              borderRadius: BorderRadius.circular(999),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                child: Text(
-                                  item.cta,
-                                  style: TextStyle(
-                                    color: item.gradient.colors.last,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.white,
                                     fontWeight: FontWeight.w800,
-                                    fontSize: 12.5,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  item.helper,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color:
+                                        AppColors.white.withValues(alpha: 0.86),
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 12,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 36),
+                            child: Material(
+                              color: AppColors.white,
+                              borderRadius: BorderRadius.circular(999),
+                              child: InkWell(
+                                // Collapsed deck: let the stack absorb taps to expand.
+                                onTap: interactive
+                                    ? () => context.go(item.path)
+                                    : null,
+                                borderRadius: BorderRadius.circular(999),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  child: Text(
+                                    item.cta,
+                                    style: TextStyle(
+                                      color: item.gradient.colors.last,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 12.5,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
