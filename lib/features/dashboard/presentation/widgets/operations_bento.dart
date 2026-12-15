@@ -14,6 +14,8 @@ class OperationsBentoItem {
     required this.accent,
     this.filled = false,
     this.emptyHint,
+    this.emptyActionLabel,
+    this.emptyActionPath,
   });
 
   final String label;
@@ -25,6 +27,9 @@ class OperationsBentoItem {
   final bool filled;
   /// Shown instead of a big zero when [value] == 0.
   final String? emptyHint;
+  /// Quiet secondary link on empty tiles (e.g. View all).
+  final String? emptyActionLabel;
+  final String? emptyActionPath;
 }
 
 /// 2×2 color bento — big numbers only when count > 0; zeros are quiet hints.
@@ -52,7 +57,7 @@ class OperationsBento extends StatelessWidget {
         crossAxisCount: 2,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        mainAxisExtent: 104,
+        mainAxisExtent: 112,
       ),
       itemBuilder: (context, i) => _BentoTile(item: show[i], emptyIndex: i),
     );
@@ -75,7 +80,7 @@ class _BentoTile extends StatelessWidget {
       return _EmptyTile(item: item, isDark: isDark, variant: emptyIndex);
     }
 
-    // Emphasize non-filled live cards (e.g. Active trips) with stronger tint/border.
+    // Emphasize non-filled live cards (e.g. Active trips) with depth + warm accent.
     final liveSoft = !filled && hasValue;
     final bg = filled
         ? item.accent
@@ -104,17 +109,26 @@ class _BentoTile extends StatelessWidget {
                   ? null
                   : Border.all(
                       color: item.accent
-                          .withValues(alpha: liveSoft ? 0.55 : 0.28),
-                      width: liveSoft ? 1.6 : 1,
+                          .withValues(alpha: liveSoft ? 0.58 : 0.28),
+                      width: liveSoft ? 1.7 : 1,
                     ),
-              boxShadow: [
-                BoxShadow(
-                  color: item.accent
-                      .withValues(alpha: filled ? 0.32 : (liveSoft ? 0.22 : 0.14)),
-                  blurRadius: filled ? 18 : (liveSoft ? 16 : 12),
-                  offset: const Offset(0, 8),
-                ),
-              ],
+              boxShadow: liveSoft
+                  ? [
+                      BoxShadow(
+                        color: item.accent.withValues(alpha: 0.26),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ]
+                  : (filled
+                      ? [
+                          BoxShadow(
+                            color: item.accent.withValues(alpha: 0.28),
+                            blurRadius: 16,
+                            offset: const Offset(0, 7),
+                          ),
+                        ]
+                      : const []),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(22),
@@ -194,11 +208,16 @@ class _EmptyTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hint = item.emptyHint ?? item.label;
-    // Subtle per-card differentiation from accent + variant (still light weight).
+    final action = item.emptyActionLabel;
+    final actionPath = item.emptyActionPath ?? item.path;
+    // Flat, quiet tiles — subtle warm-neutral differentiation, neutral icons.
     final softBg = isDark
-        ? Color.lerp(HomeV2Tokens.cardDark, item.accent, 0.08 + 0.03 * (variant % 3))!
-        : Color.lerp(const Color(0xFFF7F4F0), item.accent, 0.06 + 0.04 * (variant % 3))!;
-    final border = item.accent.withValues(alpha: isDark ? 0.28 : 0.22 + 0.06 * (variant % 3));
+        ? Color.lerp(HomeV2Tokens.cardDark, const Color(0xFF8A8078), 0.06 + 0.02 * (variant % 3))!
+        : Color.lerp(const Color(0xFFF6F3EF), const Color(0xFFEDE6DE), 0.15 + 0.2 * (variant % 3))!;
+    final border = isDark
+        ? const Color(0x33FFFFFF)
+        : Color.lerp(const Color(0xFFE4DDD4), const Color(0xFFD9D0C6), 0.35 * (variant % 3))!;
+    final iconColor = isDark ? AppColors.onSidebarMuted : const Color(0xFF7A726A);
 
     return HomePressScale(
       onTap: () => context.go(item.path),
@@ -211,41 +230,72 @@ class _EmptyTile extends StatelessWidget {
             decoration: BoxDecoration(
               color: softBg,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: border, width: 1.2),
+              border: Border.all(color: border, width: 1),
             ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+              padding: const EdgeInsets.fromLTRB(12, 11, 12, 10),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      color: item.accent.withValues(alpha: isDark ? 0.22 : 0.16),
+                      color: isDark
+                          ? const Color(0x22FFFFFF)
+                          : const Color(0xFFEFEAE4),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: SizedBox(
-                      width: 40,
-                      height: 40,
+                      width: 38,
+                      height: 38,
                       child: Icon(
                         item.icon,
-                        size: 22,
-                        color: item.accent.withValues(alpha: 0.92),
+                        size: 20,
+                        color: iconColor,
                       ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      hint,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: isDark
-                            ? AppColors.onSidebarMuted
-                            : const Color(0xFF5A534C),
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        height: 1.25,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          hint,
+                          maxLines: action == null ? 3 : 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isDark
+                                ? AppColors.onSidebarMuted
+                                : const Color(0xFF5A534C),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            height: 1.25,
+                          ),
+                        ),
+                        if (action != null) ...[
+                          const SizedBox(height: 4),
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => context.go(actionPath),
+                            child: Text(
+                              action,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: isDark
+                                    ? AppColors.onSidebarMuted
+                                    : const Color(0xFF8A8178),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                decoration: TextDecoration.underline,
+                                decorationColor: isDark
+                                    ? AppColors.onSidebarMuted
+                                    : const Color(0xFFB0A79C),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],

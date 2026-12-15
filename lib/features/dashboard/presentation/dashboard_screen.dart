@@ -150,11 +150,11 @@ class DashboardScreen extends ConsumerWidget {
                           const SizedBox(height: 18),
                           section(HomePipelineCard(snapshot: data)),
                           if (ops.isNotEmpty) ...[
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 28),
                             section(OperationsBento(items: ops)),
                           ],
                           if (attentionClear || empty) ...[
-                            const SizedBox(height: 14),
+                            const SizedBox(height: 16),
                             section(const HomeAllClearParcel()),
                           ],
                           const SizedBox(height: 16 + _headerOverlap),
@@ -239,6 +239,8 @@ class DashboardScreen extends ConsumerWidget {
           accent: HomeV2Tokens.orange,
           filled: false,
           emptyHint: context.tr('dashboard.emptyActiveTripsHint'),
+          emptyActionLabel: context.tr('dashboard.viewAll'),
+          emptyActionPath: '/trips',
         ),
       if (canTrips)
         OperationsBentoItem(
@@ -249,6 +251,8 @@ class DashboardScreen extends ConsumerWidget {
           accent: HomeV2Tokens.crimsonDeep,
           filled: true,
           emptyHint: context.tr('dashboard.emptyUnassignedHint'),
+          emptyActionLabel: context.tr('dashboard.viewAll'),
+          emptyActionPath: '/trips',
         ),
       if (canQuotations)
         OperationsBentoItem(
@@ -259,6 +263,8 @@ class DashboardScreen extends ConsumerWidget {
           accent: HomeV2Tokens.orange,
           filled: true,
           emptyHint: context.tr('dashboard.emptyPendingQuotesHint'),
+          emptyActionLabel: context.tr('dashboard.viewAll'),
+          emptyActionPath: '/quotations',
         ),
       if (canJobs)
         OperationsBentoItem(
@@ -269,6 +275,8 @@ class DashboardScreen extends ConsumerWidget {
           accent: HomeV2Tokens.amber,
           filled: false,
           emptyHint: context.tr('dashboard.emptyPendingDispatchHint'),
+          emptyActionLabel: context.tr('dashboard.viewAll'),
+          emptyActionPath: '/jobs',
         )
       else if (canShipments)
         OperationsBentoItem(
@@ -278,6 +286,8 @@ class DashboardScreen extends ConsumerWidget {
           icon: Icons.inbox_outlined,
           accent: HomeV2Tokens.amber,
           filled: false,
+          emptyActionLabel: context.tr('dashboard.viewAll'),
+          emptyActionPath: '/shipments',
         ),
     ];
   }

@@ -87,7 +87,7 @@ class HomePipelineCard extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         SizedBox(
-          height: 124,
+          height: 132,
           child: Stack(
             children: [
               Positioned(
@@ -245,7 +245,7 @@ class _Node extends StatelessWidget {
             ),
           ),
           if (isCurrent) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 7),
             DecoratedBox(
               decoration: BoxDecoration(
                 color: HomeV2Tokens.orange.withValues(alpha: 0.15),

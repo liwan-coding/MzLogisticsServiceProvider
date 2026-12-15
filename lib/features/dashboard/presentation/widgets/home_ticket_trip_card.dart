@@ -330,14 +330,15 @@ class _TicketPainter extends CustomPainter {
       ..addOval(Rect.fromCircle(
           center: Offset(size.width, size.height * 0.58), radius: 9)));
 
-    canvas.drawShadow(ticket, Colors.black.withValues(alpha: 0.35), 16, true);
+    // Depth reserved for the main trip ticket (other Home cards stay flatter).
+    canvas.drawShadow(ticket, Colors.black.withValues(alpha: 0.28), 18, true);
     canvas.drawPath(ticket, Paint()..color = fill);
     canvas.drawPath(
       ticket,
       Paint()
-        ..color = HomeV2Tokens.orange.withValues(alpha: 0.35)
+        ..color = HomeV2Tokens.orange.withValues(alpha: 0.48)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4,
+        ..strokeWidth = 1.7,
     );
   }
 
