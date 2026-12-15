@@ -287,6 +287,8 @@
     "tripsLiveCount": "{count} رحلات نشطة الآن",
     "tripsActiveLiveOne": "{count} رحلة نشطة",
     "tripsActiveLiveOther": "{count} رحلات نشطة",
+    "tripsWaitingOne": "رحلة واحدة بانتظار البدء",
+    "tripsWaitingOther": "{count} رحلات بانتظار البدء",
     "noTripsOnRoad": "لا رحلات على الطريق",
     "needsYourAttention": "يحتاج انتباهكم",
     "tripsOnTheRoad": "رحلات على الطريق",

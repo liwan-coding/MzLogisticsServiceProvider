@@ -287,6 +287,8 @@
     "tripsLiveCount": "{count} trips live",
     "tripsActiveLiveOne": "{count} active trip",
     "tripsActiveLiveOther": "{count} active trips",
+    "tripsWaitingOne": "{count} trip waiting to start",
+    "tripsWaitingOther": "{count} trips waiting to start",
     "noTripsOnRoad": "No trips on the road",
     "needsYourAttention": "Needs your attention",
     "tripsOnTheRoad": "Trips on the road",

@@ -206,9 +206,15 @@ class DashboardScreen extends ConsumerWidget {
                 if (canTrips) section(HomeTicketTripCard(trips: liveTrips)),
                 const SizedBox(height: 18),
                 section(HomePipelineCard(snapshot: data)),
-                if (canTrips) ...[
+                if (canTrips &&
+                    (data.tripsActive - data.tripsInTransit) > 0) ...[
                   const SizedBox(height: 24),
-                  section(HomeLiveStrip(activeTrips: data.tripsActive)),
+                  section(
+                    HomeLiveStrip(
+                      waitingToStart:
+                          data.tripsActive - data.tripsInTransit,
+                    ),
+                  ),
                 ],
                 if (walletItems.isNotEmpty) ...[
                   const SizedBox(height: 18),
@@ -254,10 +260,12 @@ class DashboardScreen extends ConsumerWidget {
           child: child,
         );
 
+    final waitingToStart =
+        canTrips ? (data.tripsActive - data.tripsInTransit) : null;
     final journey = HomePipelineCard(
       snapshot: data,
       asCard: true,
-      activeTrips: canTrips ? data.tripsActive : null,
+      waitingToStart: waitingToStart,
       stepperMaxWidth: HomeLayout.stepperMax,
       expand: desktop,
     );

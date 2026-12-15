@@ -13,9 +13,10 @@ class HomePipelineCard extends StatelessWidget {
   const HomePipelineCard({
     super.key,
     required this.snapshot,
-    /// Wrap in elevated card; optionally pin live strip at bottom.
+    /// Wrap in elevated card; optionally pin waiting-to-start strip at bottom.
     this.asCard = false,
-    this.activeTrips,
+    /// Active trips not yet in transit (`tripsActive − tripsInTransit`).
+    this.waitingToStart,
     this.stepperMaxWidth,
     /// Fill equal-height row cell (desktop); live strip pins to bottom.
     this.expand = false,
@@ -23,7 +24,7 @@ class HomePipelineCard extends StatelessWidget {
 
   final DashboardSnapshot snapshot;
   final bool asCard;
-  final int? activeTrips;
+  final int? waitingToStart;
   final double? stepperMaxWidth;
   final bool expand;
 
@@ -115,26 +116,20 @@ class HomePipelineCard extends StatelessWidget {
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Text(
-              context.tr('dashboard.workPipeline'),
-              style: TextStyle(
-                color: isDark ? AppColors.cream : AppColors.ink,
-                fontSize: expand ? 18 : 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(width: 6),
-            const Icon(Icons.auto_awesome, size: 16, color: HomeV2Tokens.orange),
-          ],
+        Text(
+          context.tr('dashboard.workPipeline'),
+          style: TextStyle(
+            color: isDark ? AppColors.cream : AppColors.ink,
+            fontSize: expand ? 18 : 16,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         const SizedBox(height: 14),
         stepper,
-        if (asCard && activeTrips != null) ...[
-          if (expand) const Spacer() else const SizedBox(height: 20),
-          if (expand) const SizedBox(height: 16),
-          HomeLiveStrip(activeTrips: activeTrips!),
+        if (asCard && waitingToStart != null && waitingToStart! > 0) ...[
+          if (expand) const Spacer() else const SizedBox(height: 24),
+          if (expand) const SizedBox(height: 24),
+          HomeLiveStrip(waitingToStart: waitingToStart!),
         ],
       ],
     );
