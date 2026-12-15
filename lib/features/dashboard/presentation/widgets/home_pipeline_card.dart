@@ -87,7 +87,7 @@ class HomePipelineCard extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         SizedBox(
-          height: 108,
+          height: 124,
           child: Stack(
             children: [
               Positioned(
@@ -230,7 +230,7 @@ class _Node extends StatelessWidget {
               color: iconColor,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 12),
           Text(
             stage.label,
             maxLines: 1,

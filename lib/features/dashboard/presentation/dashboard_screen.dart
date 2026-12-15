@@ -228,8 +228,18 @@ class DashboardScreen extends ConsumerWidget {
     required bool canTrips,
     required bool canQuotations,
   }) {
-    // Mockup 2×2: deep red + orange filled, then cream cards — real KPIs only.
+    // Active trips listed first (also re-sorted non-zero-first in OperationsBento).
     return [
+      if (canTrips)
+        OperationsBentoItem(
+          label: context.tr('dashboard.activeTrips'),
+          value: data.tripsActive,
+          path: '/trips',
+          icon: Icons.alt_route_outlined,
+          accent: HomeV2Tokens.orange,
+          filled: false,
+          emptyHint: context.tr('dashboard.emptyActiveTripsHint'),
+        ),
       if (canTrips)
         OperationsBentoItem(
           label: context.tr('dashboard.tripsUnassigned'),
@@ -249,16 +259,6 @@ class DashboardScreen extends ConsumerWidget {
           accent: HomeV2Tokens.orange,
           filled: true,
           emptyHint: context.tr('dashboard.emptyPendingQuotesHint'),
-        ),
-      if (canTrips)
-        OperationsBentoItem(
-          label: context.tr('dashboard.activeTrips'),
-          value: data.tripsActive,
-          path: '/trips',
-          icon: Icons.alt_route_outlined,
-          accent: HomeV2Tokens.orange,
-          filled: false,
-          emptyHint: context.tr('dashboard.emptyActiveTripsHint'),
         ),
       if (canJobs)
         OperationsBentoItem(

@@ -36,7 +36,14 @@ class OperationsBento extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-    final show = items.take(4).toList();
+    // Non-zero cards first so Active trips (etc.) sit above quiet empty states.
+    final ranked = [...items]
+      ..sort((a, b) {
+        final av = a.value > 0 ? 0 : 1;
+        final bv = b.value > 0 ? 0 : 1;
+        return av.compareTo(bv);
+      });
+    final show = ranked.take(4).toList();
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -47,15 +54,16 @@ class OperationsBento extends StatelessWidget {
         crossAxisSpacing: 12,
         mainAxisExtent: 104,
       ),
-      itemBuilder: (context, i) => _BentoTile(item: show[i]),
+      itemBuilder: (context, i) => _BentoTile(item: show[i], emptyIndex: i),
     );
   }
 }
 
 class _BentoTile extends StatelessWidget {
-  const _BentoTile({required this.item});
+  const _BentoTile({required this.item, this.emptyIndex = 0});
 
   final OperationsBentoItem item;
+  final int emptyIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -64,12 +72,18 @@ class _BentoTile extends StatelessWidget {
     final filled = item.filled && hasValue;
 
     if (!hasValue) {
-      return _EmptyTile(item: item, isDark: isDark);
+      return _EmptyTile(item: item, isDark: isDark, variant: emptyIndex);
     }
 
+    // Emphasize non-filled live cards (e.g. Active trips) with stronger tint/border.
+    final liveSoft = !filled && hasValue;
     final bg = filled
         ? item.accent
-        : (isDark ? HomeV2Tokens.cardDarkElevated : const Color(0xFFFFF1E0));
+        : (isDark
+            ? HomeV2Tokens.cardDarkElevated
+            : (liveSoft
+                ? Color.lerp(const Color(0xFFFFF1E0), item.accent, 0.18)!
+                : const Color(0xFFFFF1E0)));
     final fg = filled ? AppColors.white : (isDark ? AppColors.cream : AppColors.ink);
     final mutedFg = filled
         ? AppColors.cream.withValues(alpha: 0.92)
@@ -89,12 +103,15 @@ class _BentoTile extends StatelessWidget {
               border: filled
                   ? null
                   : Border.all(
-                      color: item.accent.withValues(alpha: 0.28),
+                      color: item.accent
+                          .withValues(alpha: liveSoft ? 0.55 : 0.28),
+                      width: liveSoft ? 1.6 : 1,
                     ),
               boxShadow: [
                 BoxShadow(
-                  color: item.accent.withValues(alpha: filled ? 0.32 : 0.14),
-                  blurRadius: filled ? 18 : 12,
+                  color: item.accent
+                      .withValues(alpha: filled ? 0.32 : (liveSoft ? 0.22 : 0.14)),
+                  blurRadius: filled ? 18 : (liveSoft ? 16 : 12),
                   offset: const Offset(0, 8),
                 ),
               ],
@@ -164,14 +181,25 @@ class _BentoTile extends StatelessWidget {
 }
 
 class _EmptyTile extends StatelessWidget {
-  const _EmptyTile({required this.item, required this.isDark});
+  const _EmptyTile({
+    required this.item,
+    required this.isDark,
+    this.variant = 0,
+  });
 
   final OperationsBentoItem item;
   final bool isDark;
+  final int variant;
 
   @override
   Widget build(BuildContext context) {
     final hint = item.emptyHint ?? item.label;
+    // Subtle per-card differentiation from accent + variant (still light weight).
+    final softBg = isDark
+        ? Color.lerp(HomeV2Tokens.cardDark, item.accent, 0.08 + 0.03 * (variant % 3))!
+        : Color.lerp(const Color(0xFFF7F4F0), item.accent, 0.06 + 0.04 * (variant % 3))!;
+    final border = item.accent.withValues(alpha: isDark ? 0.28 : 0.22 + 0.06 * (variant % 3));
+
     return HomePressScale(
       onTap: () => context.go(item.path),
       child: Semantics(
@@ -181,15 +209,9 @@ class _EmptyTile extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 44),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: isDark
-                  ? HomeV2Tokens.cardDark
-                  : const Color(0xFFF7F4F0),
+              color: softBg,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: isDark
-                    ? const Color(0x22FFFFFF)
-                    : const Color(0xFFE5DFD8),
-              ),
+              border: Border.all(color: border, width: 1.2),
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
@@ -197,16 +219,16 @@ class _EmptyTile extends StatelessWidget {
                 children: [
                   DecoratedBox(
                     decoration: BoxDecoration(
-                      color: item.accent.withValues(alpha: 0.1),
+                      color: item.accent.withValues(alpha: isDark ? 0.22 : 0.16),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: SizedBox(
-                      width: 36,
-                      height: 36,
+                      width: 40,
+                      height: 40,
                       child: Icon(
                         item.icon,
-                        size: 18,
-                        color: item.accent.withValues(alpha: 0.65),
+                        size: 22,
+                        color: item.accent.withValues(alpha: 0.92),
                       ),
                     ),
                   ),
@@ -219,7 +241,7 @@ class _EmptyTile extends StatelessWidget {
                       style: TextStyle(
                         color: isDark
                             ? AppColors.onSidebarMuted
-                            : const Color(0xFF6B635C),
+                            : const Color(0xFF5A534C),
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                         height: 1.25,
