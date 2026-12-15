@@ -11,13 +11,14 @@ import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
 import 'widgets/dashboard_empty_state.dart';
 import 'widgets/dashboard_queues.dart';
+import 'widgets/home_action_wallet.dart';
 import 'widgets/home_all_clear_parcel.dart';
+import 'widgets/home_live_strip.dart';
 import 'widgets/home_mesh_hero.dart';
 import 'widgets/home_pipeline_card.dart';
 import 'widgets/home_section_stagger.dart';
 import 'widgets/home_ticket_trip_card.dart';
 import 'widgets/home_v2_tokens.dart';
-import 'widgets/operations_bento.dart';
 
 final dashboardUpdatedAtProvider = StateProvider<DateTime?>((ref) => null);
 
@@ -98,18 +99,14 @@ class DashboardScreen extends ConsumerWidget {
               ];
               final empty =
                   _isOperationallyEmpty(data) && liveTrips.isEmpty;
-              final attentionClear = data.tripsUnassigned == 0 &&
-                  data.jobsPendingDispatch == 0 &&
-                  data.quotationsPending == 0;
-
-              final ops = _opsItems(
+              final walletItems = _walletItems(
                 context,
                 data,
-                canShipments: canShipments,
                 canJobs: canJobs,
                 canTrips: canTrips,
                 canQuotations: canQuotations,
               );
+              final attentionClear = walletItems.isEmpty;
 
               var stagger = 0;
               Widget section(Widget child) => HomeSectionStagger(
@@ -149,9 +146,13 @@ class DashboardScreen extends ConsumerWidget {
                             section(HomeTicketTripCard(trips: liveTrips)),
                           const SizedBox(height: 18),
                           section(HomePipelineCard(snapshot: data)),
-                          if (ops.isNotEmpty) ...[
+                          if (canTrips) ...[
                             const SizedBox(height: 28),
-                            section(OperationsBento(items: ops)),
+                            section(HomeLiveStrip(activeTrips: data.tripsActive)),
+                          ],
+                          if (walletItems.isNotEmpty) ...[
+                            const SizedBox(height: 18),
+                            section(HomeActionWallet(items: walletItems)),
                           ],
                           if (attentionClear || empty) ...[
                             const SizedBox(height: 16),
@@ -220,64 +221,56 @@ class DashboardScreen extends ConsumerWidget {
         data.tripsInTransit == 0;
   }
 
-  List<OperationsBentoItem> _opsItems(
+  /// Urgency order: unassigned → quotations → pending dispatch (count > 0 only).
+  List<HomeWalletItem> _walletItems(
     BuildContext context,
     DashboardSnapshot data, {
-    required bool canShipments,
     required bool canJobs,
     required bool canTrips,
     required bool canQuotations,
   }) {
-    // Active trips listed first (also re-sorted non-zero-first in OperationsBento).
     return [
-      if (canTrips)
-        OperationsBentoItem(
-          label: context.tr('dashboard.activeTrips'),
-          value: data.tripsActive,
-          path: '/trips',
-          icon: Icons.alt_route_outlined,
-          accent: HomeV2Tokens.orange,
-          filled: false,
-          emptyHint: context.tr('dashboard.emptyActiveTripsHint'),
-        ),
-      if (canTrips)
-        OperationsBentoItem(
+      if (canTrips && data.tripsUnassigned > 0)
+        HomeWalletItem(
           label: context.tr('dashboard.tripsUnassigned'),
+          helper: context.tr('dashboard.walletHelperUnassigned'),
+          cta: context.tr('dashboard.walletCtaAssign'),
           value: data.tripsUnassigned,
           path: '/trips',
           icon: Icons.local_shipping_outlined,
-          accent: HomeV2Tokens.crimsonDeep,
-          filled: true,
-          emptyHint: context.tr('dashboard.emptyUnassignedHint'),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF9B1C1C), Color(0xFF7F1D1D)],
+          ),
         ),
-      if (canQuotations)
-        OperationsBentoItem(
+      if (canQuotations && data.quotationsPending > 0)
+        HomeWalletItem(
           label: context.tr('dashboard.pendingQuotations'),
+          helper: context.tr('dashboard.walletHelperQuotes'),
+          cta: context.tr('dashboard.walletCtaReview'),
           value: data.quotationsPending,
           path: '/quotations',
           icon: Icons.request_quote_outlined,
-          accent: HomeV2Tokens.orange,
-          filled: true,
-          emptyHint: context.tr('dashboard.emptyPendingQuotesHint'),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFF97316), Color(0xFFEA580C)],
+          ),
         ),
-      if (canJobs)
-        OperationsBentoItem(
+      if (canJobs && data.jobsPendingDispatch > 0)
+        HomeWalletItem(
           label: context.tr('dashboard.jobsPendingDispatch'),
+          helper: context.tr('dashboard.walletHelperDispatch'),
+          cta: context.tr('dashboard.walletCtaDispatch'),
           value: data.jobsPendingDispatch,
           path: '/jobs',
           icon: Icons.pending_actions_outlined,
-          accent: HomeV2Tokens.amber,
-          filled: false,
-          emptyHint: context.tr('dashboard.emptyPendingDispatchHint'),
-        )
-      else if (canShipments)
-        OperationsBentoItem(
-          label: context.tr('dashboard.openRequests'),
-          value: data.shipmentsOpen,
-          path: '/shipments',
-          icon: Icons.inbox_outlined,
-          accent: HomeV2Tokens.amber,
-          filled: false,
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+          ),
         ),
     ];
   }
