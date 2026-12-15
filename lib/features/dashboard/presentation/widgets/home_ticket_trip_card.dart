@@ -45,13 +45,13 @@ class _TicketPagerState extends State<_TicketPager> {
     return Column(
       children: [
         SizedBox(
-          height: 118,
+          height: 128,
           child: PageView.builder(
             controller: _controller,
             itemCount: trips.length,
             onPageChanged: (i) => setState(() => _index = i),
             itemBuilder: (context, i) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
+              padding: const EdgeInsets.fromLTRB(2, 2, 2, 6),
               child: _Ticket(trip: trips[i]),
             ),
           ),
@@ -330,8 +330,15 @@ class _TicketPainter extends CustomPainter {
       ..addOval(Rect.fromCircle(
           center: Offset(size.width, size.height * 0.58), radius: 9)));
 
-    canvas.drawShadow(ticket, Colors.black.withValues(alpha: 0.25), 10, true);
+    canvas.drawShadow(ticket, Colors.black.withValues(alpha: 0.35), 16, true);
     canvas.drawPath(ticket, Paint()..color = fill);
+    canvas.drawPath(
+      ticket,
+      Paint()
+        ..color = HomeV2Tokens.orange.withValues(alpha: 0.35)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
   }
 
   @override

@@ -247,73 +247,83 @@ class _SoftMeshPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Toy delivery truck — orange box + white X (mockup), no assets.
+/// Clean delivery truck (no X-box) — reads as “trips moving”.
 class _ToyTruckPainter extends CustomPainter {
   const _ToyTruckPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final cream = Paint()..color = AppColors.cream;
-    final orange = Paint()..color = HomeV2Tokens.orange;
+    final body = Paint()..color = const Color(0xFFFFF4E8);
+    final accent = Paint()..color = HomeV2Tokens.orange;
     final deep = Paint()..color = HomeV2Tokens.crimsonDeep;
     final ink = Paint()
-      ..color = HomeV2Tokens.crimsonDeep.withValues(alpha: 0.35)
+      ..color = Colors.white.withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
 
-    // Shadow
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(size.width * 0.5, size.height * 0.92),
-        width: size.width * 0.72,
-        height: 10,
+        center: Offset(size.width * 0.52, size.height * 0.9),
+        width: size.width * 0.7,
+        height: 9,
       ),
-      Paint()..color = Colors.black.withValues(alpha: 0.18),
+      Paint()..color = Colors.black.withValues(alpha: 0.16),
     );
 
-    // Smoke puffs
-    final smoke = Paint()..color = Colors.white.withValues(alpha: 0.55);
-    canvas.drawCircle(Offset(size.width * 0.08, size.height * 0.72), 7, smoke);
-    canvas.drawCircle(Offset(size.width * 0.02, size.height * 0.62), 5, smoke);
-
-    // Trailer
+    // Trailer — plain cream panel (no X)
     final trailer = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * 0.32, size.height * 0.18, size.width * 0.58, size.height * 0.48),
-      const Radius.circular(10),
+      Rect.fromLTWH(
+        size.width * 0.34,
+        size.height * 0.2,
+        size.width * 0.54,
+        size.height * 0.46,
+      ),
+      const Radius.circular(9),
     );
-    canvas.drawRRect(trailer, orange);
+    canvas.drawRRect(trailer, body);
     canvas.drawRRect(trailer, ink);
-
-    // White X on trailer
-    final xPaint = Paint()
-      ..color = AppColors.cream
-      ..strokeWidth = 5
-      ..strokeCap = StrokeCap.round;
-    final cx = size.width * 0.61;
-    final cy = size.height * 0.4;
-    canvas.drawLine(Offset(cx - 14, cy - 14), Offset(cx + 14, cy + 14), xPaint);
-    canvas.drawLine(Offset(cx + 14, cy - 14), Offset(cx - 14, cy + 14), xPaint);
+    // Subtle side stripe
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(
+          size.width * 0.38,
+          size.height * 0.38,
+          size.width * 0.46,
+          6,
+        ),
+        const Radius.circular(3),
+      ),
+      accent,
+    );
 
     // Cabin
     final cabin = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * 0.08, size.height * 0.32, size.width * 0.3, size.height * 0.34),
+      Rect.fromLTWH(
+        size.width * 0.1,
+        size.height * 0.3,
+        size.width * 0.28,
+        size.height * 0.36,
+      ),
       const Radius.circular(8),
     );
     canvas.drawRRect(cabin, cream);
     canvas.drawRRect(cabin, ink);
 
-    // Windshield + eyes
     final win = RRect.fromRectAndRadius(
-      Rect.fromLTWH(size.width * 0.12, size.height * 0.38, size.width * 0.2, size.height * 0.14),
+      Rect.fromLTWH(
+        size.width * 0.14,
+        size.height * 0.36,
+        size.width * 0.18,
+        size.height * 0.14,
+      ),
       const Radius.circular(4),
     );
-    canvas.drawRRect(win, Paint()..color = const Color(0xFF7DD3FC));
-    canvas.drawCircle(Offset(size.width * 0.18, size.height * 0.45), 3, deep);
-    canvas.drawCircle(Offset(size.width * 0.26, size.height * 0.45), 3, deep);
+    canvas.drawRRect(win, Paint()..color = const Color(0xFF93C5FD));
 
     void wheel(double x) {
-      canvas.drawCircle(Offset(x, size.height * 0.78), 11, deep);
-      canvas.drawCircle(Offset(x, size.height * 0.78), 4.5, cream);
+      canvas.drawCircle(Offset(x, size.height * 0.78), 10, deep);
+      canvas.drawCircle(Offset(x, size.height * 0.78), 4, cream);
     }
 
     wheel(size.width * 0.24);

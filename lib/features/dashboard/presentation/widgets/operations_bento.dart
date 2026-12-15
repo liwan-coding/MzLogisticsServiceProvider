@@ -13,6 +13,7 @@ class OperationsBentoItem {
     required this.icon,
     required this.accent,
     this.filled = false,
+    this.emptyHint,
   });
 
   final String label;
@@ -20,11 +21,13 @@ class OperationsBentoItem {
   final String path;
   final IconData icon;
   final Color accent;
-  /// Saturated fill (mockup top row) vs cream card with tint.
+  /// Saturated fill when count > 0 (mockup top row).
   final bool filled;
+  /// Shown instead of a big zero when [value] == 0.
+  final String? emptyHint;
 }
 
-/// Mockup 2×2 color bento — real KPIs only (no km/fuel/on-time fakes).
+/// 2×2 color bento — big numbers only when count > 0; zeros are quiet hints.
 class OperationsBento extends StatelessWidget {
   const OperationsBento({super.key, required this.items});
 
@@ -42,7 +45,7 @@ class OperationsBento extends StatelessWidget {
         crossAxisCount: 2,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        mainAxisExtent: 112,
+        mainAxisExtent: 104,
       ),
       itemBuilder: (context, i) => _BentoTile(item: show[i]),
     );
@@ -57,86 +60,175 @@ class _BentoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final filled = item.filled;
+    final hasValue = item.value > 0;
+    final filled = item.filled && hasValue;
+
+    if (!hasValue) {
+      return _EmptyTile(item: item, isDark: isDark);
+    }
+
     final bg = filled
         ? item.accent
-        : (isDark ? HomeV2Tokens.cardDarkElevated : const Color(0xFFFFF7ED));
-    final fg = filled
-        ? AppColors.white
-        : (isDark ? AppColors.cream : AppColors.ink);
+        : (isDark ? HomeV2Tokens.cardDarkElevated : const Color(0xFFFFF1E0));
+    final fg = filled ? AppColors.white : (isDark ? AppColors.cream : AppColors.ink);
     final mutedFg = filled
-        ? AppColors.cream.withValues(alpha: 0.9)
-        : (isDark ? AppColors.onSidebarMuted : AppColors.inkGray);
+        ? AppColors.cream.withValues(alpha: 0.92)
+        : (isDark ? AppColors.onSidebarMuted : const Color(0xFF5C534C));
 
     return HomePressScale(
       onTap: () => context.go(item.path),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
-            BoxShadow(
-              color: item.accent.withValues(alpha: filled ? 0.35 : 0.12),
-              blurRadius: 16,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(22),
-          child: Stack(
-            children: [
-              Positioned(
-                right: -8,
-                bottom: -10,
-                child: Icon(
-                  item.icon,
-                  size: 72,
-                  color: (filled ? AppColors.white : item.accent)
-                      .withValues(alpha: 0.18),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: mutedFg,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
+      child: Semantics(
+        button: true,
+        label: '${item.label}: ${item.value}',
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(22),
+              border: filled
+                  ? null
+                  : Border.all(
+                      color: item.accent.withValues(alpha: 0.28),
                     ),
-                    const Spacer(),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
+              boxShadow: [
+                BoxShadow(
+                  color: item.accent.withValues(alpha: filled ? 0.32 : 0.14),
+                  blurRadius: filled ? 18 : 12,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: -6,
+                    bottom: -8,
+                    child: Icon(
+                      item.icon,
+                      size: 64,
+                      color: (filled ? AppColors.white : item.accent)
+                          .withValues(alpha: 0.16),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: HomeCountUp(
-                            value: item.value,
-                            style: TextStyle(
-                              color: fg,
-                              fontSize: 28,
-                              fontWeight: FontWeight.w900,
-                              height: 1,
-                            ),
+                        Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: mutedFg,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12.5,
                           ),
                         ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: mutedFg,
-                          size: 22,
+                        const Spacer(),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: HomeCountUp(
+                                value: item.value,
+                                style: TextStyle(
+                                  color: fg,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w900,
+                                  height: 1,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              color: mutedFg,
+                              size: 22,
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyTile extends StatelessWidget {
+  const _EmptyTile({required this.item, required this.isDark});
+
+  final OperationsBentoItem item;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final hint = item.emptyHint ?? item.label;
+    return HomePressScale(
+      onTap: () => context.go(item.path),
+      child: Semantics(
+        button: true,
+        label: hint,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: isDark
+                  ? HomeV2Tokens.cardDark
+                  : const Color(0xFFF7F4F0),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: isDark
+                    ? const Color(0x22FFFFFF)
+                    : const Color(0xFFE5DFD8),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+              child: Row(
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: item.accent.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: Icon(
+                        item.icon,
+                        size: 18,
+                        color: item.accent.withValues(alpha: 0.65),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      hint,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: isDark
+                            ? AppColors.onSidebarMuted
+                            : const Color(0xFF6B635C),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

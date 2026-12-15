@@ -238,6 +238,7 @@ class DashboardScreen extends ConsumerWidget {
           icon: Icons.local_shipping_outlined,
           accent: HomeV2Tokens.crimsonDeep,
           filled: true,
+          emptyHint: context.tr('dashboard.emptyUnassignedHint'),
         ),
       if (canQuotations)
         OperationsBentoItem(
@@ -247,6 +248,7 @@ class DashboardScreen extends ConsumerWidget {
           icon: Icons.request_quote_outlined,
           accent: HomeV2Tokens.orange,
           filled: true,
+          emptyHint: context.tr('dashboard.emptyPendingQuotesHint'),
         ),
       if (canTrips)
         OperationsBentoItem(
@@ -256,6 +258,7 @@ class DashboardScreen extends ConsumerWidget {
           icon: Icons.alt_route_outlined,
           accent: HomeV2Tokens.orange,
           filled: false,
+          emptyHint: context.tr('dashboard.emptyActiveTripsHint'),
         ),
       if (canJobs)
         OperationsBentoItem(
@@ -265,6 +268,7 @@ class DashboardScreen extends ConsumerWidget {
           icon: Icons.pending_actions_outlined,
           accent: HomeV2Tokens.amber,
           filled: false,
+          emptyHint: context.tr('dashboard.emptyPendingDispatchHint'),
         )
       else if (canShipments)
         OperationsBentoItem(
