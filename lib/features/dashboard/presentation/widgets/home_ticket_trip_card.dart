@@ -97,8 +97,10 @@ class _TicketPagerState extends State<_TicketPager> {
   Widget build(BuildContext context) {
     final trips = widget.trips;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final showPagerChrome = trips.length > 1;
+    final multi = trips.length > 1;
     final wide = widget.wide;
+    // Desktop equal-height row only — never bleed into mobile/tablet chrome.
+    final desktop = widget.fillHeight;
 
     final pager = Stack(
       alignment: Alignment.center,
@@ -113,20 +115,22 @@ class _TicketPagerState extends State<_TicketPager> {
             final ticket = _Ticket(
               trip: trips[i],
               constrainRoute: wide,
-              largeType: wide,
+              // Large type / spaceBetween only on desktop fill row.
+              largeType: desktop,
             );
             return Padding(
               padding: EdgeInsets.fromLTRB(
                 wide ? 6 : 4,
-                6,
                 wide ? 6 : 4,
-                6,
+                wide ? 6 : 4,
+                wide ? 6 : 4,
               ),
               child: ticket,
             );
           },
         ),
-        if (wide && showPagerChrome) ...[
+        // Arrows: desktop breakpoint only.
+        if (desktop && multi) ...[
           PositionedDirectional(
             start: 0,
             child: _PagerArrow(
@@ -147,32 +151,22 @@ class _TicketPagerState extends State<_TicketPager> {
       ],
     );
 
-    final chrome = (!wide || showPagerChrome)
-        ? [
-            const SizedBox(height: 8),
-            if (!wide)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color:
-                      isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white,
-                  borderRadius: BorderRadius.circular(999),
-                  boxShadow: HomeV2Tokens.softShadow(isDark),
-                ),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                  child: Text(
-                    '${_index + 1} / ${trips.length}',
-                    style: TextStyle(
-                      color: isDark ? AppColors.cream : AppColors.inkGray,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-              )
-            else
-              Text(
+    // Mobile: small centered 1/N pill, hidden when single.
+    // Desktop: plain 1/N under arrows when multi. Tablet: no indicator.
+    final List<Widget> chrome;
+    if (!wide && multi) {
+      chrome = [
+        const SizedBox(height: 8),
+        Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white,
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: HomeV2Tokens.softShadow(isDark),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              child: Text(
                 '${_index + 1} / ${trips.length}',
                 style: TextStyle(
                   color: isDark ? AppColors.cream : AppColors.inkGray,
@@ -180,17 +174,39 @@ class _TicketPagerState extends State<_TicketPager> {
                   fontSize: 12,
                 ),
               ),
-          ]
-        : const <Widget>[];
+            ),
+          ),
+        ),
+      ];
+    } else if (desktop && multi) {
+      chrome = [
+        const SizedBox(height: 8),
+        Center(
+          child: Text(
+            '${_index + 1} / ${trips.length}',
+            style: TextStyle(
+              color: isDark ? AppColors.cream : AppColors.inkGray,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+            ),
+          ),
+        ),
+      ];
+    } else {
+      chrome = const [];
+    }
 
-    // Fixed pager height — never Expanded inside IntrinsicHeight parents.
-    final pagerH = widget.fillHeight ? 188.0 : (wide ? 136.0 : 124.0);
+    // Compact mobile height; taller only for wide/desktop fill.
+    final pagerH = desktop ? 188.0 : (wide ? 136.0 : 112.0);
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        SizedBox(height: pagerH, child: pager),
-        // Mobile unchanged: always show 1/N pill. Wide: only when multi.
+        SizedBox(
+          width: double.infinity,
+          height: pagerH,
+          child: pager,
+        ),
         ...chrome,
       ],
     );
@@ -303,7 +319,10 @@ class _Ticket extends StatelessWidget {
             children: [
               Expanded(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  // Compact mobile: center stack. Desktop fill: spaceBetween.
+                  mainAxisAlignment: largeType
+                      ? MainAxisAlignment.spaceBetween
+                      : MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(

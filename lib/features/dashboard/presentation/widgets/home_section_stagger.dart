@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'home_layout.dart';
+
 /// Whether motion should be reduced (a11y / OS setting).
 bool homeReduceMotion(BuildContext context) =>
     MediaQuery.disableAnimationsOf(context) ||
@@ -119,9 +121,9 @@ class _HomePressScaleState extends State<HomePressScale> {
   @override
   Widget build(BuildContext context) {
     final reduce = homeReduceMotion(context);
-    // Prefer hover on non-phone widths.
-    final allowHover =
-        widget.enableHover && MediaQuery.sizeOf(context).width >= 768;
+    // Prefer hover outside mobile band (<768).
+    final allowHover = widget.enableHover &&
+        MediaQuery.sizeOf(context).width >= HomeLayout.mobileMax;
 
     Widget child = AnimatedScale(
       scale: _pressed ? 0.97 : (_hovered && !reduce ? 1.012 : 1),
