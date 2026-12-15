@@ -30,10 +30,20 @@ class HomeWalletItem {
 bool homeWalletExpandedSession = false;
 
 /// Stacked urgency cards — collapsed deck by default; expand via stack/chevron.
+/// Desktop: [forceExpandedGrid] shows a permanent N-col grid (no chevron).
 class HomeActionWallet extends StatefulWidget {
-  const HomeActionWallet({super.key, required this.items});
+  const HomeActionWallet({
+    super.key,
+    required this.items,
+    this.forceExpandedGrid = false,
+    this.gridColumns = 3,
+    this.countFontSize,
+  });
 
   final List<HomeWalletItem> items;
+  final bool forceExpandedGrid;
+  final int gridColumns;
+  final double? countFontSize;
 
   @override
   State<HomeActionWallet> createState() => _HomeActionWalletState();
@@ -47,7 +57,7 @@ class _HomeActionWalletState extends State<HomeActionWallet>
   @override
   void initState() {
     super.initState();
-    _expanded = homeWalletExpandedSession;
+    _expanded = widget.forceExpandedGrid || homeWalletExpandedSession;
     _expand = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 480),
@@ -62,7 +72,7 @@ class _HomeActionWalletState extends State<HomeActionWallet>
   }
 
   void _setExpanded(bool value) {
-    if (_expanded == value) return;
+    if (widget.forceExpandedGrid || _expanded == value) return;
     setState(() {
       _expanded = value;
       homeWalletExpandedSession = value;
@@ -87,6 +97,7 @@ class _HomeActionWalletState extends State<HomeActionWallet>
     final badge = items.fold<int>(0, (s, e) => s + e.value);
     final reduce = homeReduceMotion(context);
     final multi = items.length > 1;
+    final grid = widget.forceExpandedGrid;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -120,7 +131,7 @@ class _HomeActionWalletState extends State<HomeActionWallet>
                 ),
               ),
             ),
-            if (multi) ...[
+            if (multi && !grid) ...[
               const SizedBox(width: 2),
               IconButton(
                 onPressed: _toggle,
@@ -145,17 +156,69 @@ class _HomeActionWalletState extends State<HomeActionWallet>
           ],
         ),
         const SizedBox(height: 12),
-        AnimatedSize(
-          duration: reduce
-              ? Duration.zero
-              : const Duration(milliseconds: 420),
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: _expanded || !multi
-              ? _ExpandedList(items: items, expand: _expand)
-              : _CollapsedStack(items: items, onExpand: () => _setExpanded(true)),
-        ),
+        if (grid)
+          _WalletGrid(
+            items: items,
+            columns: widget.gridColumns,
+            countFontSize: widget.countFontSize,
+          )
+        else
+          AnimatedSize(
+            duration: reduce
+                ? Duration.zero
+                : const Duration(milliseconds: 420),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _expanded || !multi
+                ? _ExpandedList(
+                    items: items,
+                    expand: _expand,
+                    countFontSize: widget.countFontSize,
+                  )
+                : _CollapsedStack(
+                    items: items,
+                    onExpand: () => _setExpanded(true),
+                  ),
+          ),
       ],
+    );
+  }
+}
+
+class _WalletGrid extends StatelessWidget {
+  const _WalletGrid({
+    required this.items,
+    required this.columns,
+    this.countFontSize,
+  });
+
+  final List<HomeWalletItem> items;
+  final int columns;
+  final double? countFontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final cols = columns.clamp(1, 3);
+    return LayoutBuilder(
+      builder: (context, c) {
+        final gap = 16.0;
+        final w = (c.maxWidth - gap * (cols - 1)) / cols;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final item in items)
+              SizedBox(
+                width: w,
+                child: _WalletCard(
+                  item: item,
+                  interactive: true,
+                  countFontSize: countFontSize,
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -221,10 +284,15 @@ class _CollapsedStack extends StatelessWidget {
 }
 
 class _ExpandedList extends StatelessWidget {
-  const _ExpandedList({required this.items, required this.expand});
+  const _ExpandedList({
+    required this.items,
+    required this.expand,
+    this.countFontSize,
+  });
 
   final List<HomeWalletItem> items;
   final Animation<double> expand;
+  final double? countFontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -234,7 +302,11 @@ class _ExpandedList extends StatelessWidget {
         for (var i = 0; i < items.length; i++) ...[
           if (i > 0) const SizedBox(height: 12),
           if (reduce || items.length == 1)
-            _WalletCard(item: items[i], interactive: true)
+            _WalletCard(
+              item: items[i],
+              interactive: true,
+              countFontSize: countFontSize,
+            )
           else
             FadeTransition(
               opacity: CurvedAnimation(
@@ -259,7 +331,11 @@ class _ExpandedList extends StatelessWidget {
                     ),
                   ),
                 ),
-                child: _WalletCard(item: items[i], interactive: true),
+                child: _WalletCard(
+                  item: items[i],
+                  interactive: true,
+                  countFontSize: countFontSize,
+                ),
               ),
             ),
         ],
@@ -273,16 +349,19 @@ class _WalletCard extends StatelessWidget {
     required this.item,
     required this.interactive,
     this.showContent = true,
+    this.countFontSize,
   });
 
   final HomeWalletItem item;
   final bool interactive;
   /// Peek cards keep full gradient + radius; hide text so the strip reads as depth.
   final bool showContent;
+  final double? countFontSize;
 
   @override
   Widget build(BuildContext context) {
     final glow = item.gradient.colors.first;
+    final countSize = countFontSize ?? 40.0;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
@@ -299,6 +378,10 @@ class _WalletCard extends StatelessWidget {
         child: InkWell(
           onTap: interactive ? () => context.go(item.path) : null,
           borderRadius: BorderRadius.circular(24),
+          hoverColor: Colors.white.withValues(alpha: 0.06),
+          mouseCursor: interactive
+              ? SystemMouseCursors.click
+              : SystemMouseCursors.basic,
           child: Ink(
             height: 96,
             decoration: BoxDecoration(
@@ -312,9 +395,9 @@ class _WalletCard extends StatelessWidget {
                       children: [
                         HomeCountUp(
                           value: item.value,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.white,
-                            fontSize: 40,
+                            fontSize: countSize,
                             fontWeight: FontWeight.w900,
                             height: 1,
                           ),

@@ -95,15 +95,18 @@ class HomeCountUp extends StatelessWidget {
 }
 
 /// Press feedback at 0.97 scale (skipped when reduce-motion).
+/// Desktop/tablet: pointer cursor + slight hover lift with soft shadow.
 class HomePressScale extends StatefulWidget {
   const HomePressScale({
     super.key,
     required this.child,
     required this.onTap,
+    this.enableHover = true,
   });
 
   final Widget child;
   final VoidCallback onTap;
+  final bool enableHover;
 
   @override
   State<HomePressScale> createState() => _HomePressScaleState();
@@ -111,11 +114,44 @@ class HomePressScale extends StatefulWidget {
 
 class _HomePressScaleState extends State<HomePressScale> {
   bool _pressed = false;
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
     final reduce = homeReduceMotion(context);
-    return GestureDetector(
+    // Prefer hover on non-phone widths.
+    final allowHover =
+        widget.enableHover && MediaQuery.sizeOf(context).width >= 768;
+
+    Widget child = AnimatedScale(
+      scale: _pressed ? 0.97 : (_hovered && !reduce ? 1.012 : 1),
+      duration: const Duration(milliseconds: 120),
+      curve: Curves.easeOut,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        transform: Matrix4.translationValues(
+          0,
+          _hovered && !reduce && allowHover ? -2 : 0,
+          0,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: _hovered && !reduce && allowHover
+              ? const [
+                  BoxShadow(
+                    color: Color(0x220F172A),
+                    blurRadius: 18,
+                    offset: Offset(0, 8),
+                  ),
+                ]
+              : const [],
+        ),
+        child: widget.child,
+      ),
+    );
+
+    child = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: reduce ? null : (_) => setState(() => _pressed = true),
       onTapCancel: reduce ? null : () => setState(() => _pressed = false),
@@ -126,12 +162,16 @@ class _HomePressScaleState extends State<HomePressScale> {
               widget.onTap();
             },
       onTap: reduce ? widget.onTap : null,
-      child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1,
-        duration: const Duration(milliseconds: 90),
-        curve: Curves.easeOut,
-        child: widget.child,
-      ),
+      child: child,
+    );
+
+    if (!allowHover) return child;
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: child,
     );
   }
 }

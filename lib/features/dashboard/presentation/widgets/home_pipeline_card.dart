@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/models/dashboard.dart';
+import 'home_live_strip.dart';
 import 'home_section_stagger.dart';
 import 'home_v2_tokens.dart';
 
@@ -11,9 +12,19 @@ enum _StepKind { upcoming, current, completed }
 
 /// Journey progress — only one current step; prior completed; future muted.
 class HomePipelineCard extends StatelessWidget {
-  const HomePipelineCard({super.key, required this.snapshot});
+  const HomePipelineCard({
+    super.key,
+    required this.snapshot,
+    /// Wrap in elevated card; optionally pin live strip at bottom.
+    this.asCard = false,
+    this.activeTrips,
+    this.stepperMaxWidth,
+  });
 
   final DashboardSnapshot snapshot;
+  final bool asCard;
+  final int? activeTrips;
+  final double? stepperMaxWidth;
 
   /// Furthest in-progress stage: On the road > Jobs > Quotes > Requests > Done.
   int _currentIndex(List<_Stage> stages) {
@@ -68,7 +79,56 @@ class HomePipelineCard extends StatelessWidget {
     ];
     final current = _currentIndex(stages);
 
-    return Column(
+    Widget stepper = Stack(
+      children: [
+        Positioned(
+          left: 28,
+          right: 28,
+          top: 23,
+          child: CustomPaint(
+            size: const Size(double.infinity, 2),
+            painter: _DashedLinePainter(
+              color: isDark
+                  ? const Color(0x33FFFFFF)
+                  : const Color(0x40F97316),
+              progressTo: current < 0
+                  ? 0
+                  : (current / (stages.length - 1)).clamp(0.0, 1.0),
+            ),
+          ),
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < stages.length; i++)
+              Expanded(
+                child: _Node(
+                  stage: stages[i],
+                  kind: current < 0
+                      ? _StepKind.upcoming
+                      : (i < current
+                          ? _StepKind.completed
+                          : (i == current
+                              ? _StepKind.current
+                              : _StepKind.upcoming)),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+
+    if (stepperMaxWidth != null) {
+      stepper = Align(
+        alignment: Alignment.center,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: stepperMaxWidth!),
+          child: stepper,
+        ),
+      );
+    }
+
+    final column = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
@@ -88,45 +148,29 @@ class HomePipelineCard extends StatelessWidget {
         const SizedBox(height: 14),
         // Height follows nodes (no fixed 132) so “Current” → next section gap
         // is exactly the SizedBox between sections in dashboard_screen.
-        Stack(
-          children: [
-            Positioned(
-              left: 28,
-              right: 28,
-              top: 23,
-              child: CustomPaint(
-                size: const Size(double.infinity, 2),
-                painter: _DashedLinePainter(
-                  color: isDark
-                      ? const Color(0x33FFFFFF)
-                      : const Color(0x40F97316),
-                  progressTo: current < 0
-                      ? 0
-                      : (current / (stages.length - 1)).clamp(0.0, 1.0),
-                ),
-              ),
-            ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < stages.length; i++)
-                  Expanded(
-                    child: _Node(
-                      stage: stages[i],
-                      kind: current < 0
-                          ? _StepKind.upcoming
-                          : (i < current
-                              ? _StepKind.completed
-                              : (i == current
-                                  ? _StepKind.current
-                                  : _StepKind.upcoming)),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
+        stepper,
+        if (asCard && activeTrips != null) ...[
+          const SizedBox(height: 20),
+          HomeLiveStrip(activeTrips: activeTrips!),
+        ],
       ],
+    );
+
+    if (!asCard) return column;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: HomeV2Tokens.softShadow(isDark),
+        border: Border.all(
+          color: isDark ? const Color(0x22FFFFFF) : const Color(0xFFE8E2DC),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+        child: column,
+      ),
     );
   }
 }

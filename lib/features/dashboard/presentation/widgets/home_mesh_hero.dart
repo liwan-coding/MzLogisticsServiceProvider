@@ -20,6 +20,10 @@ class HomeMeshHero extends ConsumerWidget {
     required this.snapshot,
     required this.onRefresh,
     this.overlap = 36,
+    /// When true: rounded 24 banner inside page pad (tablet/desktop).
+    this.banner = false,
+    this.countFontSize,
+    this.truckSize,
   });
 
   final String greetingLine;
@@ -27,6 +31,9 @@ class HomeMeshHero extends ConsumerWidget {
   final DashboardSnapshot snapshot;
   final VoidCallback onRefresh;
   final double overlap;
+  final bool banner;
+  final double? countFontSize;
+  final double? truckSize;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -34,6 +41,154 @@ class HomeMeshHero extends ConsumerWidget {
     final top = MediaQuery.paddingOf(context).top;
     final moving = snapshot.tripsInTransit;
     final initials = _initials(session.user?.name);
+    final countSize = countFontSize ?? (banner ? 72.0 : 56.0);
+    final truck = truckSize ?? (banner ? 200.0 : 128.0);
+    final truckH = banner ? truck * 0.82 : 110.0;
+
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!session.isAccountRestricted)
+          _RoundAction(
+            icon: Icons.notifications_outlined,
+            onPressed: () => context.go('/notifications'),
+          ),
+        if (!session.isAccountRestricted) const SizedBox(width: 8),
+        _RoundAction(
+          icon: Icons.language,
+          onPressed: () =>
+              ref.read(localeControllerProvider.notifier).toggle(),
+        ),
+        const SizedBox(width: 8),
+        Material(
+          color: AppColors.cream,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () => context.go('/profile'),
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: Center(
+                child: Text(
+                  initials,
+                  style: const TextStyle(
+                    color: HomeV2Tokens.crimsonDeep,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        _RoundAction(
+          icon: Icons.refresh_rounded,
+          onPressed: onRefresh,
+        ),
+      ],
+    );
+
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(children: [const Spacer(), actions]),
+        SizedBox(height: banner ? 12 : 8),
+        Row(
+          crossAxisAlignment:
+              banner ? CrossAxisAlignment.center : CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    greetingLine,
+                    style: TextStyle(
+                      color: AppColors.cream.withValues(alpha: 0.95),
+                      fontSize: banner ? 18 : 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    name,
+                    style: TextStyle(
+                      color: AppColors.white,
+                      fontSize: banner ? 42 : 34,
+                      fontWeight: FontWeight.w900,
+                      height: 1.05,
+                      letterSpacing: -0.8,
+                    ),
+                  ),
+                  SizedBox(height: banner ? 18 : 14),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      HomeCountUp(
+                        value: moving,
+                        style: TextStyle(
+                          color: AppColors.white,
+                          fontSize: countSize,
+                          fontWeight: FontWeight.w900,
+                          height: 0.95,
+                          letterSpacing: -1.5,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Padding(
+                        padding: EdgeInsets.only(bottom: banner ? 14 : 10),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: banner ? 160 : 110,
+                          ),
+                          child: Text(
+                            context.tr(
+                              moving == 1
+                                  ? 'dashboard.tripsInTransitTodayOne'
+                                  : 'dashboard.tripsInTransitTodayOther',
+                            ),
+                            style: TextStyle(
+                              color: AppColors.cream.withValues(alpha: 0.95),
+                              fontSize: banner ? 16 : 14,
+                              fontWeight: FontWeight.w600,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: truck,
+              height: truckH,
+              child: const CustomPaint(painter: _ToyTruckPainter()),
+            ),
+          ],
+        ),
+      ],
+    );
+
+    final stack = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(gradient: HomeV2Tokens.meshHero),
+          ),
+        ),
+        Positioned.fill(child: CustomPaint(painter: _SoftMeshPainter())),
+        Padding(
+          padding: banner
+              ? const EdgeInsets.fromLTRB(28, 20, 24, 28)
+              : EdgeInsets.fromLTRB(20, top + 8, 16, 48 + overlap * 0.2),
+          child: body,
+        ),
+      ],
+    );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -42,145 +197,10 @@ class HomeMeshHero extends ConsumerWidget {
         statusBarBrightness: Brightness.dark,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(overlap)),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(gradient: HomeV2Tokens.meshHero),
-              ),
-            ),
-            Positioned.fill(child: CustomPaint(painter: _SoftMeshPainter())),
-            Padding(
-              padding: EdgeInsets.fromLTRB(20, top + 8, 16, 48 + overlap * 0.2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      const Spacer(),
-                      if (!session.isAccountRestricted)
-                        _RoundAction(
-                          icon: Icons.notifications_outlined,
-                          onPressed: () => context.go('/notifications'),
-                        ),
-                      const SizedBox(width: 8),
-                      _RoundAction(
-                        icon: Icons.language,
-                        onPressed: () => ref
-                            .read(localeControllerProvider.notifier)
-                            .toggle(),
-                      ),
-                      const SizedBox(width: 8),
-                      Material(
-                        color: AppColors.cream,
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => context.go('/profile'),
-                          child: SizedBox(
-                            width: 40,
-                            height: 40,
-                            child: Center(
-                              child: Text(
-                                initials,
-                                style: const TextStyle(
-                                  color: HomeV2Tokens.crimsonDeep,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      _RoundAction(
-                        icon: Icons.refresh_rounded,
-                        onPressed: onRefresh,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              greetingLine,
-                              style: TextStyle(
-                                color: AppColors.cream.withValues(alpha: 0.95),
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              name,
-                              style: const TextStyle(
-                                color: AppColors.white,
-                                fontSize: 34,
-                                fontWeight: FontWeight.w900,
-                                height: 1.05,
-                                letterSpacing: -0.8,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                HomeCountUp(
-                                  value: moving,
-                                  style: const TextStyle(
-                                    color: AppColors.white,
-                                    fontSize: 56,
-                                    fontWeight: FontWeight.w900,
-                                    height: 0.95,
-                                    letterSpacing: -1.5,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 10),
-                                  child: ConstrainedBox(
-                                    constraints:
-                                        const BoxConstraints(maxWidth: 110),
-                                    child: Text(
-                                      context.tr(
-                                        moving == 1
-                                            ? 'dashboard.tripsInTransitTodayOne'
-                                            : 'dashboard.tripsInTransitTodayOther',
-                                      ),
-                                      style: TextStyle(
-                                        color: AppColors.cream
-                                            .withValues(alpha: 0.95),
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                        height: 1.2,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(
-                        width: 128,
-                        height: 110,
-                        child: CustomPaint(painter: _ToyTruckPainter()),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        borderRadius: banner
+            ? BorderRadius.circular(24)
+            : BorderRadius.vertical(bottom: Radius.circular(overlap)),
+        child: stack,
       ),
     );
   }

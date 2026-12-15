@@ -9,28 +9,58 @@ import 'home_v2_tokens.dart';
 
 /// Mockup ticket: route + driver + stub chevron + 1/N.
 class HomeTicketTripCard extends StatelessWidget {
-  const HomeTicketTripCard({super.key, required this.trips});
+  const HomeTicketTripCard({
+    super.key,
+    required this.trips,
+    /// Wide: ~2 visible tickets + arrows; hide 1/1 when single.
+    this.wide = false,
+  });
 
   final List<Trip> trips;
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
     if (trips.isEmpty) return const _EmptyTicket();
-    return _TicketPager(trips: trips);
+    return _TicketPager(trips: trips, wide: wide);
   }
 }
 
 class _TicketPager extends StatefulWidget {
-  const _TicketPager({required this.trips});
+  const _TicketPager({required this.trips, required this.wide});
   final List<Trip> trips;
+  final bool wide;
 
   @override
   State<_TicketPager> createState() => _TicketPagerState();
 }
 
 class _TicketPagerState extends State<_TicketPager> {
-  late final PageController _controller = PageController();
+  late PageController _controller;
   var _index = 0;
+
+  double get _fraction =>
+      widget.wide && widget.trips.length > 1 ? 0.55 : 1.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = PageController(viewportFraction: _fraction);
+  }
+
+  @override
+  void didUpdateWidget(covariant _TicketPager oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextFrac = _fraction;
+    if (_controller.viewportFraction != nextFrac) {
+      final old = _controller;
+      _controller = PageController(
+        initialPage: _index,
+        viewportFraction: nextFrac,
+      );
+      old.dispose();
+    }
+  }
 
   @override
   void dispose() {
@@ -38,36 +68,92 @@ class _TicketPagerState extends State<_TicketPager> {
     super.dispose();
   }
 
+  void _go(int delta) {
+    final next = (_index + delta).clamp(0, widget.trips.length - 1);
+    _controller.animateToPage(
+      next,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final trips = widget.trips;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final showPagerChrome = trips.length > 1;
+    final wide = widget.wide;
+
     return Column(
       children: [
         SizedBox(
           // Extra vertical room so the notched ticket isn't clipped into a hard rect.
-          height: 124,
-          child: PageView.builder(
-            controller: _controller,
-            clipBehavior: Clip.none,
-            itemCount: trips.length,
-            onPageChanged: (i) => setState(() => _index = i),
-            itemBuilder: (context, i) => Padding(
-              padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
-              child: _Ticket(trip: trips[i]),
-            ),
+          height: wide ? 136 : 124,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              PageView.builder(
+                controller: _controller,
+                clipBehavior: Clip.none,
+                padEnds: !wide,
+                itemCount: trips.length,
+                onPageChanged: (i) => setState(() => _index = i),
+                itemBuilder: (context, i) => Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    wide ? 6 : 4,
+                    6,
+                    wide ? 6 : 4,
+                    6,
+                  ),
+                  child: _Ticket(trip: trips[i], constrainRoute: wide),
+                ),
+              ),
+              if (wide && showPagerChrome) ...[
+                PositionedDirectional(
+                  start: 0,
+                  child: _PagerArrow(
+                    icon: Icons.chevron_left_rounded,
+                    enabled: _index > 0,
+                    onTap: () => _go(-1),
+                  ),
+                ),
+                PositionedDirectional(
+                  end: 0,
+                  child: _PagerArrow(
+                    icon: Icons.chevron_right_rounded,
+                    enabled: _index < trips.length - 1,
+                    onTap: () => _go(1),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
-        const SizedBox(height: 8),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white,
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: HomeV2Tokens.softShadow(isDark),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            child: Text(
+        // Mobile unchanged: always show 1/N pill. Wide: only when multi.
+        if (!wide || showPagerChrome) ...[
+          const SizedBox(height: 8),
+          if (!wide)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white,
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: HomeV2Tokens.softShadow(isDark),
+              ),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                child: Text(
+                  '${_index + 1} / ${trips.length}',
+                  style: TextStyle(
+                    color: isDark ? AppColors.cream : AppColors.inkGray,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            )
+          else
+            Text(
               '${_index + 1} / ${trips.length}',
               style: TextStyle(
                 color: isDark ? AppColors.cream : AppColors.inkGray,
@@ -75,9 +161,48 @@ class _TicketPagerState extends State<_TicketPager> {
                 fontSize: 12,
               ),
             ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PagerArrow extends StatelessWidget {
+  const _PagerArrow({
+    required this.icon,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: (isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white)
+          .withValues(alpha: enabled ? 0.95 : 0.55),
+      shape: const CircleBorder(),
+      elevation: enabled ? 2 : 0,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: enabled ? onTap : null,
+        mouseCursor:
+            enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Icon(
+            icon,
+            size: 22,
+            color: enabled
+                ? (isDark ? AppColors.cream : AppColors.ink)
+                : AppColors.muted,
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -109,8 +234,9 @@ class _EmptyTicket extends StatelessWidget {
 }
 
 class _Ticket extends StatelessWidget {
-  const _Ticket({required this.trip});
+  const _Ticket({required this.trip, this.constrainRoute = false});
   final Trip trip;
+  final bool constrainRoute;
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +251,8 @@ class _Ticket extends StatelessWidget {
     final status = context.l10n.status(trip.status);
     final initials = _initials(driver);
     final fill = isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white;
+
+    final route = _RouteRow(pickup: pickup, delivery: delivery);
 
     return HomePressScale(
       onTap: () => context.go('/trips/${trip.id}'),
@@ -142,7 +270,16 @@ class _Ticket extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: _RouteRow(pickup: pickup, delivery: delivery),
+                          child: constrainRoute
+                              ? Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: ConstrainedBox(
+                                    constraints:
+                                        const BoxConstraints(maxWidth: 360),
+                                    child: route,
+                                  ),
+                                )
+                              : route,
                         ),
                         const SizedBox(width: 6),
                         DecoratedBox(

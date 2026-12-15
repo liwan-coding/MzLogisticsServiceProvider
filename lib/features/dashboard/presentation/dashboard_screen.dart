@@ -13,6 +13,7 @@ import 'widgets/dashboard_empty_state.dart';
 import 'widgets/dashboard_queues.dart';
 import 'widgets/home_action_wallet.dart';
 import 'widgets/home_all_clear_parcel.dart';
+import 'widgets/home_layout.dart';
 import 'widgets/home_live_strip.dart';
 import 'widgets/home_mesh_hero.dart';
 import 'widgets/home_pipeline_card.dart';
@@ -110,71 +111,232 @@ class DashboardScreen extends ConsumerWidget {
                 canQuotations: canQuotations,
               );
               final attentionClear = walletItems.isEmpty;
-
-              var stagger = 0;
-              Widget section(Widget child) => HomeSectionStagger(
-                    index: stagger++,
-                    child: child,
-                  );
-
               final name = _firstName(context, session);
               final greetingOnly = context.tr(_greetingKeyShort());
-              // Floating glass nav: bar 58 + gap 10 + safe area + 24 breath.
-              // (+ overlap) cancels Transform.translate so wallet never sits under nav.
-              final bottomClearance = MediaQuery.viewPaddingOf(context).bottom +
-                  _floatingNavBarHeight +
-                  _floatingNavBottomGap +
-                  24;
+              void onRefresh() => _reload(
+                    ref,
+                    shipments: canShipments,
+                    jobs: canJobs,
+                    trips: canTrips,
+                  );
 
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  HomeMeshHero(
-                    greetingLine: greetingOnly,
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final band = HomeLayout.bandFor(constraints.maxWidth);
+                  if (band == HomeBand.mobile) {
+                    return _buildMobile(
+                      context,
+                      data: data,
+                      liveTrips: liveTrips,
+                      walletItems: walletItems,
+                      attentionClear: attentionClear,
+                      empty: empty,
+                      name: name,
+                      greetingOnly: greetingOnly,
+                      canTrips: canTrips,
+                      onRefresh: onRefresh,
+                    );
+                  }
+                  return _buildWide(
+                    context,
+                    band: band,
+                    data: data,
+                    liveTrips: liveTrips,
+                    walletItems: walletItems,
+                    attentionClear: attentionClear,
+                    empty: empty,
                     name: name,
-                    snapshot: data,
-                    onRefresh: () {
-                      _reload(
-                        ref,
-                        shipments: canShipments,
-                        jobs: canJobs,
-                        trips: canTrips,
-                      );
-                    },
-                    overlap: _headerOverlap,
-                  ),
-                  Transform.translate(
-                    offset: const Offset(0, -_headerOverlap),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (canTrips)
-                            section(HomeTicketTripCard(trips: liveTrips)),
-                          const SizedBox(height: 18),
-                          section(HomePipelineCard(snapshot: data)),
-                          if (canTrips) ...[
-                            const SizedBox(height: 24),
-                            section(HomeLiveStrip(activeTrips: data.tripsActive)),
-                          ],
-                          if (walletItems.isNotEmpty) ...[
-                            const SizedBox(height: 18),
-                            section(HomeActionWallet(items: walletItems)),
-                          ],
-                          if (attentionClear || empty) ...[
-                            const SizedBox(height: 16),
-                            section(const HomeAllClearParcel()),
-                          ],
-                          SizedBox(height: _headerOverlap + bottomClearance),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                    greetingOnly: greetingOnly,
+                    canTrips: canTrips,
+                    onRefresh: onRefresh,
+                  );
+                },
               );
             },
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Existing phone Home — keep structure/spacing identical.
+  Widget _buildMobile(
+    BuildContext context, {
+    required DashboardSnapshot data,
+    required List<Trip> liveTrips,
+    required List<HomeWalletItem> walletItems,
+    required bool attentionClear,
+    required bool empty,
+    required String name,
+    required String greetingOnly,
+    required bool canTrips,
+    required VoidCallback onRefresh,
+  }) {
+    var stagger = 0;
+    Widget section(Widget child) => HomeSectionStagger(
+          index: stagger++,
+          child: child,
+        );
+
+    final bottomClearance = MediaQuery.viewPaddingOf(context).bottom +
+        _floatingNavBarHeight +
+        _floatingNavBottomGap +
+        24;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        HomeMeshHero(
+          greetingLine: greetingOnly,
+          name: name,
+          snapshot: data,
+          onRefresh: onRefresh,
+          overlap: _headerOverlap,
+        ),
+        Transform.translate(
+          offset: const Offset(0, -_headerOverlap),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (canTrips) section(HomeTicketTripCard(trips: liveTrips)),
+                const SizedBox(height: 18),
+                section(HomePipelineCard(snapshot: data)),
+                if (canTrips) ...[
+                  const SizedBox(height: 24),
+                  section(HomeLiveStrip(activeTrips: data.tripsActive)),
+                ],
+                if (walletItems.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  section(HomeActionWallet(items: walletItems)),
+                ],
+                if (attentionClear || empty) ...[
+                  const SizedBox(height: 16),
+                  section(const HomeAllClearParcel()),
+                ],
+                SizedBox(height: _headerOverlap + bottomClearance),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Tablet (768–1199) + desktop (≥1200) — contained, 2-col row1, grid wallet.
+  Widget _buildWide(
+    BuildContext context, {
+    required HomeBand band,
+    required DashboardSnapshot data,
+    required List<Trip> liveTrips,
+    required List<HomeWalletItem> walletItems,
+    required bool attentionClear,
+    required bool empty,
+    required String name,
+    required String greetingOnly,
+    required bool canTrips,
+    required VoidCallback onRefresh,
+  }) {
+    final desktop = band == HomeBand.desktop;
+    final sidePad =
+        desktop ? HomeLayout.sidePadDesktop : HomeLayout.sidePadTablet;
+    final gap = HomeLayout.gap;
+    final bottomPad = MediaQuery.viewPaddingOf(context).bottom + 32;
+
+    var stagger = 0;
+    Widget section(Widget child) => HomeSectionStagger(
+          index: stagger++,
+          child: child,
+        );
+
+    final journey = HomePipelineCard(
+      snapshot: data,
+      asCard: true,
+      activeTrips: canTrips ? data.tripsActive : null,
+      stepperMaxWidth: HomeLayout.stepperMax,
+    );
+
+    final tickets = canTrips
+        ? HomeTicketTripCard(trips: liveTrips, wide: true)
+        : const SizedBox.shrink();
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: HomeLayout.contentMax),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(sidePad, 24, sidePad, bottomPad),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              section(
+                HomeMeshHero(
+                  greetingLine: greetingOnly,
+                  name: name,
+                  snapshot: data,
+                  onRefresh: onRefresh,
+                  banner: true,
+                  countFontSize: desktop ? HomeLayout.heroCountDesktop : 64,
+                  truckSize: desktop ? HomeLayout.truckDesktop : 180,
+                ),
+              ),
+              SizedBox(height: gap),
+              // Row1 — 7/5 on desktop; stacked-to-row on tablet when width allows.
+              section(
+                LayoutBuilder(
+                  builder: (context, c) {
+                    final twoCol = c.maxWidth >= 720;
+                    if (!twoCol) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (canTrips) tickets,
+                          if (canTrips) SizedBox(height: gap),
+                          journey,
+                        ],
+                      );
+                    }
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            flex: 7,
+                            child: Align(
+                              alignment: Alignment.topCenter,
+                              child: tickets,
+                            ),
+                          ),
+                          SizedBox(width: gap),
+                          Expanded(
+                            flex: 5,
+                            child: journey,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+              SizedBox(height: gap),
+              if (walletItems.isNotEmpty)
+                section(
+                  HomeActionWallet(
+                    items: walletItems,
+                    forceExpandedGrid: true,
+                    gridColumns: desktop
+                        ? 3
+                        : (walletItems.length >= 2 ? 2 : 1),
+                    countFontSize:
+                        desktop ? HomeLayout.walletCountDesktop : null,
+                  ),
+                )
+              else if (attentionClear || empty)
+                section(const HomeAllClearParcel()),
+            ],
           ),
         ),
       ),
