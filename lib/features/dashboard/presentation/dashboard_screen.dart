@@ -60,7 +60,7 @@ class DashboardScreen extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ColoredBox(
-      color: isDark ? HomeV2Tokens.canvasDark : const Color(0xFFFFF8F1),
+      color: isDark ? HomeV2Tokens.canvasDark : const Color(0xFFFFFFFF),
       child: RefreshIndicator(
         color: HomeV2Tokens.brand,
         onRefresh: () => _reload(

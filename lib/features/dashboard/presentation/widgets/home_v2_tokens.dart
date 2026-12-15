@@ -15,7 +15,7 @@ abstract final class HomeV2Tokens {
   static const Color brandDeep = AppColors.burgundyDeep;
   static const Color brandAmber = AppColors.brandAmber;
 
-  static const Color canvasLight = Color(0xFFF6F6F7);
+  static const Color canvasLight = Color(0xFFFFFFFF);
   static const Color canvasDark = Color(0xFF121014);
   static const Color cardDark = Color(0xFF1C1819);
   static const Color cardDarkElevated = Color(0xFF262022);
