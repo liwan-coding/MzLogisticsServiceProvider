@@ -305,23 +305,8 @@ class _WalletCard extends StatelessWidget {
               gradient: item.gradient,
               borderRadius: BorderRadius.circular(24),
             ),
-            // No ClipRRect — watermark stays fully visible at 16px inset.
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                PositionedDirectional(
-                  end: 16,
-                  bottom: 16,
-                  child: IgnorePointer(
-                    child: Icon(
-                      item.icon,
-                      size: 42,
-                      color: AppColors.white.withValues(alpha: 0.11),
-                    ),
-                  ),
-                ),
-                if (showContent)
-                  Padding(
+            child: showContent
+                ? Padding(
                     padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
                     child: Row(
                       children: [
@@ -397,9 +382,8 @@ class _WalletCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                  ),
-              ],
-            ),
+                  )
+                : const SizedBox.expand(),
           ),
         ),
       ),

@@ -86,46 +86,45 @@ class HomePipelineCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        SizedBox(
-          height: 132,
-          child: Stack(
-            children: [
-              Positioned(
-                left: 28,
-                right: 28,
-                top: 23,
-                child: CustomPaint(
-                  size: const Size(double.infinity, 2),
-                  painter: _DashedLinePainter(
-                    color: isDark
-                        ? const Color(0x33FFFFFF)
-                        : const Color(0x40F97316),
-                    progressTo: current < 0
-                        ? 0
-                        : (current / (stages.length - 1)).clamp(0.0, 1.0),
-                  ),
+        // Height follows nodes (no fixed 132) so “Current” → next section gap
+        // is exactly the SizedBox between sections in dashboard_screen.
+        Stack(
+          children: [
+            Positioned(
+              left: 28,
+              right: 28,
+              top: 23,
+              child: CustomPaint(
+                size: const Size(double.infinity, 2),
+                painter: _DashedLinePainter(
+                  color: isDark
+                      ? const Color(0x33FFFFFF)
+                      : const Color(0x40F97316),
+                  progressTo: current < 0
+                      ? 0
+                      : (current / (stages.length - 1)).clamp(0.0, 1.0),
                 ),
               ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var i = 0; i < stages.length; i++)
-                    Expanded(
-                      child: _Node(
-                        stage: stages[i],
-                        kind: current < 0
-                            ? _StepKind.upcoming
-                            : (i < current
-                                ? _StepKind.completed
-                                : (i == current
-                                    ? _StepKind.current
-                                    : _StepKind.upcoming)),
-                      ),
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < stages.length; i++)
+                  Expanded(
+                    child: _Node(
+                      stage: stages[i],
+                      kind: current < 0
+                          ? _StepKind.upcoming
+                          : (i < current
+                              ? _StepKind.completed
+                              : (i == current
+                                  ? _StepKind.current
+                                  : _StepKind.upcoming)),
                     ),
-                ],
-              ),
-            ],
-          ),
+                  ),
+              ],
+            ),
+          ],
         ),
       ],
     );
