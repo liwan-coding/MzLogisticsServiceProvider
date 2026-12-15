@@ -26,7 +26,10 @@ class HomeWalletItem {
   final LinearGradient gradient;
 }
 
-/// Stacked urgency cards — only non-zero items, expand/collapse.
+/// Session-only expand memory (survives rebuilds; resets on app restart).
+bool homeWalletExpandedSession = false;
+
+/// Stacked urgency cards — collapsed deck by default; expand via stack/chevron.
 class HomeActionWallet extends StatefulWidget {
   const HomeActionWallet({super.key, required this.items});
 
@@ -38,15 +41,17 @@ class HomeActionWallet extends StatefulWidget {
 
 class _HomeActionWalletState extends State<HomeActionWallet>
     with SingleTickerProviderStateMixin {
-  var _expanded = false;
+  late bool _expanded;
   late final AnimationController _expand;
 
   @override
   void initState() {
     super.initState();
+    _expanded = homeWalletExpandedSession;
     _expand = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 420),
+      duration: const Duration(milliseconds: 480),
+      value: _expanded ? 1 : 0,
     );
   }
 
@@ -56,16 +61,22 @@ class _HomeActionWalletState extends State<HomeActionWallet>
     super.dispose();
   }
 
-  void _toggle() {
-    setState(() => _expanded = !_expanded);
+  void _setExpanded(bool value) {
+    if (_expanded == value) return;
+    setState(() {
+      _expanded = value;
+      homeWalletExpandedSession = value;
+    });
     if (homeReduceMotion(context)) {
-      _expand.value = _expanded ? 1 : 0;
-    } else if (_expanded) {
+      _expand.value = value ? 1 : 0;
+    } else if (value) {
       _expand.forward();
     } else {
       _expand.reverse();
     }
   }
+
+  void _toggle() => _setExpanded(!_expanded);
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +86,7 @@ class _HomeActionWalletState extends State<HomeActionWallet>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final badge = items.fold<int>(0, (s, e) => s + e.value);
     final reduce = homeReduceMotion(context);
+    final multi = items.length > 1;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,34 +105,36 @@ class _HomeActionWalletState extends State<HomeActionWallet>
             ),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: HomeV2Tokens.crimson.withValues(alpha: isDark ? 0.28 : 0.12),
+                color: HomeV2Tokens.crimson,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                 child: HomeCountUp(
                   value: badge,
-                  style: TextStyle(
-                    color: isDark ? AppColors.cream : HomeV2Tokens.crimsonDeep,
+                  style: const TextStyle(
+                    color: AppColors.white,
                     fontWeight: FontWeight.w800,
-                    fontSize: 13,
+                    fontSize: 12,
                   ),
                 ),
               ),
             ),
-            if (items.length > 1) ...[
-              const SizedBox(width: 4),
+            if (multi) ...[
+              const SizedBox(width: 2),
               IconButton(
                 onPressed: _toggle,
                 tooltip: _expanded
                     ? context.tr('dashboard.walletCollapse')
                     : context.tr('dashboard.walletExpand'),
                 visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                 icon: AnimatedRotation(
                   turns: _expanded ? 0.5 : 0,
                   duration: reduce
                       ? Duration.zero
                       : const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
                   child: Icon(
                     Icons.expand_more_rounded,
                     color: isDark ? AppColors.cream : AppColors.inkGray,
@@ -131,10 +145,16 @@ class _HomeActionWalletState extends State<HomeActionWallet>
           ],
         ),
         const SizedBox(height: 12),
-        if (_expanded || items.length == 1)
-          _ExpandedList(items: items, expand: _expand)
-        else
-          _CollapsedStack(items: items, onExpand: _toggle),
+        AnimatedSize(
+          duration: reduce
+              ? Duration.zero
+              : const Duration(milliseconds: 420),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: _expanded || !multi
+              ? _ExpandedList(items: items, expand: _expand)
+              : _CollapsedStack(items: items, onExpand: () => _setExpanded(true)),
+        ),
       ],
     );
   }
@@ -146,13 +166,13 @@ class _CollapsedStack extends StatelessWidget {
   final List<HomeWalletItem> items;
   final VoidCallback onExpand;
 
+  static const double _cardH = 96;
+  static const double _peek = 10;
+
   @override
   Widget build(BuildContext context) {
-    // Top card ~120px; peek 12px of cards behind; scales 0.95 / 0.90.
-    const topH = 120.0;
-    const peek = 12.0;
     final behind = (items.length - 1).clamp(0, 2);
-    final height = topH + behind * peek + 8;
+    final height = _cardH + behind * _peek + 4;
 
     return Semantics(
       button: true,
@@ -167,17 +187,17 @@ class _CollapsedStack extends StatelessWidget {
             children: [
               for (var i = behind; i >= 1; i--)
                 Positioned(
-                  left: 8.0 * i,
-                  right: 8.0 * i,
-                  top: peek * i,
+                  left: 6.0 * i,
+                  right: 6.0 * i,
+                  top: _peek * i,
                   child: Transform.scale(
                     scale: i == 1 ? 0.95 : 0.90,
                     alignment: Alignment.topCenter,
                     child: Opacity(
-                      opacity: i == 1 ? 0.92 : 0.82,
+                      opacity: i == 1 ? 0.94 : 0.84,
                       child: _WalletCard(
                         item: items[i < items.length ? i : items.length - 1],
-                        compact: true,
+                        interactive: false,
                       ),
                     ),
                   ),
@@ -186,7 +206,7 @@ class _CollapsedStack extends StatelessWidget {
                 left: 0,
                 right: 0,
                 top: 0,
-                child: _WalletCard(item: items.first, compact: false),
+                child: _WalletCard(item: items.first, interactive: false),
               ),
             ],
           ),
@@ -210,32 +230,32 @@ class _ExpandedList extends StatelessWidget {
         for (var i = 0; i < items.length; i++) ...[
           if (i > 0) const SizedBox(height: 12),
           if (reduce || items.length == 1)
-            _WalletCard(item: items[i], compact: false)
+            _WalletCard(item: items[i], interactive: true)
           else
             FadeTransition(
               opacity: CurvedAnimation(
                 parent: expand,
                 curve: Interval(
-                  (0.08 * i).clamp(0.0, 0.6),
+                  (0.08 * i).clamp(0.0, 0.55),
                   1,
                   curve: Curves.easeOutCubic,
                 ),
               ),
               child: SlideTransition(
                 position: Tween<Offset>(
-                  begin: const Offset(0, 0.06),
+                  begin: const Offset(0, 0.05),
                   end: Offset.zero,
                 ).animate(
                   CurvedAnimation(
                     parent: expand,
                     curve: Interval(
-                      (0.08 * i).clamp(0.0, 0.6),
+                      (0.08 * i).clamp(0.0, 0.55),
                       1,
-                      curve: Curves.easeOutCubic,
+                      curve: Curves.easeOutBack,
                     ),
                   ),
                 ),
-                child: _WalletCard(item: items[i], compact: false),
+                child: _WalletCard(item: items[i], interactive: true),
               ),
             ),
         ],
@@ -245,32 +265,32 @@ class _ExpandedList extends StatelessWidget {
 }
 
 class _WalletCard extends StatelessWidget {
-  const _WalletCard({required this.item, required this.compact});
+  const _WalletCard({required this.item, required this.interactive});
 
   final HomeWalletItem item;
-  final bool compact;
+  final bool interactive;
 
   @override
   Widget build(BuildContext context) {
+    final glow = item.gradient.colors.first;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: item.gradient.colors.first.withValues(alpha: 0.26),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: glow.withValues(alpha: 0.22),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          // Collapsed peek stack: parent handles expand; don't navigate yet.
-          onTap: compact ? null : () => context.go(item.path),
+          onTap: interactive ? () => context.go(item.path) : null,
           borderRadius: BorderRadius.circular(24),
           child: Ink(
-            height: compact ? 120 : null,
+            height: 96,
             decoration: BoxDecoration(
               gradient: item.gradient,
               borderRadius: BorderRadius.circular(24),
@@ -280,99 +300,87 @@ class _WalletCard extends StatelessWidget {
               child: Stack(
                 children: [
                   PositionedDirectional(
-                    end: -8,
-                    bottom: -10,
+                    end: -6,
+                    bottom: -14,
                     child: Icon(
                       item.icon,
-                      size: 72,
-                      color: AppColors.white.withValues(alpha: 0.14),
+                      size: 56,
+                      color: AppColors.white.withValues(alpha: 0.10),
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
+                    padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
+                    child: Row(
                       children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            HomeCountUp(
-                              value: item.value,
-                              style: const TextStyle(
-                                color: AppColors.white,
-                                fontSize: 48,
-                                fontWeight: FontWeight.w900,
-                                height: 1,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      item.label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: AppColors.white,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 15,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      item.helper,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: AppColors.white
-                                            .withValues(alpha: 0.88),
-                                        fontWeight: FontWeight.w500,
-                                        fontSize: 12.5,
-                                        height: 1.25,
-                                      ),
-                                    ),
-                                  ],
+                        HomeCountUp(
+                          value: item.value,
+                          style: const TextStyle(
+                            color: AppColors.white,
+                            fontSize: 40,
+                            fontWeight: FontWeight.w900,
+                            height: 1,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                item.helper,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppColors.white.withValues(alpha: 0.86),
+                                  fontWeight: FontWeight.w500,
+                                  fontSize: 12,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        if (!compact) ...[
-                          const SizedBox(height: 14),
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(minHeight: 44),
-                              child: Material(
-                                color: AppColors.white,
-                                borderRadius: BorderRadius.circular(999),
-                                child: InkWell(
-                                  onTap: () => context.go(item.path),
-                                  borderRadius: BorderRadius.circular(999),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 10,
-                                    ),
-                                    child: Text(
-                                      item.cta,
-                                      style: TextStyle(
-                                        color: item.gradient.colors.last,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 13.5,
-                                      ),
-                                    ),
+                        const SizedBox(width: 8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 36),
+                          child: Material(
+                            color: AppColors.white,
+                            borderRadius: BorderRadius.circular(999),
+                            child: InkWell(
+                              // Collapsed deck: let the stack absorb taps to expand.
+                              onTap: interactive
+                                  ? () => context.go(item.path)
+                                  : null,
+                              borderRadius: BorderRadius.circular(999),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 8,
+                                ),
+                                child: Text(
+                                  item.cta,
+                                  style: TextStyle(
+                                    color: item.gradient.colors.last,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12.5,
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),

@@ -147,7 +147,7 @@ class DashboardScreen extends ConsumerWidget {
                           const SizedBox(height: 18),
                           section(HomePipelineCard(snapshot: data)),
                           if (canTrips) ...[
-                            const SizedBox(height: 28),
+                            const SizedBox(height: 22),
                             section(HomeLiveStrip(activeTrips: data.tripsActive)),
                           ],
                           if (walletItems.isNotEmpty) ...[
