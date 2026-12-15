@@ -227,7 +227,18 @@ class AppShell extends ConsumerWidget {
         RegExp(r'^/trips/\d+$').hasMatch(location) ||
         location == '/shipments' ||
         location == '/shipments/' ||
-        RegExp(r'^/shipments/\d+$').hasMatch(location);
+        RegExp(r'^/shipments/\d+$').hasMatch(location) ||
+        location == '/quotations' ||
+        location == '/quotations/' ||
+        RegExp(r'^/quotations/\d+$').hasMatch(location) ||
+        location == '/projects' ||
+        location == '/projects/' ||
+        RegExp(r'^/projects/\d+$').hasMatch(location) ||
+        location == '/jobs' ||
+        location == '/jobs/' ||
+        RegExp(r'^/jobs/\d+$').hasMatch(location) ||
+        location == '/dispatch' ||
+        location == '/dispatch/';
 
     if (desktop) {
       return Scaffold(

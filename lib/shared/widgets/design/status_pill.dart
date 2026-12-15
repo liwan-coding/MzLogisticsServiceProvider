@@ -24,10 +24,12 @@ class StatusPill extends StatelessWidget {
       case 'cancelled':
       case 'expired':
       case 'rejected':
+      case 'withdrawn':
         return HomeV2Tokens.crimson;
       case 'assigned':
       case 'published':
       case 'submitted':
+      case 'pending_dispatch':
         return HomeV2Tokens.amber;
       case 'in_transit':
       case 'arrived_at_pickup':
