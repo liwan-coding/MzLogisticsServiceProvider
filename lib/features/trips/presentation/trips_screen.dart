@@ -2,23 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/config/app_config.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/permissions/app_permissions.dart';
-import '../../../core/utils/directional_text.dart';
-import '../../../core/utils/formatters.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../features/dashboard/presentation/widgets/home_layout.dart';
+import '../../../features/dashboard/presentation/widgets/home_section_stagger.dart';
+import '../../../features/dashboard/presentation/widgets/home_v2_tokens.dart';
 import '../../../shared/models/job.dart';
 import '../../../shared/models/trip.dart';
 import '../../../shared/providers/session_provider.dart';
-import '../../../core/theme/page_visuals.dart';
+import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
-import '../../../shared/widgets/entity_card.dart';
-import '../../../shared/widgets/filter_bar.dart';
-import '../../../shared/widgets/page_header.dart';
-import '../../../shared/widgets/responsive_data_view.dart';
-import '../../../shared/widgets/status_badge.dart';
-import '../../../shared/samples/sample_filters.dart';
+import '../../../shared/widgets/design/filter_chip_bar.dart';
+import '../../../shared/widgets/design/gradient_header.dart';
+import '../../../shared/widgets/design/status_pill.dart';
+import '../../../shared/widgets/design/ticket_card.dart';
+import '../../dispatch/presentation/assign_sheet.dart';
+
 final tripStatusProvider = StateProvider<String?>((ref) => null);
 final tripSearchProvider = StateProvider<String>((ref) => '');
 final tripCityProvider = StateProvider<String>((ref) => '');
@@ -65,10 +66,12 @@ final tripsProvider = FutureProvider.autoDispose((ref) async {
         jobId: jobId,
         dateFrom: dateFrom,
         dateTo: dateTo,
+        perPage: 50,
       );
   return resolveFilteredPage(
     live: page,
     page: pageNumber,
+    perPage: 50,
     matches: (item) {
       final cityOk = city.trim().isEmpty ||
           matchesNeedle(item.pickupCity, city) ||
@@ -81,6 +84,8 @@ final tripsProvider = FutureProvider.autoDispose((ref) async {
               item.job?.reference,
               item.pickupCity,
               item.deliveryCity,
+              item.driver?.name,
+              item.truck?.plateNumber,
             ],
             search,
           ) &&
@@ -107,182 +112,815 @@ final unassignedTripsProvider = FutureProvider.autoDispose((ref) async {
   );
 });
 
-final tripDetailProvider = FutureProvider.autoDispose.family((ref, int id) async {
+final tripDetailProvider =
+    FutureProvider.autoDispose.family((ref, int id) async {
   return await ref.watch(tripRepositoryProvider).show(id);
 });
 
+bool _isCompleted(String? status) => status == 'completed';
+
+int _activeRank(String? status) {
+  switch (status) {
+    case 'unassigned':
+      return 0;
+    case 'assigned':
+      return 1;
+    case 'arrived_at_pickup':
+    case 'loaded':
+    case 'in_transit':
+    case 'arrived':
+    case 'delivered':
+      return 2;
+    default:
+      return 3;
+  }
+}
+
+List<Trip> _sortedTrips(List<Trip> items) {
+  final copy = [...items];
+  copy.sort((a, b) {
+    final aDone = _isCompleted(a.status);
+    final bDone = _isCompleted(b.status);
+    if (aDone != bDone) return aDone ? 1 : -1;
+    final rank = _activeRank(a.status).compareTo(_activeRank(b.status));
+    if (rank != 0) return rank;
+    return (a.reference ?? '').compareTo(b.reference ?? '');
+  });
+  return copy;
+}
+
 class TripsScreen extends ConsumerWidget {
   const TripsScreen({super.key});
+
+  void _clearFilters(WidgetRef ref) {
+    ref.read(tripStatusProvider.notifier).state = null;
+    ref.read(tripSearchProvider.notifier).state = '';
+    ref.read(tripCityProvider.notifier).state = '';
+    ref.read(tripJobIdProvider.notifier).state = null;
+    ref.read(tripJobLabelProvider.notifier).state = null;
+    ref.read(tripJobSearchProvider.notifier).state = '';
+    ref.read(tripDateFromProvider.notifier).state = null;
+    ref.read(tripDateToProvider.notifier).state = null;
+    ref.read(tripPageProvider.notifier).state = 1;
+  }
+
+  bool _hasFilters(WidgetRef ref) {
+    return ref.watch(tripStatusProvider) != null ||
+        ref.watch(tripSearchProvider).trim().isNotEmpty ||
+        ref.watch(tripCityProvider).trim().isNotEmpty ||
+        ref.watch(tripJobIdProvider) != null;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(sessionProvider).permissions.can(AppPermissions.tripsView)) {
       return const NoPermissionState();
     }
-    final locale = Localizations.localeOf(context).languageCode;
-    final canFilterByJob = ref.watch(sessionProvider).permissions.can(AppPermissions.jobsView);
-    final jobOptions = ref.watch(tripJobOptionsProvider);
-    final selectedJobId = ref.watch(tripJobIdProvider);
-    final selectedJobLabel = ref.watch(tripJobLabelProvider);
-    return AppPage(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PageHeader(
-            title: context.tr('trips.title'),
-            subtitle: context.tr('trips.subtitle'),
+
+    final canAssign =
+        ref.watch(sessionProvider).permissions.can(AppPermissions.tripsAssign);
+    final canFilterByJob =
+        ref.watch(sessionProvider).permissions.can(AppPermissions.jobsView);
+    final statusFilter = ref.watch(tripStatusProvider);
+    final cityFilter = ref.watch(tripCityProvider);
+    final jobId = ref.watch(tripJobIdProvider);
+    final jobLabel = ref.watch(tripJobLabelProvider);
+    final asyncTrips = ref.watch(tripsProvider);
+
+    return RefreshIndicator(
+      color: HomeV2Tokens.brand,
+      onRefresh: () async {
+        ref.invalidate(tripsProvider);
+        await ref.read(tripsProvider.future);
+      },
+      child: AppPage(
+        edgeToEdge: true,
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        child: asyncTrips.when(
+          skipLoadingOnReload: true,
+          loading: () => const Padding(
+            padding: EdgeInsets.only(top: 120),
+            child: LoadingState(),
           ),
-          const SizedBox(height: 12),
-          FilterBar(
-            children: [
-              FilterSearchField(
-                hint: context.tr('common.searchReference'),
-                onChanged: (value) {
-                  ref.read(tripSearchProvider.notifier).state = value;
-                  ref.read(tripPageProvider.notifier).state = 1;
-                },
-              ),
-              FilterSearchField(
-                hint: context.tr('common.cityPlaceholder'),
-                onChanged: (value) {
-                  ref.read(tripCityProvider.notifier).state = value;
-                  ref.read(tripPageProvider.notifier).state = 1;
-                },
-              ),
-              if (canFilterByJob)
-                FilterLookup(
-                  value: selectedJobId?.toString(),
-                  selectedLabel: selectedJobLabel,
-                  loading: jobOptions.isLoading,
-                  emptyLabel: jobOptions.hasError
-                      ? context.tr('common.error')
-                      : context.tr('common.noResults'),
-                  options: [
-                    for (final job in jobOptions.value ?? const <TransportJob>[])
-                      FilterOption(
-                        value: '${job.id}',
-                        label: job.reference ?? '',
+          error: (error, _) => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 80, 16, 24),
+            child: ErrorState(
+              message: context.tr('common.error'),
+              onRetry: () => ref.invalidate(tripsProvider),
+            ),
+          ),
+          data: (page) {
+            final loaded = page.items;
+            final sorted = _sortedTrips(loaded);
+            final active = sorted.where((t) => !_isCompleted(t.status)).toList();
+            final completed =
+                sorted.where((t) => _isCompleted(t.status)).toList();
+
+            int countOf(bool Function(Trip) test) =>
+                loaded.where(test).length;
+
+            final allCount = loaded.length;
+            final unassignedCount =
+                countOf((t) => t.status == 'unassigned');
+            final assignedCount = countOf((t) => t.status == 'assigned');
+            final inTransitCount = countOf(
+              (t) =>
+                  t.status == 'in_transit' ||
+                  t.status == 'arrived_at_pickup' ||
+                  t.status == 'loaded' ||
+                  t.status == 'arrived' ||
+                  t.status == 'delivered',
+            );
+            final completedCount =
+                countOf((t) => _isCompleted(t.status));
+
+            final width = MediaQuery.sizeOf(context).width;
+            final band = HomeLayout.bandFor(width);
+            final desktop = band == HomeBand.desktop;
+            final cols = desktop
+                ? (width >= 1400 ? 3 : 2)
+                : (band == HomeBand.tablet ? 2 : 1);
+            final sidePad = desktop
+                ? HomeLayout.sidePadDesktop
+                : (band == HomeBand.tablet ? HomeLayout.sidePadTablet : 16.0);
+
+            final filteredEmpty = sorted.isEmpty && _hasFilters(ref);
+
+            return Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints:
+                    const BoxConstraints(maxWidth: HomeLayout.contentMax),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    GradientHeader(
+                      title: context.tr('trips.title'),
+                      countLabel: context.tr(
+                        page.total == 1
+                            ? 'trips.resultCountOne'
+                            : 'trips.resultCountOther',
+                        {'count': '${page.total}'},
+                      ),
+                      description: context.tr('trips.listDescription'),
+                      search: GradientSearchField(
+                        hint: context.tr('common.searchReference'),
+                        onChanged: (value) {
+                          ref.read(tripSearchProvider.notifier).state = value;
+                          ref.read(tripPageProvider.notifier).state = 1;
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    FilterChipBar(
+                      padding: EdgeInsets.symmetric(horizontal: sidePad),
+                      chips: [
+                        FilterChipSpec(
+                          id: 'all',
+                          label: context.tr('trips.filterAll'),
+                          count: allCount,
+                          selected: statusFilter == null,
+                          onTap: () {
+                            ref.read(tripStatusProvider.notifier).state = null;
+                            ref.read(tripPageProvider.notifier).state = 1;
+                          },
+                        ),
+                        FilterChipSpec(
+                          id: 'unassigned',
+                          label: context.l10n.status('unassigned'),
+                          count: unassignedCount,
+                          selected: statusFilter == 'unassigned',
+                          onTap: () {
+                            ref.read(tripStatusProvider.notifier).state =
+                                'unassigned';
+                            ref.read(tripPageProvider.notifier).state = 1;
+                          },
+                        ),
+                        FilterChipSpec(
+                          id: 'assigned',
+                          label: context.l10n.status('assigned'),
+                          count: assignedCount,
+                          selected: statusFilter == 'assigned',
+                          onTap: () {
+                            ref.read(tripStatusProvider.notifier).state =
+                                'assigned';
+                            ref.read(tripPageProvider.notifier).state = 1;
+                          },
+                        ),
+                        FilterChipSpec(
+                          id: 'in_transit',
+                          label: context.l10n.status('in_transit'),
+                          count: inTransitCount,
+                          selected: statusFilter == 'in_transit',
+                          onTap: () {
+                            ref.read(tripStatusProvider.notifier).state =
+                                'in_transit';
+                            ref.read(tripPageProvider.notifier).state = 1;
+                          },
+                        ),
+                        FilterChipSpec(
+                          id: 'completed',
+                          label: context.l10n.status('completed'),
+                          count: completedCount,
+                          selected: statusFilter == 'completed',
+                          onTap: () {
+                            ref.read(tripStatusProvider.notifier).state =
+                                'completed';
+                            ref.read(tripPageProvider.notifier).state = 1;
+                          },
+                        ),
+                        FilterChipSpec(
+                          id: 'city',
+                          label: cityFilter.trim().isEmpty
+                              ? context.tr('common.city')
+                              : cityFilter.trim(),
+                          selected: cityFilter.trim().isNotEmpty,
+                          leading: Icon(
+                            Icons.place_outlined,
+                            size: 16,
+                            color: cityFilter.trim().isNotEmpty
+                                ? AppColors.white
+                                : HomeV2Tokens.brand,
+                          ),
+                          onTap: () => _pickCity(context, ref),
+                        ),
+                        if (canFilterByJob)
+                          FilterChipSpec(
+                            id: 'job',
+                            label: jobLabel?.trim().isNotEmpty == true
+                                ? jobLabel!
+                                : context.tr('common.job'),
+                            selected: jobId != null,
+                            leading: Icon(
+                              Icons.work_outline_rounded,
+                              size: 16,
+                              color: jobId != null
+                                  ? AppColors.white
+                                  : HomeV2Tokens.brand,
+                            ),
+                            onTap: () => _pickJob(context, ref),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    if (filteredEmpty)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(sidePad, 24, sidePad, 40),
+                        child: _EmptyFiltered(
+                          onClear: () => _clearFilters(ref),
+                        ),
+                      )
+                    else if (sorted.isEmpty)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(sidePad, 24, sidePad, 40),
+                        child: EmptyState(
+                          message: context.tr('trips.empty'),
+                          icon: Icons.route_outlined,
+                        ),
+                      )
+                    else
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(sidePad, 0, sidePad, 32),
+                        child: _TripTicketGrid(
+                          active: active,
+                          completed: completed,
+                          columns: cols,
+                          canAssign: canAssign,
+                          onAssign: (trip) =>
+                              showAssignSheet(context, ref, trip: trip),
+                        ),
+                      ),
+                    if (page.lastPage > 1 && sorted.isNotEmpty)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(sidePad, 0, sidePad, 48),
+                        child: _Pager(
+                          current: page.currentPage,
+                          last: page.lastPage,
+                          onPage: (p) =>
+                              ref.read(tripPageProvider.notifier).state = p,
+                        ),
                       ),
                   ],
-                  onQuery: (value) {
-                    ref.read(tripJobSearchProvider.notifier).state = value;
-                  },
-                  onChanged: (option) {
-                    ref.read(tripJobIdProvider.notifier).state =
-                        option == null ? null : int.tryParse(option.value);
-                    ref.read(tripJobLabelProvider.notifier).state = option?.label;
-                    ref.read(tripPageProvider.notifier).state = 1;
-                  },
                 ),
-              FilterSelect(
-                options: AppConfig.tripStatuses,
-                value: ref.watch(tripStatusProvider),
-                onChanged: (value) {
-                  ref.read(tripStatusProvider.notifier).state = value;
-                  ref.read(tripPageProvider.notifier).state = 1;
-                },
-                labelOf: context.l10n.status,
               ),
-              FilterDateRange(
-                from: ref.watch(tripDateFromProvider),
-                to: ref.watch(tripDateToProvider),
-                onChanged: (from, to) {
-                  ref.read(tripDateFromProvider.notifier).state = from;
-                  ref.read(tripDateToProvider.notifier).state = to;
-                  ref.read(tripPageProvider.notifier).state = 1;
-                },
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickCity(BuildContext context, WidgetRef ref) async {
+    final controller = TextEditingController(text: ref.read(tripCityProvider));
+    final value = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? HomeV2Tokens.cardDarkElevated
+          : AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            16 + MediaQuery.viewInsetsOf(ctx).bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                context.tr('common.city'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: context.tr('common.cityPlaceholder'),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onSubmitted: (v) => Navigator.pop(ctx, v),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx, ''),
+                    child: Text(context.tr('trips.clearFilters')),
+                  ),
+                  const Spacer(),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(ctx, controller.text),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: HomeV2Tokens.brand,
+                    ),
+                    child: Text(context.tr('common.done')),
+                  ),
+                ],
               ),
             ],
           ),
-          AsyncBody(
-            value: ref.watch(tripsProvider),
-            onRetry: () => ref.invalidate(tripsProvider),
-            isEmpty: (data) => data.isEmpty,
-            empty: EmptyState(
-              message: context.tr('trips.empty'),
-              icon: Icons.route_outlined,
-            ),
-            builder: (data) {
-              return ResponsiveDataView<Trip>(
-                items: data.items,
-                columns: [
-                  DataColumnSpec(context.tr('common.reference')),
-                  DataColumnSpec(context.tr('common.job')),
-                  DataColumnSpec(context.tr('trips.sequence')),
-                  DataColumnSpec(context.tr('shipments.route')),
-                  DataColumnSpec(context.tr('common.truck')),
-                  DataColumnSpec(context.tr('common.driver')),
-                  DataColumnSpec(context.tr('trips.planned')),
-                  DataColumnSpec(context.tr('jobs.delivered')),
-                  DataColumnSpec(context.tr('trips.scheduledDeparture')),
-                  DataColumnSpec(context.tr('trips.eta')),
-                  DataColumnSpec(context.tr('common.status')),
-                ],
-                onRowTap: (item) => context.go('/trips/${item.id}'),
-                rowCells: (item) => [
-                  Text(item.reference ?? ''),
-                  Text(item.job?.reference ?? ''),
-                  Text('${item.sequence ?? ''}'),
-                  Text(
-                    directionalRouteOf(context, item.pickupCity, item.deliveryCity),
-                  ),
-                  Text(item.truck?.plateNumber ?? '—'),
-                  Text(item.driver?.name ?? '—'),
-                  Text(Formatters.number(item.plannedQuantity, locale: locale)),
-                  Text(
-                    Formatters.number(item.deliveredQuantity, locale: locale),
-                  ),
-                  Text(Formatters.dateTime(item.scheduledDepartureAt, locale: locale)),
-                  Text(Formatters.dateTime(item.etaAt, locale: locale)),
-                  StatusBadge(status: item.status),
-                ],
-                cardBuilder: (item) => EntityCard(
-                  title: item.reference ?? '',
-                  icon: Icons.route_outlined,
-                  tone: IconTone.success,
-                  trailing: StatusBadge(status: item.status),
-                  facts: [
-                    EntityFact(
-                      icon: Icons.work_outline_rounded,
-                      label: context.tr('common.job'),
-                      value: item.job?.reference ?? '',
+        );
+      },
+    );
+    controller.dispose();
+    if (value == null) return;
+    ref.read(tripCityProvider.notifier).state = value.trim();
+    ref.read(tripPageProvider.notifier).state = 1;
+  }
+
+  Future<void> _pickJob(BuildContext context, WidgetRef ref) async {
+    ref.read(tripJobSearchProvider.notifier).state = '';
+    final selected = await showModalBottomSheet<(int?, String?)>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? HomeV2Tokens.cardDarkElevated
+          : AppColors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return Consumer(
+          builder: (context, sheetRef, _) {
+            final jobs = sheetRef.watch(tripJobOptionsProvider);
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                16,
+                20,
+                16 + MediaQuery.viewInsetsOf(ctx).bottom,
+              ),
+              child: SizedBox(
+                height: MediaQuery.sizeOf(ctx).height * 0.55,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      context.tr('common.job'),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 17,
+                      ),
                     ),
-                    EntityFact(
-                      icon: Icons.alt_route,
-                      label: context.tr('shipments.route'),
-                      value: routeLabelOf(context, item.pickupCity, item.deliveryCity) ?? '',
+                    const SizedBox(height: 12),
+                    TextField(
+                      decoration: InputDecoration(
+                        hintText: context.tr('common.searchReference'),
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onChanged: (v) => sheetRef
+                          .read(tripJobSearchProvider.notifier)
+                          .state = v,
                     ),
-                    EntityFact(
-                      icon: Icons.fire_truck_outlined,
-                      label: context.tr('common.truck'),
-                      value: item.truck?.plateNumber ?? '',
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(ctx, (null, null)),
+                        child: Text(context.tr('trips.clearFilters')),
+                      ),
                     ),
-                    EntityFact(
-                      icon: Icons.person_outline,
-                      label: context.tr('common.driver'),
-                      value: item.driver?.name ?? '',
-                    ),
-                    EntityFact(
-                      icon: Icons.schedule_outlined,
-                      label: context.tr('trips.scheduledDeparture'),
-                      value: Formatters.dateTime(item.scheduledDepartureAt, locale: locale),
+                    Expanded(
+                      child: jobs.when(
+                        loading: () =>
+                            const Center(child: CircularProgressIndicator()),
+                        error: (_, __) =>
+                            Center(child: Text(context.tr('common.error'))),
+                        data: (items) {
+                          if (items.isEmpty) {
+                            return Center(
+                              child: Text(context.tr('common.noResults')),
+                            );
+                          }
+                          return ListView.builder(
+                            itemCount: items.length,
+                            itemBuilder: (_, i) {
+                              final job = items[i];
+                              return ListTile(
+                                title: Text(job.reference ?? ''),
+                                onTap: () => Navigator.pop(
+                                  ctx,
+                                  (job.id, job.reference),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
                     ),
                   ],
-                  onTap: () => context.go('/trips/${item.id}'),
                 ),
-                pagination: TablePagination(
-                  currentPage: data.currentPage,
-                  lastPage: data.lastPage,
-                  total: data.total,
-                  onPage: (page) =>
-                      ref.read(tripPageProvider.notifier).state = page,
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (selected == null) return;
+    ref.read(tripJobIdProvider.notifier).state = selected.$1;
+    ref.read(tripJobLabelProvider.notifier).state = selected.$2;
+    ref.read(tripPageProvider.notifier).state = 1;
+  }
+}
+
+class _TripTicketGrid extends StatelessWidget {
+  const _TripTicketGrid({
+    required this.active,
+    required this.completed,
+    required this.columns,
+    required this.canAssign,
+    required this.onAssign,
+  });
+
+  final List<Trip> active;
+  final List<Trip> completed;
+  final int columns;
+  final bool canAssign;
+  final ValueChanged<Trip> onAssign;
+
+  @override
+  Widget build(BuildContext context) {
+    var stagger = 0;
+    Widget wrap(Widget child) => HomeSectionStagger(
+          index: stagger++,
+          child: child,
+        );
+
+    final children = <Widget>[
+      if (active.isNotEmpty) _buildGrid(context, active, wrap),
+      if (completed.isNotEmpty) ...[
+        if (active.isNotEmpty) const SizedBox(height: 20),
+        wrap(
+          Row(
+            children: [
+              Expanded(
+                child: Divider(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0x33FFFFFF)
+                      : AppColors.border,
                 ),
-              );
-            },
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  context.tr('trips.completedSection'),
+                  style: TextStyle(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.onSidebarMuted
+                        : AppColors.inkGray,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Divider(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0x33FFFFFF)
+                      : AppColors.border,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _buildGrid(context, completed, wrap),
+      ],
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+  }
+
+  Widget _buildGrid(
+    BuildContext context,
+    List<Trip> trips,
+    Widget Function(Widget) wrap,
+  ) {
+    if (columns <= 1) {
+      return Column(
+        children: [
+          for (var i = 0; i < trips.length; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            wrap(
+              TripListTicket(
+                trip: trips[i],
+                canAssign: canAssign,
+                onAssign: onAssign,
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gap = 16.0;
+        final w = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final trip in trips)
+              SizedBox(
+                width: w,
+                child: wrap(
+                  TripListTicket(
+                    trip: trip,
+                    canAssign: canAssign,
+                    onAssign: onAssign,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class TripListTicket extends StatelessWidget {
+  const TripListTicket({
+    super.key,
+    required this.trip,
+    required this.canAssign,
+    required this.onAssign,
+  });
+
+  final Trip trip;
+  final bool canAssign;
+  final ValueChanged<Trip> onAssign;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final origin = (trip.pickupCity?.trim().isNotEmpty ?? false)
+        ? trip.pickupCity!.trim()
+        : '—';
+    final destination = (trip.deliveryCity?.trim().isNotEmpty ?? false)
+        ? trip.deliveryCity!.trim()
+        : '—';
+    final driver = trip.driver?.name?.trim();
+    final hasDriver = driver != null && driver.isNotEmpty;
+    final showAssign = canAssign && trip.status == 'unassigned';
+    final truck = trip.truck?.plateNumber?.trim();
+    final subtitle = [
+      if (hasDriver) driver,
+      if (truck != null && truck.isNotEmpty) truck,
+    ].join(' · ');
+
+    return TicketCard(
+      onTap: () => context.go('/trips/${trip.id}'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  trip.reference ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isDark ? AppColors.onSidebarMuted : AppColors.muted,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusPill(status: trip.status),
+            ],
+          ),
+          const SizedBox(height: 10),
+          TicketRouteRow(origin: origin, destination: destination),
+          const TicketDashedDivider(),
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: HomeV2Tokens.crimson.withValues(alpha: 0.12),
+                child: Text(
+                  _initials(hasDriver ? driver : null),
+                  style: const TextStyle(
+                    color: HomeV2Tokens.crimsonDeep,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hasDriver
+                          ? (subtitle.isEmpty ? driver : subtitle)
+                          : context.tr('trips.noDriverYet'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: hasDriver
+                            ? (isDark ? AppColors.cream : AppColors.ink)
+                            : (isDark
+                                ? AppColors.onSidebarMuted
+                                : AppColors.muted),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                    if (trip.job?.reference != null &&
+                        trip.job!.reference!.trim().isNotEmpty)
+                      Text(
+                        trip.job!.reference!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: isDark
+                              ? AppColors.onSidebarMuted
+                              : AppColors.inkGray,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11.5,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (showAssign) ...[
+                const SizedBox(width: 8),
+                Material(
+                  color: HomeV2Tokens.brand,
+                  borderRadius: BorderRadius.circular(999),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: () => onAssign(trip),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      child: Text(
+                        context.tr('common.assign'),
+                        style: const TextStyle(
+                          color: AppColors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       ),
+    );
+  }
+
+  String _initials(String? name) {
+    final parts =
+        (name ?? '').trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty);
+    if (parts.isEmpty) return '?';
+    final list = parts.toList();
+    if (list.length == 1) return list.first.substring(0, 1).toUpperCase();
+    return '${list.first.substring(0, 1)}${list.last.substring(0, 1)}'
+        .toUpperCase();
+  }
+}
+
+class _EmptyFiltered extends StatelessWidget {
+  const _EmptyFiltered({required this.onClear});
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      children: [
+        Icon(
+          Icons.route_outlined,
+          size: 56,
+          color: isDark ? AppColors.onSidebarMuted : AppColors.muted,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          context.tr('trips.emptyFiltered'),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: isDark ? AppColors.cream : AppColors.ink,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextButton(
+          onPressed: onClear,
+          child: Text(
+            context.tr('trips.clearFilters'),
+            style: const TextStyle(
+              color: HomeV2Tokens.brand,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Pager extends StatelessWidget {
+  const _Pager({
+    required this.current,
+    required this.last,
+    required this.onPage,
+  });
+
+  final int current;
+  final int last;
+  final ValueChanged<int> onPage;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        IconButton(
+          onPressed: current > 1 ? () => onPage(current - 1) : null,
+          icon: const Icon(Icons.chevron_left),
+        ),
+        Text(
+          context.tr('common.pageOf', {
+            'current': '$current',
+            'last': '$last',
+          }),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        IconButton(
+          onPressed: current < last ? () => onPage(current + 1) : null,
+          icon: const Icon(Icons.chevron_right),
+        ),
+      ],
     );
   }
 }
