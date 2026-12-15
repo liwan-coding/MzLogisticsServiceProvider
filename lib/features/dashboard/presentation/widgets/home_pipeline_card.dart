@@ -8,9 +8,7 @@ import 'home_live_strip.dart';
 import 'home_section_stagger.dart';
 import 'home_v2_tokens.dart';
 
-enum _StepKind { upcoming, current, completed }
-
-/// Journey progress — only one current step; prior completed; future muted.
+/// Work pipeline — five live count circles from [DashboardSnapshot] aggregates.
 class HomePipelineCard extends StatelessWidget {
   const HomePipelineCard({
     super.key,
@@ -29,58 +27,55 @@ class HomePipelineCard extends StatelessWidget {
   final double? stepperMaxWidth;
   final bool expand;
 
-  /// Furthest in-progress stage: On the road > Jobs > Quotes > Requests > Done.
-  int _currentIndex(List<_Stage> stages) {
-    // Prefer live movement, then active jobs, then quotes, then requests.
-    if (snapshot.tripsInTransit > 0) return 3;
-    if (snapshot.jobsActive > 0) return 2;
-    if (snapshot.quotationsPending > 0) return 1;
-    if (snapshot.shipmentsOpen > 0) return 0;
-    if (snapshot.jobsCompleted > 0) return 4;
-    return -1; // nothing active
-  }
+  /// Brand red→orange across stages 0–3; Done stays green.
+  static const List<Color> _stageColors = [
+    Color(0xFF9B1C1C), // Requests
+    Color(0xFFC2410C), // Quotes
+    Color(0xFFEA580C), // Jobs
+    Color(0xFFF97316), // On the road
+    Color(0xFF16A34A), // Done
+  ];
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final stages = <_Stage>[
       _Stage(
-        context.tr('dashboard.pipelineRequests'),
-        snapshot.shipmentsOpen,
-        '/shipments',
-        Icons.assignment_outlined,
-        HomeV2Tokens.crimson,
+        label: context.tr('dashboard.pipelineRequests'),
+        value: snapshot.shipmentsOpen,
+        path: '/shipments',
+        color: _stageColors[0],
+        needsAction: false,
       ),
       _Stage(
-        context.tr('dashboard.pipelineQuotes'),
-        snapshot.quotationsPending,
-        '/quotations',
-        Icons.description_outlined,
-        HomeV2Tokens.orange,
+        label: context.tr('dashboard.pipelineQuotes'),
+        value: snapshot.quotationsPending,
+        path: '/quotations',
+        color: _stageColors[1],
+        needsAction: true,
       ),
       _Stage(
-        context.tr('dashboard.pipelineJobs'),
-        snapshot.jobsActive,
-        '/jobs',
-        Icons.work_outline_rounded,
-        HomeV2Tokens.orange,
+        label: context.tr('dashboard.pipelineJobs'),
+        value: snapshot.jobsActive,
+        path: '/jobs',
+        color: _stageColors[2],
+        needsAction: false,
       ),
       _Stage(
-        context.tr('dashboard.pipelineOnRoad'),
-        snapshot.tripsInTransit,
-        '/trips',
-        Icons.local_shipping_rounded,
-        HomeV2Tokens.orange,
+        label: context.tr('dashboard.pipelineOnRoad'),
+        value: snapshot.tripsInTransit,
+        path: '/trips',
+        color: _stageColors[3],
+        needsAction: false,
       ),
       _Stage(
-        context.tr('dashboard.pipelineDone'),
-        snapshot.jobsCompleted,
-        '/jobs',
-        Icons.check_rounded,
-        HomeV2Tokens.success,
+        label: context.tr('dashboard.pipelineDone'),
+        value: snapshot.jobsCompleted,
+        path: '/jobs',
+        color: _stageColors[4],
+        needsAction: false,
       ),
     ];
-    final current = _currentIndex(stages);
 
     Widget stepper = Stack(
       children: [
@@ -90,32 +85,18 @@ class HomePipelineCard extends StatelessWidget {
           top: 23,
           child: CustomPaint(
             size: const Size(double.infinity, 2),
-            painter: _DashedLinePainter(
+            painter: _ConnectorPainter(
               color: isDark
                   ? const Color(0x33FFFFFF)
                   : const Color(0x40F97316),
-              progressTo: current < 0
-                  ? 0
-                  : (current / (stages.length - 1)).clamp(0.0, 1.0),
             ),
           ),
         ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (var i = 0; i < stages.length; i++)
-              Expanded(
-                child: _Node(
-                  stage: stages[i],
-                  kind: current < 0
-                      ? _StepKind.upcoming
-                      : (i < current
-                          ? _StepKind.completed
-                          : (i == current
-                              ? _StepKind.current
-                              : _StepKind.upcoming)),
-                ),
-              ),
+            for (final stage in stages)
+              Expanded(child: _CountNode(stage: stage)),
           ],
         ),
       ],
@@ -137,7 +118,7 @@ class HomePipelineCard extends StatelessWidget {
         Row(
           children: [
             Text(
-              context.tr('dashboard.journeyProgress'),
+              context.tr('dashboard.workPipeline'),
               style: TextStyle(
                 color: isDark ? AppColors.cream : AppColors.ink,
                 fontSize: expand ? 18 : 16,
@@ -149,8 +130,6 @@ class HomePipelineCard extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        // Height follows nodes (no fixed 132) so “Current” → next section gap
-        // is exactly the SizedBox between sections in dashboard_screen.
         stepper,
         if (asCard && activeTrips != null) ...[
           if (expand) const Spacer() else const SizedBox(height: 20),
@@ -182,139 +161,211 @@ class HomePipelineCard extends StatelessWidget {
 }
 
 class _Stage {
-  const _Stage(this.label, this.value, this.path, this.icon, this.color);
+  const _Stage({
+    required this.label,
+    required this.value,
+    required this.path,
+    required this.color,
+    required this.needsAction,
+  });
+
   final String label;
   final int value;
   final String path;
-  final IconData icon;
   final Color color;
+  final bool needsAction;
 }
 
-class _DashedLinePainter extends CustomPainter {
-  _DashedLinePainter({required this.color, required this.progressTo});
+class _ConnectorPainter extends CustomPainter {
+  _ConnectorPainter({required this.color});
   final Color color;
-  final double progressTo;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final muted = Paint()
+    final paint = Paint()
       ..color = color
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round;
-    final hot = Paint()
-      ..color = HomeV2Tokens.orange
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
     var x = 0.0;
-    final cut = size.width * progressTo;
     while (x < size.width) {
       final end = (x + 5).clamp(0.0, size.width);
-      canvas.drawLine(
-        Offset(x, 1),
-        Offset(end, 1),
-        x + 2.5 <= cut ? hot : muted,
-      );
+      canvas.drawLine(Offset(x, 1), Offset(end, 1), paint);
       x += 10;
     }
   }
 
   @override
-  bool shouldRepaint(covariant _DashedLinePainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.progressTo != progressTo;
+  bool shouldRepaint(covariant _ConnectorPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
-class _Node extends StatelessWidget {
-  const _Node({required this.stage, required this.kind});
+class _CountNode extends StatelessWidget {
+  const _CountNode({required this.stage});
 
   final _Stage stage;
-  final _StepKind kind;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isCurrent = kind == _StepKind.current;
-    final isDone = kind == _StepKind.completed;
+    final active = stage.value > 0;
+    final outline = isDark ? const Color(0x33FFFFFF) : const Color(0xFFE5DFD8);
+    final muted = isDark ? AppColors.onSidebarMuted : AppColors.muted;
 
-    final Color ring;
-    final Color iconColor;
-    final Color fill;
-    if (isCurrent) {
-      ring = stage.color;
-      iconColor = AppColors.white;
-      fill = stage.color;
-    } else if (isDone) {
-      ring = HomeV2Tokens.success.withValues(alpha: 0.7);
-      iconColor = HomeV2Tokens.success;
-      fill = isDark ? const Color(0xFF1A2A1E) : const Color(0xFFE8F5EC);
-    } else {
-      ring = isDark ? const Color(0x33FFFFFF) : const Color(0xFFE5DFD8);
-      iconColor = isDark ? AppColors.onSidebarMuted : AppColors.muted;
-      fill = isDark ? HomeV2Tokens.cardDark : AppColors.white;
-    }
-
-    return HomePressScale(
-      onTap: () => context.go(stage.path),
-      child: Column(
-        children: [
-          Container(
-            width: isCurrent ? 48 : 44,
-            height: isCurrent ? 48 : 44,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: fill,
-              border: Border.all(color: ring, width: isCurrent ? 0 : 1.5),
-              boxShadow: isCurrent
-                  ? [
-                      BoxShadow(
-                        color: stage.color.withValues(alpha: 0.45),
-                        blurRadius: 16,
-                        spreadRadius: 1,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => context.go(stage.path),
+        borderRadius: BorderRadius.circular(16),
+        hoverColor: stage.color.withValues(alpha: 0.08),
+        splashColor: stage.color.withValues(alpha: 0.14),
+        mouseCursor: SystemMouseCursors.click,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+          child: Column(
+            children: [
+              SizedBox(
+                width: 48,
+                height: 48,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.center,
+                  children: [
+                    AnimatedContainer(
+                      duration: homeReduceMotion(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: active ? stage.color : (isDark
+                            ? HomeV2Tokens.cardDark
+                            : AppColors.white),
+                        border: Border.all(
+                          color: active ? stage.color : outline,
+                          width: active ? 0 : 1.5,
+                        ),
+                        boxShadow: active
+                            ? [
+                                BoxShadow(
+                                  color: stage.color.withValues(alpha: 0.32),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ]
+                            : null,
                       ),
-                    ]
-                  : null,
-            ),
-            child: Icon(
-              isDone ? Icons.check_rounded : stage.icon,
-              size: isCurrent ? 22 : 18,
-              color: iconColor,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            stage.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: isCurrent
-                  ? (isDark ? AppColors.cream : AppColors.ink)
-                  : (isDark ? AppColors.onSidebarMuted : AppColors.inkGray),
-              fontSize: isCurrent ? 11 : 10,
-              fontWeight: isCurrent ? FontWeight.w800 : FontWeight.w600,
-            ),
-          ),
-          if (isCurrent) ...[
-            const SizedBox(height: 7),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: HomeV2Tokens.orange.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                child: Text(
-                  context.tr('dashboard.journeyCurrent'),
-                  style: const TextStyle(
-                    color: HomeV2Tokens.orange,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                  ),
+                      alignment: Alignment.center,
+                      child: HomeCountUp(
+                        value: stage.value,
+                        style: TextStyle(
+                          color: active ? AppColors.white : muted,
+                          fontWeight: FontWeight.w900,
+                          fontSize: stage.value >= 100 ? 13 : 16,
+                          height: 1,
+                        ),
+                      ),
+                    ),
+                    if (stage.needsAction && active)
+                      const Positioned(
+                        top: -1,
+                        right: -1,
+                        child: _ActionPulseDot(),
+                      ),
+                  ],
                 ),
               ),
-            ),
-          ],
-        ],
+              const SizedBox(height: 10),
+              Text(
+                stage.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: active
+                      ? (isDark ? AppColors.cream : AppColors.ink)
+                      : (isDark ? AppColors.onSidebarMuted : AppColors.inkGray),
+                  fontSize: 10.5,
+                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
+    );
+  }
+}
+
+class _ActionPulseDot extends StatefulWidget {
+  const _ActionPulseDot();
+
+  @override
+  State<_ActionPulseDot> createState() => _ActionPulseDotState();
+}
+
+class _ActionPulseDotState extends State<_ActionPulseDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (homeReduceMotion(context)) {
+      _c.stop();
+      _c.value = 1;
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (homeReduceMotion(context)) {
+      return Container(
+        width: 10,
+        height: 10,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: HomeV2Tokens.amber,
+        ),
+      );
+    }
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final t = 0.55 + (_c.value * 0.45);
+        return Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: HomeV2Tokens.amber.withValues(alpha: t),
+            boxShadow: [
+              BoxShadow(
+                color: HomeV2Tokens.amber.withValues(alpha: 0.4 * _c.value),
+                blurRadius: 6,
+                spreadRadius: 0.5,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
