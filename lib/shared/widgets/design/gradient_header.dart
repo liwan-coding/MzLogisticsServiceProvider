@@ -409,10 +409,6 @@ class _GradientHeaderDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
-/// Local alias so the class name stays clear in diffs.
-typedef SpersistentHeaderDelegateFix = SpersistentHeaderDelegate;
-
-
 /// White rounded search field for [GradientHeader].
 class GradientSearchField extends StatelessWidget {
   const GradientSearchField({
