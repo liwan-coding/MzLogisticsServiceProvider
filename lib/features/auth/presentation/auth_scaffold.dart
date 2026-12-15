@@ -35,10 +35,12 @@ class AuthScaffold extends ConsumerWidget {
           final showCompactHeader = !showBrand && constraints.maxHeight >= 120;
 
           if (showBrand) {
+            final brandW = _brandWidth(constraints.maxWidth)
+                .clamp(0.0, constraints.maxWidth * 0.45);
             return Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(width: _brandWidth(constraints.maxWidth), child: const _BrandPanel()),
+                SizedBox(width: brandW, child: const _BrandPanel()),
                 Expanded(
                   child: _AuthFormPane(
                     maxWidth: contentMaxWidth,
@@ -98,30 +100,60 @@ class _CompactAuthHeader extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-        child: Row(
-          children: [
-            const BrandMark(size: 28, wordmark: true),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                context.tr('app.tagline'),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
-                  height: 1.25,
-                  color: AppColors.burgundyDeep,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Wordmark is intrinsically wide (~3.3× height); shrink + compact
+            // language control so the Row never overflows on narrow web/desktop.
+            final narrow = constraints.maxWidth < 420;
+            final markMax = (constraints.maxWidth * (narrow ? 0.38 : 0.42))
+                .clamp(72.0, 120.0);
+            return Row(
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: markMax),
+                  child: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: BrandMark(size: 28, wordmark: true),
+                  ),
                 ),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: onToggleLocale,
-              style: TextButton.styleFrom(foregroundColor: AppColors.burgundyDeep),
-              icon: const Icon(Icons.language, size: 18),
-              label: Text(context.tr('nav.language')),
-            ),
-          ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    context.tr('app.tagline'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          fontSize: narrow ? 15 : 18,
+                          height: 1.25,
+                          color: AppColors.burgundyDeep,
+                        ),
+                  ),
+                ),
+                if (narrow)
+                  IconButton(
+                    onPressed: onToggleLocale,
+                    tooltip: context.tr('nav.language'),
+                    visualDensity: VisualDensity.compact,
+                    color: AppColors.burgundyDeep,
+                    icon: const Icon(Icons.language, size: 20),
+                  )
+                else
+                  TextButton.icon(
+                    onPressed: onToggleLocale,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.burgundyDeep,
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.language, size: 18),
+                    label: Text(context.tr('nav.language')),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -231,26 +263,52 @@ class _BrandPanel extends ConsumerWidget {
                   children: [
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
-                      child: OutlinedButton.icon(
-                        onPressed: () => ref.read(localeControllerProvider.notifier).toggle(),
-                        icon: const Icon(Icons.language, size: 16, color: AppColors.white),
-                        label: Text(
-                          context.tr('nav.language'),
-                          style: const TextStyle(color: AppColors.white, fontWeight: FontWeight.w500),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0x55FFFFFF)),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          minimumSize: const Size(0, 36),
-                          visualDensity: VisualDensity.compact,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: OutlinedButton.icon(
+                          onPressed: () =>
+                              ref.read(localeControllerProvider.notifier).toggle(),
+                          icon: const Icon(Icons.language, size: 16, color: AppColors.white),
+                          label: Text(
+                            context.tr('nav.language'),
+                            style: const TextStyle(
+                              color: AppColors.white,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Color(0x55FFFFFF)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            minimumSize: const Size(0, 36),
+                            visualDensity: VisualDensity.compact,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 40),
-                    const BrandMark(
-                      size: 52,
-                      onDark: true,
-                      wordmark: true,
+                    LayoutBuilder(
+                      builder: (context, brandConstraints) {
+                        final markSize = brandConstraints.maxWidth < 220 ? 40.0 : 52.0;
+                        return ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: brandConstraints.maxWidth,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: BrandMark(
+                              size: markSize,
+                              onDark: true,
+                              wordmark: true,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     const SizedBox(height: 14),
                     Container(
