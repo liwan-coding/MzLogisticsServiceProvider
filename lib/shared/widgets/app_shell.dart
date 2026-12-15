@@ -220,10 +220,14 @@ class AppShell extends ConsumerWidget {
     final desktop = Breakpoints.isDesktop(context);
     final isDashboardHome =
         location == '/dashboard' || location == '/' || location.isEmpty;
-    // List screens that own a seamless in-body GradientHeader (no shell chrome).
+    // Screens that own a seamless in-body GradientHeader (no shell chrome).
     final isSeamlessHeader = isDashboardHome ||
         location == '/trips' ||
-        location == '/trips/';
+        location == '/trips/' ||
+        RegExp(r'^/trips/\d+$').hasMatch(location) ||
+        location == '/shipments' ||
+        location == '/shipments/' ||
+        RegExp(r'^/shipments/\d+$').hasMatch(location);
 
     if (desktop) {
       return Scaffold(

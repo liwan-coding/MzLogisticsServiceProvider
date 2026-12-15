@@ -21,16 +21,25 @@ class StatusPill extends StatelessWidget {
   static Color colorFor(String? status) {
     switch (status) {
       case 'unassigned':
+      case 'cancelled':
+      case 'expired':
+      case 'rejected':
         return HomeV2Tokens.crimson;
       case 'assigned':
+      case 'published':
+      case 'submitted':
         return HomeV2Tokens.amber;
       case 'in_transit':
       case 'arrived_at_pickup':
       case 'loaded':
       case 'arrived':
       case 'delivered':
+      case 'quoted':
+      case 'in_progress':
         return HomeV2Tokens.orange;
       case 'completed':
+      case 'awarded':
+      case 'accepted':
         return HomeV2Tokens.success;
       default:
         return AppColors.muted;
