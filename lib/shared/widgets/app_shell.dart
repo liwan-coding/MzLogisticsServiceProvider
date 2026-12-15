@@ -238,7 +238,9 @@ class AppShell extends ConsumerWidget {
         location == '/jobs/' ||
         RegExp(r'^/jobs/\d+$').hasMatch(location) ||
         location == '/dispatch' ||
-        location == '/dispatch/';
+        location == '/dispatch/' ||
+        location == '/more' ||
+        location == '/more/';
 
     if (desktop) {
       return Scaffold(

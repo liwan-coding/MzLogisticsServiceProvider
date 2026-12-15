@@ -888,6 +888,11 @@
     "unread": "Unread",
     "read": "Read"
   },
+  "more": {
+    "eyebrow": "Workspace",
+    "listDescription": "Open operations, fleet, finance, and account settings.",
+    "version": "Version {version}"
+  },
   "profile": {
     "title": "Profile",
     "language": "Interface language",
