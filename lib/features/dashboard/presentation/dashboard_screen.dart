@@ -18,7 +18,9 @@ import 'widgets/home_live_strip.dart';
 import 'widgets/home_mesh_hero.dart';
 import 'widgets/home_pipeline_card.dart';
 import 'widgets/home_section_stagger.dart';
+import 'widgets/home_stats_band.dart';
 import 'widgets/home_ticket_trip_card.dart';
+import 'widgets/home_trips_table.dart';
 import 'widgets/home_v2_tokens.dart';
 
 final dashboardUpdatedAtProvider = StateProvider<DateTime?>((ref) => null);
@@ -226,6 +228,7 @@ class DashboardScreen extends ConsumerWidget {
   }
 
   /// Tablet (768–1199) + desktop (≥1200) — contained, 2-col row1, grid wallet.
+  /// Desktop-only extras: taller type, hero pills, trips table, stats band.
   Widget _buildWide(
     BuildContext context, {
     required HomeBand band,
@@ -243,7 +246,7 @@ class DashboardScreen extends ConsumerWidget {
     final sidePad =
         desktop ? HomeLayout.sidePadDesktop : HomeLayout.sidePadTablet;
     final gap = HomeLayout.gap;
-    final bottomPad = MediaQuery.viewPaddingOf(context).bottom + 32;
+    final bottomPad = MediaQuery.viewPaddingOf(context).bottom + 40;
 
     var stagger = 0;
     Widget section(Widget child) => HomeSectionStagger(
@@ -259,7 +262,11 @@ class DashboardScreen extends ConsumerWidget {
     );
 
     final tickets = canTrips
-        ? HomeTicketTripCard(trips: liveTrips, wide: true)
+        ? HomeTicketTripCard(
+            trips: liveTrips,
+            wide: true,
+            fillHeight: desktop,
+          )
         : const SizedBox.shrink();
 
     return Align(
@@ -281,10 +288,12 @@ class DashboardScreen extends ConsumerWidget {
                   banner: true,
                   countFontSize: desktop ? HomeLayout.heroCountDesktop : 64,
                   truckSize: desktop ? HomeLayout.truckDesktop : 180,
+                  minHeight: desktop ? HomeLayout.heroBannerHeight : null,
+                  showStatPills: desktop,
                 ),
               ),
               SizedBox(height: gap),
-              // Row1 — 7/5 on desktop; stacked-to-row on tablet when width allows.
+              // Row1 — 7/5 equal-height on desktop; tablet 2-col when width allows.
               section(
                 LayoutBuilder(
                   builder: (context, c) {
@@ -305,10 +314,7 @@ class DashboardScreen extends ConsumerWidget {
                         children: [
                           Expanded(
                             flex: 7,
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              child: tickets,
-                            ),
+                            child: tickets,
                           ),
                           SizedBox(width: gap),
                           Expanded(
@@ -322,6 +328,7 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ),
               SizedBox(height: gap),
+              // Row2 — attention wallet / all clear
               if (walletItems.isNotEmpty)
                 section(
                   HomeActionWallet(
@@ -332,10 +339,24 @@ class DashboardScreen extends ConsumerWidget {
                         : (walletItems.length >= 2 ? 2 : 1),
                     countFontSize:
                         desktop ? HomeLayout.walletCountDesktop : null,
+                    cardHeight:
+                        desktop ? HomeLayout.walletCardHeight : null,
+                    badgeBesideTitle: desktop,
+                    sectionTitleSize:
+                        desktop ? HomeLayout.sectionType : null,
                   ),
                 )
               else if (attentionClear || empty)
                 section(const HomeAllClearParcel()),
+              // Row3 + Row4 — desktop only
+              if (desktop) ...[
+                if (canTrips) ...[
+                  SizedBox(height: gap),
+                  section(HomeTripsTable(trips: liveTrips)),
+                ],
+                SizedBox(height: gap),
+                section(HomeStatsBand(snapshot: data)),
+              ],
             ],
           ),
         ),

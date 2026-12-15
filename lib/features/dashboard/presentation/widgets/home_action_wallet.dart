@@ -38,12 +38,19 @@ class HomeActionWallet extends StatefulWidget {
     this.forceExpandedGrid = false,
     this.gridColumns = 3,
     this.countFontSize,
+    this.cardHeight,
+    this.badgeBesideTitle = false,
+    this.sectionTitleSize,
   });
 
   final List<HomeWalletItem> items;
   final bool forceExpandedGrid;
   final int gridColumns;
   final double? countFontSize;
+  final double? cardHeight;
+  /// Desktop: keep badge next to title (not pushed far right).
+  final bool badgeBesideTitle;
+  final double? sectionTitleSize;
 
   @override
   State<HomeActionWallet> createState() => _HomeActionWalletState();
@@ -99,38 +106,47 @@ class _HomeActionWalletState extends State<HomeActionWallet>
     final multi = items.length > 1;
     final grid = widget.forceExpandedGrid;
 
+    final badgeChip = DecoratedBox(
+      decoration: BoxDecoration(
+        color: HomeV2Tokens.crimson,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        child: HomeCountUp(
+          value: badge,
+          style: const TextStyle(
+            color: AppColors.white,
+            fontWeight: FontWeight.w800,
+            fontSize: 12,
+          ),
+        ),
+      ),
+    );
+
+    final title = Text(
+      context.tr('dashboard.needsYourAttention'),
+      style: TextStyle(
+        color: isDark ? AppColors.cream : AppColors.ink,
+        fontSize: widget.sectionTitleSize ?? 16,
+        fontWeight: FontWeight.w800,
+      ),
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Expanded(
-              child: Text(
-                context.tr('dashboard.needsYourAttention'),
-                style: TextStyle(
-                  color: isDark ? AppColors.cream : AppColors.ink,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: HomeV2Tokens.crimson,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                child: HomeCountUp(
-                  value: badge,
-                  style: const TextStyle(
-                    color: AppColors.white,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ),
+            if (widget.badgeBesideTitle) ...[
+              title,
+              const SizedBox(width: 10),
+              badgeChip,
+              const Spacer(),
+            ] else ...[
+              Expanded(child: title),
+              badgeChip,
+            ],
             if (multi && !grid) ...[
               const SizedBox(width: 2),
               IconButton(
@@ -161,6 +177,7 @@ class _HomeActionWalletState extends State<HomeActionWallet>
             items: items,
             columns: widget.gridColumns,
             countFontSize: widget.countFontSize,
+            cardHeight: widget.cardHeight,
           )
         else
           AnimatedSize(
@@ -174,6 +191,7 @@ class _HomeActionWalletState extends State<HomeActionWallet>
                     items: items,
                     expand: _expand,
                     countFontSize: widget.countFontSize,
+                    cardHeight: widget.cardHeight,
                   )
                 : _CollapsedStack(
                     items: items,
@@ -190,11 +208,13 @@ class _WalletGrid extends StatelessWidget {
     required this.items,
     required this.columns,
     this.countFontSize,
+    this.cardHeight,
   });
 
   final List<HomeWalletItem> items;
   final int columns;
   final double? countFontSize;
+  final double? cardHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -214,6 +234,7 @@ class _WalletGrid extends StatelessWidget {
                   item: item,
                   interactive: true,
                   countFontSize: countFontSize,
+                  height: cardHeight,
                 ),
               ),
           ],
@@ -288,11 +309,13 @@ class _ExpandedList extends StatelessWidget {
     required this.items,
     required this.expand,
     this.countFontSize,
+    this.cardHeight,
   });
 
   final List<HomeWalletItem> items;
   final Animation<double> expand;
   final double? countFontSize;
+  final double? cardHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -306,6 +329,7 @@ class _ExpandedList extends StatelessWidget {
               item: items[i],
               interactive: true,
               countFontSize: countFontSize,
+              height: cardHeight,
             )
           else
             FadeTransition(
@@ -335,6 +359,7 @@ class _ExpandedList extends StatelessWidget {
                   item: items[i],
                   interactive: true,
                   countFontSize: countFontSize,
+                  height: cardHeight,
                 ),
               ),
             ),
@@ -350,6 +375,7 @@ class _WalletCard extends StatelessWidget {
     required this.interactive,
     this.showContent = true,
     this.countFontSize,
+    this.height,
   });
 
   final HomeWalletItem item;
@@ -357,11 +383,13 @@ class _WalletCard extends StatelessWidget {
   /// Peek cards keep full gradient + radius; hide text so the strip reads as depth.
   final bool showContent;
   final double? countFontSize;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     final glow = item.gradient.colors.first;
     final countSize = countFontSize ?? 40.0;
+    final h = height ?? 96.0;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
@@ -383,7 +411,7 @@ class _WalletCard extends StatelessWidget {
               ? SystemMouseCursors.click
               : SystemMouseCursors.basic,
           child: Ink(
-            height: 96,
+            height: h,
             decoration: BoxDecoration(
               gradient: item.gradient,
               borderRadius: BorderRadius.circular(24),
@@ -436,7 +464,9 @@ class _WalletCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 36),
+                          constraints: BoxConstraints(
+                            minHeight: h >= 110 ? 40 : 36,
+                          ),
                           child: Material(
                             color: AppColors.white,
                             borderRadius: BorderRadius.circular(999),
@@ -446,6 +476,9 @@ class _WalletCard extends StatelessWidget {
                                   ? () => context.go(item.path)
                                   : null,
                               borderRadius: BorderRadius.circular(999),
+                              mouseCursor: interactive
+                                  ? SystemMouseCursors.click
+                                  : SystemMouseCursors.basic,
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 16,

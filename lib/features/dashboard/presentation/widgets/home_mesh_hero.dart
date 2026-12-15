@@ -24,6 +24,8 @@ class HomeMeshHero extends ConsumerWidget {
     this.banner = false,
     this.countFontSize,
     this.truckSize,
+    this.minHeight,
+    this.showStatPills = false,
   });
 
   final String greetingLine;
@@ -34,6 +36,8 @@ class HomeMeshHero extends ConsumerWidget {
   final bool banner;
   final double? countFontSize;
   final double? truckSize;
+  final double? minHeight;
+  final bool showStatPills;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -43,7 +47,7 @@ class HomeMeshHero extends ConsumerWidget {
     final initials = _initials(session.user?.name);
     final countSize = countFontSize ?? (banner ? 72.0 : 56.0);
     final truck = truckSize ?? (banner ? 200.0 : 128.0);
-    final truckH = banner ? truck * 0.82 : 110.0;
+    final truckH = banner ? truck * 0.86 : 110.0;
 
     final actions = Row(
       mainAxisSize: MainAxisSize.min,
@@ -121,7 +125,7 @@ class HomeMeshHero extends ConsumerWidget {
                       letterSpacing: -0.8,
                     ),
                   ),
-                  SizedBox(height: banner ? 18 : 14),
+                  SizedBox(height: banner ? 14 : 14),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -140,7 +144,7 @@ class HomeMeshHero extends ConsumerWidget {
                         padding: EdgeInsets.only(bottom: banner ? 14 : 10),
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
-                            maxWidth: banner ? 160 : 110,
+                            maxWidth: banner ? 180 : 110,
                           ),
                           child: Text(
                             context.tr(
@@ -159,6 +163,27 @@ class HomeMeshHero extends ConsumerWidget {
                       ),
                     ],
                   ),
+                  if (showStatPills) ...[
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        _GlassPill(
+                          label: context.tr('dashboard.heroPillJobs'),
+                          value: snapshot.jobsActive,
+                        ),
+                        _GlassPill(
+                          label: context.tr('dashboard.heroPillRequests'),
+                          value: snapshot.shipmentsOpen,
+                        ),
+                        _GlassPill(
+                          label: context.tr('dashboard.heroPillCompleted'),
+                          value: snapshot.jobsCompleted,
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -172,7 +197,7 @@ class HomeMeshHero extends ConsumerWidget {
       ],
     );
 
-    final stack = Stack(
+    Widget stack = Stack(
       clipBehavior: Clip.none,
       children: [
         const Positioned.fill(
@@ -183,12 +208,19 @@ class HomeMeshHero extends ConsumerWidget {
         Positioned.fill(child: CustomPaint(painter: _SoftMeshPainter())),
         Padding(
           padding: banner
-              ? const EdgeInsets.fromLTRB(28, 20, 24, 28)
+              ? const EdgeInsets.fromLTRB(28, 18, 24, 20)
               : EdgeInsets.fromLTRB(20, top + 8, 16, 48 + overlap * 0.2),
           child: body,
         ),
       ],
     );
+
+    if (minHeight != null) {
+      stack = ConstrainedBox(
+        constraints: BoxConstraints(minHeight: minHeight!),
+        child: stack,
+      );
+    }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -234,6 +266,49 @@ class _RoundAction extends StatelessWidget {
           width: 40,
           height: 40,
           child: Icon(icon, color: AppColors.cream, size: 20),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassPill extends StatelessWidget {
+  const _GlassPill({required this.label, required this.value});
+
+  final String label;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '$value',
+              style: const TextStyle(
+                color: AppColors.white,
+                fontWeight: FontWeight.w900,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                color: AppColors.cream.withValues(alpha: 0.95),
+                fontWeight: FontWeight.w600,
+                fontSize: 12.5,
+              ),
+            ),
+          ],
         ),
       ),
     );

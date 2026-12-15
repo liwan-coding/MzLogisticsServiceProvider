@@ -14,22 +14,38 @@ class HomeTicketTripCard extends StatelessWidget {
     required this.trips,
     /// Wide: ~2 visible tickets + arrows; hide 1/1 when single.
     this.wide = false,
+    /// Stretch to fill equal-height row cells (desktop).
+    this.fillHeight = false,
   });
 
   final List<Trip> trips;
   final bool wide;
+  final bool fillHeight;
 
   @override
   Widget build(BuildContext context) {
-    if (trips.isEmpty) return const _EmptyTicket();
-    return _TicketPager(trips: trips, wide: wide);
+    if (trips.isEmpty) {
+      return fillHeight
+          ? const SizedBox.expand(child: _EmptyTicket())
+          : const _EmptyTicket();
+    }
+    return _TicketPager(
+      trips: trips,
+      wide: wide,
+      fillHeight: fillHeight,
+    );
   }
 }
 
 class _TicketPager extends StatefulWidget {
-  const _TicketPager({required this.trips, required this.wide});
+  const _TicketPager({
+    required this.trips,
+    required this.wide,
+    this.fillHeight = false,
+  });
   final List<Trip> trips;
   final bool wide;
+  final bool fillHeight;
 
   @override
   State<_TicketPager> createState() => _TicketPagerState();
@@ -84,84 +100,109 @@ class _TicketPagerState extends State<_TicketPager> {
     final showPagerChrome = trips.length > 1;
     final wide = widget.wide;
 
+    final pager = Stack(
+      alignment: Alignment.center,
+      children: [
+        PageView.builder(
+          controller: _controller,
+          clipBehavior: Clip.none,
+          padEnds: !wide,
+          itemCount: trips.length,
+          onPageChanged: (i) => setState(() => _index = i),
+          itemBuilder: (context, i) {
+            final ticket = _Ticket(
+              trip: trips[i],
+              constrainRoute: wide,
+              largeType: wide,
+            );
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                wide ? 6 : 4,
+                6,
+                wide ? 6 : 4,
+                6,
+              ),
+              child: widget.fillHeight
+                  ? SizedBox.expand(child: ticket)
+                  : ticket,
+            );
+          },
+        ),
+        if (wide && showPagerChrome) ...[
+          PositionedDirectional(
+            start: 0,
+            child: _PagerArrow(
+              icon: Icons.chevron_left_rounded,
+              enabled: _index > 0,
+              onTap: () => _go(-1),
+            ),
+          ),
+          PositionedDirectional(
+            end: 0,
+            child: _PagerArrow(
+              icon: Icons.chevron_right_rounded,
+              enabled: _index < trips.length - 1,
+              onTap: () => _go(1),
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final chrome = (!wide || showPagerChrome)
+        ? [
+            const SizedBox(height: 8),
+            if (!wide)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color:
+                      isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  boxShadow: HomeV2Tokens.softShadow(isDark),
+                ),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  child: Text(
+                    '${_index + 1} / ${trips.length}',
+                    style: TextStyle(
+                      color: isDark ? AppColors.cream : AppColors.inkGray,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              )
+            else
+              Text(
+                '${_index + 1} / ${trips.length}',
+                style: TextStyle(
+                  color: isDark ? AppColors.cream : AppColors.inkGray,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+          ]
+        : const <Widget>[];
+
+    if (widget.fillHeight) {
+      return Column(
+        children: [
+          Expanded(child: pager),
+          ...chrome,
+        ],
+      );
+    }
+
     return Column(
       children: [
         SizedBox(
           // Extra vertical room so the notched ticket isn't clipped into a hard rect.
           height: wide ? 136 : 124,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              PageView.builder(
-                controller: _controller,
-                clipBehavior: Clip.none,
-                padEnds: !wide,
-                itemCount: trips.length,
-                onPageChanged: (i) => setState(() => _index = i),
-                itemBuilder: (context, i) => Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    wide ? 6 : 4,
-                    6,
-                    wide ? 6 : 4,
-                    6,
-                  ),
-                  child: _Ticket(trip: trips[i], constrainRoute: wide),
-                ),
-              ),
-              if (wide && showPagerChrome) ...[
-                PositionedDirectional(
-                  start: 0,
-                  child: _PagerArrow(
-                    icon: Icons.chevron_left_rounded,
-                    enabled: _index > 0,
-                    onTap: () => _go(-1),
-                  ),
-                ),
-                PositionedDirectional(
-                  end: 0,
-                  child: _PagerArrow(
-                    icon: Icons.chevron_right_rounded,
-                    enabled: _index < trips.length - 1,
-                    onTap: () => _go(1),
-                  ),
-                ),
-              ],
-            ],
-          ),
+          child: pager,
         ),
         // Mobile unchanged: always show 1/N pill. Wide: only when multi.
-        if (!wide || showPagerChrome) ...[
-          const SizedBox(height: 8),
-          if (!wide)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white,
-                borderRadius: BorderRadius.circular(999),
-                boxShadow: HomeV2Tokens.softShadow(isDark),
-              ),
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                child: Text(
-                  '${_index + 1} / ${trips.length}',
-                  style: TextStyle(
-                    color: isDark ? AppColors.cream : AppColors.inkGray,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            )
-          else
-            Text(
-              '${_index + 1} / ${trips.length}',
-              style: TextStyle(
-                color: isDark ? AppColors.cream : AppColors.inkGray,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
-            ),
-        ],
+        ...chrome,
       ],
     );
   }
@@ -234,9 +275,14 @@ class _EmptyTicket extends StatelessWidget {
 }
 
 class _Ticket extends StatelessWidget {
-  const _Ticket({required this.trip, this.constrainRoute = false});
+  const _Ticket({
+    required this.trip,
+    this.constrainRoute = false,
+    this.largeType = false,
+  });
   final Trip trip;
   final bool constrainRoute;
+  final bool largeType;
 
   @override
   Widget build(BuildContext context) {
@@ -252,19 +298,23 @@ class _Ticket extends StatelessWidget {
     final initials = _initials(driver);
     final fill = isDark ? HomeV2Tokens.cardDarkElevated : AppColors.white;
 
-    final route = _RouteRow(pickup: pickup, delivery: delivery);
+    final route = _RouteRow(
+      pickup: pickup,
+      delivery: delivery,
+      citySize: largeType ? 24 : 14,
+    );
 
     return HomePressScale(
       onTap: () => context.go('/trips/${trip.id}'),
       child: CustomPaint(
         painter: _TicketPainter(fill: fill, isDark: isDark),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 10, 6, 10),
+          padding: EdgeInsets.fromLTRB(18, largeType ? 16 : 10, 6, largeType ? 16 : 10),
           child: Row(
             children: [
               Expanded(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(
@@ -294,17 +344,17 @@ class _Ticket extends StatelessWidget {
                             ),
                             child: Text(
                               status,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: HomeV2Tokens.orange,
                                 fontWeight: FontWeight.w800,
-                                fontSize: 11,
+                                fontSize: largeType ? 12.5 : 11,
                               ),
                             ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    if (!largeType) const SizedBox(height: 8),
                     Row(
                       children: [
                         CircleAvatar(
@@ -391,9 +441,14 @@ class _Ticket extends StatelessWidget {
 }
 
 class _RouteRow extends StatelessWidget {
-  const _RouteRow({required this.pickup, required this.delivery});
+  const _RouteRow({
+    required this.pickup,
+    required this.delivery,
+    this.citySize = 14,
+  });
   final String pickup;
   final String delivery;
+  final double citySize;
 
   @override
   Widget build(BuildContext context) {
@@ -401,7 +456,7 @@ class _RouteRow extends StatelessWidget {
     final style = TextStyle(
       color: isDark ? AppColors.cream : AppColors.ink,
       fontWeight: FontWeight.w800,
-      fontSize: 14,
+      fontSize: citySize,
     );
     return Row(
       children: [
