@@ -25,6 +25,8 @@ class StatusPill extends StatelessWidget {
       case 'expired':
       case 'rejected':
       case 'withdrawn':
+      case 'failed':
+      case 'void':
         return HomeV2Tokens.crimson;
       case 'assigned':
       case 'published':
@@ -32,6 +34,10 @@ class StatusPill extends StatelessWidget {
       case 'pending_dispatch':
       case 'maintenance':
       case 'pending_activation':
+      case 'pending':
+      case 'processing':
+      case 'issued':
+      case 'payout_reserved':
         return HomeV2Tokens.amber;
       case 'in_transit':
       case 'arrived_at_pickup':
@@ -42,12 +48,17 @@ class StatusPill extends StatelessWidget {
       case 'in_progress':
       case 'on_trip':
       case 'in_use':
+      case 'job_earning':
+      case 'unread':
         return HomeV2Tokens.orange;
       case 'completed':
       case 'awarded':
       case 'accepted':
       case 'available':
       case 'active':
+      case 'paid':
+      case 'earning_released':
+      case 'read':
         return HomeV2Tokens.success;
       case 'inactive':
       case 'unavailable':

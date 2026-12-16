@@ -7,162 +7,152 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
+import '../../../features/dashboard/presentation/widgets/home_v2_tokens.dart';
 import '../../../shared/models/settlement.dart';
 import '../../../shared/models/wallet.dart';
 import '../../../shared/providers/session_provider.dart';
-import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
+import '../../../shared/widgets/phone_sheet.dart';
 
 Future<Settlement?> showRequestWithdrawalDialog(
-  BuildContext context, {
+  BuildContext context,
+  WidgetRef ref, {
   required Wallet wallet,
-}) {
-  return showDialog<Settlement>(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) => _RequestWithdrawalDialog(wallet: wallet),
+}) async {
+  final formKey = GlobalKey<FormState>();
+  final available = wallet.availableBalance;
+  final amount = TextEditingController(
+    text: available > 0 ? available.toStringAsFixed(3) : '',
   );
-}
+  var submitting = false;
 
-class _RequestWithdrawalDialog extends ConsumerStatefulWidget {
-  const _RequestWithdrawalDialog({required this.wallet});
-
-  final Wallet wallet;
-
-  @override
-  ConsumerState<_RequestWithdrawalDialog> createState() => _RequestWithdrawalDialogState();
-}
-
-class _RequestWithdrawalDialogState extends ConsumerState<_RequestWithdrawalDialog> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _amount;
-  var _submitting = false;
-
-  double get _available => widget.wallet.availableBalance;
-
-  @override
-  void initState() {
-    super.initState();
-    _amount = TextEditingController(
-      text: _available > 0 ? _available.toStringAsFixed(3) : '',
-    );
-  }
-
-  @override
-  void dispose() {
-    _amount.dispose();
-    super.dispose();
-  }
-
-  String? _validateAmount(String? value) {
-    final requiredError = AppValidators.required(value, context.tr('validation.required'));
-    if (requiredError != null) {
-      return requiredError;
-    }
+  String? validateAmount(BuildContext ctx, String? value) {
+    final requiredError =
+        AppValidators.required(value, ctx.tr('validation.required'));
+    if (requiredError != null) return requiredError;
     final parsed = double.tryParse(value!.trim());
     if (parsed == null || parsed < 0.001) {
-      return context.tr('finance.withdrawInvalidAmount');
+      return ctx.tr('finance.withdrawInvalidAmount');
     }
-    if (parsed > _available + 0.0005) {
-      return context.tr('finance.withdrawExceedsAvailable');
+    if (parsed > available + 0.0005) {
+      return ctx.tr('finance.withdrawExceedsAvailable');
     }
     return null;
   }
 
-  Future<void> _submit() async {
-    if (_submitting || !(_formKey.currentState?.validate() ?? false)) {
-      return;
-    }
-    final amount = double.tryParse(_amount.text.trim());
-    if (amount == null) {
-      return;
-    }
-    setState(() => _submitting = true);
-    try {
-      final settlement = await ref.read(financeRepositoryProvider).requestWithdrawal(amount: amount);
-      if (mounted) {
-        Navigator.of(context).pop(settlement);
-      }
-    } on ApiException catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() => _submitting = false);
-      showAppSnack(
-        context,
-        error.firstFieldError('amount') ??
-            (error.message == 'network' ? context.tr('common.networkError') : error.message),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context).languageCode;
-    final canSubmit = _available >= 0.001 && !_submitting;
-
-    return AlertDialog(
-      title: Text(context.tr('finance.withdrawTitle')),
-      content: Form(
-        key: _formKey,
-        child: SizedBox(
-          width: 440,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                context.tr('finance.withdrawHint'),
-                style: const TextStyle(color: AppColors.muted, height: 1.45),
+  final result = await showAdaptiveFormSurface<Settlement>(
+    context: context,
+    title: context.tr('finance.withdrawTitle'),
+    body: (ctx, setState) {
+      final locale = Localizations.localeOf(ctx).languageCode;
+      final canSubmit = available >= 0.001 && !submitting;
+      return Form(
+        key: formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              ctx.tr('finance.withdrawHint'),
+              style: const TextStyle(color: AppColors.muted, height: 1.45),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              ctx.tr(
+                'finance.withdrawAvailable',
+                {
+                  'amount': Formatters.money(
+                    available,
+                    currency: wallet.currency,
+                    locale: locale,
+                  ),
+                },
               ),
-              const SizedBox(height: 14),
-              Text(
-                context.tr(
-                  'finance.withdrawAvailable',
-                  {
-                    'amount': Formatters.money(
-                      _available,
-                      currency: widget.wallet.currency,
-                      locale: locale,
-                    ),
-                  },
-                ),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 14),
-              AppTextField(
-                label: context.tr('finance.withdrawAmount'),
-                controller: _amount,
-                required: true,
-                enabled: canSubmit,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-                validator: _validateAmount,
-                hint: context.tr('finance.withdrawAmountHint'),
-              ),
-              if (_available < 0.001) ...[
-                const SizedBox(height: 8),
-                Text(
-                  context.tr('finance.withdrawNoneAvailable'),
-                  style: const TextStyle(color: AppColors.danger, height: 1.4),
-                ),
+              style: Theme.of(ctx)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 14),
+            AppTextField(
+              label: ctx.tr('finance.withdrawAmount'),
+              controller: amount,
+              required: true,
+              enabled: canSubmit,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
               ],
+              validator: (value) => validateAmount(ctx, value),
+              hint: ctx.tr('finance.withdrawAmountHint'),
+            ),
+            if (available < 0.001) ...[
+              const SizedBox(height: 8),
+              Text(
+                ctx.tr('finance.withdrawNoneAvailable'),
+                style: const TextStyle(color: AppColors.danger, height: 1.4),
+              ),
             ],
+          ],
+        ),
+      );
+    },
+    actions: (ctx, setState) {
+      final canSubmit = available >= 0.001 && !submitting;
+      return [
+        OutlinedButton(
+          onPressed: submitting ? null : () => Navigator.of(ctx).pop(),
+          child: Text(ctx.tr('common.cancel')),
+        ),
+        FilledButton(
+          onPressed: !canSubmit
+              ? null
+              : () async {
+                  if (!(formKey.currentState?.validate() ?? false)) {
+                    return;
+                  }
+                  final parsed = double.tryParse(amount.text.trim());
+                  if (parsed == null) return;
+                  setState(() => submitting = true);
+                  try {
+                    final settlement = await ref
+                        .read(financeRepositoryProvider)
+                        .requestWithdrawal(amount: parsed);
+                    if (ctx.mounted) {
+                      Navigator.of(ctx).pop(settlement);
+                    }
+                  } on ApiException catch (error) {
+                    if (!ctx.mounted) return;
+                    setState(() => submitting = false);
+                    showAppSnack(
+                      ctx,
+                      error.firstFieldError('amount') ??
+                          (error.message == 'network'
+                              ? ctx.tr('common.networkError')
+                              : error.message),
+                    );
+                  }
+                },
+          style: FilledButton.styleFrom(
+            backgroundColor: HomeV2Tokens.brand,
+            foregroundColor: AppColors.white,
           ),
+          child: submitting
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.white,
+                  ),
+                )
+              : Text(ctx.tr('finance.withdrawSubmit')),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-          child: Text(context.tr('common.cancel')),
-        ),
-        AppButton(
-          label: context.tr('finance.withdrawSubmit'),
-          loading: _submitting,
-          onPressed: canSubmit ? _submit : null,
-        ),
-      ],
-    );
-  }
+      ];
+    },
+  );
+  amount.dispose();
+  return result;
 }

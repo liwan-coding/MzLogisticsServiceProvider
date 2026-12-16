@@ -5,18 +5,18 @@ import 'package:go_router/go_router.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/l10n/app_localizations.dart';
-import '../../../core/theme/page_visuals.dart';
 import '../../../core/utils/validators.dart';
+import '../../../features/dashboard/presentation/widgets/home_layout.dart';
 import '../../../shared/models/truck.dart';
 import '../../../shared/models/truck_type.dart';
 import '../../../shared/providers/session_provider.dart';
-import '../../../shared/widgets/app_page.dart';
-import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
-import '../../../shared/widgets/page_header.dart';
-import '../../../shared/widgets/section_card.dart';
+import '../../../shared/widgets/design/detail_gradient_header.dart';
+import '../../../shared/widgets/design/gradient_header.dart';
+import '../../../shared/widgets/design/move_section_card.dart';
+import '../../../shared/widgets/design/primary_action_bar.dart';
 import '../../documents/presentation/required_documents_section.dart';
 import '../../fleet/presentation/fleet_screen.dart';
 import '../../truck_types/presentation/truck_type_providers.dart';
@@ -36,7 +36,9 @@ class _TruckFormScreenState extends ConsumerState<TruckFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _plate = TextEditingController();
   final _capacity = TextEditingController();
-  final _tripLimit = TextEditingController(text: '${Truck.defaultTripLoadLimitTons.round()}');
+  final _tripLimit = TextEditingController(
+    text: '${Truck.defaultTripLoadLimitTons.round()}',
+  );
   final _volume = TextEditingController();
   final _length = TextEditingController();
   final _width = TextEditingController();
@@ -77,7 +79,8 @@ class _TruckFormScreenState extends ConsumerState<TruckFormScreen> {
     _hydrated = true;
     _plate.text = truck.plateNumber ?? '';
     _capacity.text = _formatNumber(truck.capacityTons);
-    _tripLimit.text = _formatNumber(truck.tripLoadLimitTons ?? truck.tripLoadTons);
+    _tripLimit.text =
+        _formatNumber(truck.tripLoadLimitTons ?? truck.tripLoadTons);
     _tripLimitTouched = true;
     _volume.text = _formatNumber(truck.volumeCbm);
     _length.text = _formatNumber(truck.cargoLengthM);
@@ -189,287 +192,361 @@ class _TruckFormScreenState extends ConsumerState<TruckFormScreen> {
   @override
   Widget build(BuildContext context) {
     final editing = widget.truckId != null;
-    return AppPage(
-      child: editing
-          ? AsyncBody(
-              value: ref.watch(trucksProvider),
-              onRetry: () => ref.invalidate(trucksProvider),
-              builder: (page) {
-                final truck = page.items
-                    .where((item) => item.id == widget.truckId)
-                    .firstOrNull;
-                if (truck != null) {
-                  _hydrate(truck);
-                }
-                return _form(context, truck);
-              },
-            )
-          : _form(context, null),
-    );
+    if (editing) {
+      return AsyncBody(
+        value: ref.watch(trucksProvider),
+        onRetry: () => ref.invalidate(trucksProvider),
+        builder: (page) {
+          final truck =
+              page.items.where((item) => item.id == widget.truckId).firstOrNull;
+          if (truck != null) {
+            _hydrate(truck);
+          }
+          return _form(context, truck);
+        },
+      );
+    }
+    return _form(context, null);
   }
 
   Widget _form(BuildContext context, Truck? truck) {
-    return Form(
-      key: _formKey,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PageHeader(
-            title: widget.truckId == null
-                ? context.tr('trucks.add')
-                : context.tr('trucks.edit'),
-            subtitle: context.tr('trucks.formSubtitle'),
-          ),
-          const SizedBox(height: 16),
-          SectionCard(
-            title: context.tr('trucks.identitySection'),
-            icon: Icons.badge_outlined,
-            child: Column(
-              children: [
-                AppTextField(
-                  label: context.tr('trucks.plate'),
-                  controller: _plate,
-                  required: true,
-                  validator: (value) => AppValidators.required(
-                    value,
-                    context.tr('validation.required'),
-                  ),
+    final bottomPad = FloatingNavMetrics.contentBottomPadding(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final band = HomeLayout.bandFor(width);
+    final desktop = band == HomeBand.desktop;
+    final sidePad = desktop
+        ? HomeLayout.sidePadDesktop
+        : (band == HomeBand.tablet ? HomeLayout.sidePadTablet : 16.0);
+
+    return Stack(
+      children: [
+        Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: HomeLayout.contentMax),
+            child: Form(
+              key: _formKey,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
-                const SizedBox(height: 12),
-                _typeDropdown(context),
-                const SizedBox(height: 12),
-                AppDropdown<String>(
-                  label: context.tr('common.status'),
-                  value: _status,
-                  items: [
-                    for (final status in AppConfig.truckStatuses)
-                      DropdownMenuItem(
-                        value: status,
-                        child: Text(context.l10n.status(status)),
-                      ),
-                  ],
-                  onChanged: (value) =>
-                      setState(() => _status = value ?? _status),
-                ),
-                const SizedBox(height: 12),
-                AppTextField(
-                  label: context.tr('trucks.year'),
-                  controller: _year,
-                  keyboardType: TextInputType.number,
-                ),
-                const SizedBox(height: 12),
-                AppTextField(
-                  label: context.tr('trucks.make'),
-                  controller: _make,
-                ),
-                const SizedBox(height: 12),
-                AppTextField(
-                  label: context.tr('trucks.model'),
-                  controller: _model,
-                ),
-                const SizedBox(height: 12),
-                AppTextField(
-                  label: context.tr('trucks.insurance'),
-                  controller: _insurance,
-                  hint: 'YYYY-MM-DD',
-                  validator: (value) => AppValidators.optionalCalendarDate(
-                    value,
-                    context.tr('validation.calendarDate'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          SectionCard(
-            title: context.tr('documents.requiredTitle'),
-            icon: Icons.upload_file_outlined,
-            child: RequiredDocumentsSection(
-              types: const ['insurance', 'vehicle_registration'],
-              documents: truck?.documents ?? const [],
-              pending: _pendingDocuments,
-              canUpload: true,
-              showHeading: false,
-              onUpload: (type, bytes, filename) async {
-                final truckId = widget.truckId;
-                if (truckId == null) {
-                  setState(() {
-                    _pendingDocuments[type] = PendingUpload(bytes: bytes, filename: filename);
-                  });
-                  return;
-                }
-                await ref.read(fleetRepositoryProvider).uploadTruckDocument(
-                      truckId: truckId,
-                      type: type,
-                      bytes: bytes,
-                      filename: filename,
-                    );
-                ref.invalidate(trucksProvider);
-                ref.invalidate(fleetTrucksProvider);
-                if (context.mounted) {
-                  showAppSnack(context, context.tr('documents.uploaded'));
-                }
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
-          SectionCard(
-            title: context.tr('trucks.loadSection'),
-            icon: Icons.inventory_2_outlined,
-            tone: IconTone.info,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  context.tr('trucks.loadHint'),
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(height: 1.4),
-                ),
-                const SizedBox(height: 16),
-                _responsivePair(
-                  AppTextField(
-                    label: context.tr('trucks.capacityTons'),
-                    controller: _capacity,
-                    required: true,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    onChanged: (value) {
-                      if (_tripLimitTouched) {
-                        return;
-                      }
-                      final capacity = double.tryParse(value.trim());
-                      if (capacity == null || capacity <= 0) {
-                        return;
-                      }
-                      final next = capacity < Truck.defaultTripLoadLimitTons
-                          ? capacity
-                          : Truck.defaultTripLoadLimitTons;
-                      final text = _formatNumber(next);
-                      if (_tripLimit.text != text) {
-                        _tripLimit.text = text;
-                      }
-                    },
-                    validator: (value) => AppValidators.positiveNumber(
-                      value,
-                      context.tr('validation.positive'),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: DetailGradientHeader(
+                      title: widget.truckId == null
+                          ? context.tr('trucks.add')
+                          : context.tr('trucks.edit'),
+                      subtitle: context.tr('trucks.formSubtitle'),
+                      status: truck?.status ?? _status,
+                      backLabel: context.tr('trucks.backToList'),
+                      backPath: '/trucks',
                     ),
                   ),
-                  AppTextField(
-                    label: context.tr('trucks.tripLoadLimit'),
-                    controller: _tripLimit,
-                    required: true,
-                    hint: context.tr('trucks.tripLoadLimitHint'),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      sidePad,
+                      16,
+                      sidePad,
+                      bottomPad + 72,
                     ),
-                    onChanged: (_) => _tripLimitTouched = true,
-                    validator: (value) {
-                      final positive = AppValidators.positiveNumber(
-                        value,
-                        context.tr('validation.positive'),
-                      );
-                      if (positive != null) {
-                        return positive;
-                      }
-                      final limit = double.tryParse(value?.trim() ?? '');
-                      final capacity = double.tryParse(_capacity.text.trim());
-                      if (limit != null &&
-                          capacity != null &&
-                          limit > capacity + 0.0001) {
-                        return context.tr('trucks.tripLoadLimitAboveCapacity');
-                      }
-                      return null;
-                    },
-                  ),
-                ),
-                const SizedBox(height: 12),
-                AppTextField(
-                  label: context.tr('trucks.volume'),
-                  controller: _volume,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  validator: (value) => AppValidators.optionalPositiveNumber(
-                    value,
-                    context.tr('validation.positive'),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _dimensionFields(context),
-                const SizedBox(height: 12),
-                AppTextField(
-                  label: context.tr('trucks.axles'),
-                  controller: _axles,
-                  keyboardType: TextInputType.number,
-                  validator: (value) => AppValidators.optionalPositiveInt(
-                    value,
-                    context.tr('validation.positive'),
-                  ),
-                ),
-                if (truck == null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    context.tr('trucks.equipmentAfterSave'),
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(height: 1.4),
-                  ),
-                ],
-                const SizedBox(height: 20),
-                AppButton(
-                  label: context.tr('common.save'),
-                  onPressed: _save,
-                  loading: _loading,
-                  expanded: true,
-                ),
-              ],
-            ),
-          ),
-          if (truck != null) ...[
-            const SizedBox(height: 16),
-            SectionCard(
-              title: context.tr('trucks.equipmentSection'),
-              icon: Icons.handyman_outlined,
-              tone: IconTone.info,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    context.tr('trucks.equipmentHint'),
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(height: 1.4),
-                  ),
-                  const SizedBox(height: 12),
-                  if (truck.equipment.isEmpty)
-                    Text(context.tr('trucks.equipmentEmpty'))
-                  else
-                    for (final item in truck.equipment)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          [
-                            item.name ?? '',
-                            if (item.quantity != null) '${item.quantity}',
-                          ].where((part) => part.isNotEmpty).join(' · '),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate([
+                        MoveSectionCard(
+                          title: context.tr('trucks.identitySection'),
+                          child: Column(
+                            children: [
+                              AppTextField(
+                                label: context.tr('trucks.plate'),
+                                controller: _plate,
+                                required: true,
+                                validator: (value) => AppValidators.required(
+                                  value,
+                                  context.tr('validation.required'),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              _typeDropdown(context),
+                              const SizedBox(height: 12),
+                              AppDropdown<String>(
+                                label: context.tr('common.status'),
+                                value: _status,
+                                items: [
+                                  for (final status in AppConfig.truckStatuses)
+                                    DropdownMenuItem(
+                                      value: status,
+                                      child: Text(context.l10n.status(status)),
+                                    ),
+                                ],
+                                onChanged: (value) => setState(
+                                  () => _status = value ?? _status,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              AppTextField(
+                                label: context.tr('trucks.year'),
+                                controller: _year,
+                                keyboardType: TextInputType.number,
+                              ),
+                              const SizedBox(height: 12),
+                              AppTextField(
+                                label: context.tr('trucks.make'),
+                                controller: _make,
+                              ),
+                              const SizedBox(height: 12),
+                              AppTextField(
+                                label: context.tr('trucks.model'),
+                                controller: _model,
+                              ),
+                              const SizedBox(height: 12),
+                              AppTextField(
+                                label: context.tr('trucks.insurance'),
+                                controller: _insurance,
+                                hint: 'YYYY-MM-DD',
+                                validator: (value) =>
+                                    AppValidators.optionalCalendarDate(
+                                  value,
+                                  context.tr('validation.calendarDate'),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: AppButton(
-                      label: context.tr('trucks.manageEquipment'),
-                      outlined: true,
-                      icon: Icons.handyman_outlined,
-                      onPressed: () => context.go('/equipment'),
+                        const SizedBox(height: 12),
+                        MoveSectionCard(
+                          title: context.tr('documents.requiredTitle'),
+                          child: RequiredDocumentsSection(
+                            types: const [
+                              'insurance',
+                              'vehicle_registration',
+                            ],
+                            documents: truck?.documents ?? const [],
+                            pending: _pendingDocuments,
+                            canUpload: true,
+                            showHeading: false,
+                            onUpload: (type, bytes, filename) async {
+                              final truckId = widget.truckId;
+                              if (truckId == null) {
+                                setState(() {
+                                  _pendingDocuments[type] = PendingUpload(
+                                    bytes: bytes,
+                                    filename: filename,
+                                  );
+                                });
+                                return;
+                              }
+                              await ref
+                                  .read(fleetRepositoryProvider)
+                                  .uploadTruckDocument(
+                                    truckId: truckId,
+                                    type: type,
+                                    bytes: bytes,
+                                    filename: filename,
+                                  );
+                              ref.invalidate(trucksProvider);
+                              ref.invalidate(fleetTrucksProvider);
+                              if (context.mounted) {
+                                showAppSnack(
+                                  context,
+                                  context.tr('documents.uploaded'),
+                                );
+                              }
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        MoveSectionCard(
+                          title: context.tr('trucks.loadSection'),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                context.tr('trucks.loadHint'),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(height: 1.4),
+                              ),
+                              const SizedBox(height: 16),
+                              _responsivePair(
+                                AppTextField(
+                                  label: context.tr('trucks.capacityTons'),
+                                  controller: _capacity,
+                                  required: true,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                                  onChanged: (value) {
+                                    if (_tripLimitTouched) {
+                                      return;
+                                    }
+                                    final capacity =
+                                        double.tryParse(value.trim());
+                                    if (capacity == null || capacity <= 0) {
+                                      return;
+                                    }
+                                    final next = capacity <
+                                            Truck.defaultTripLoadLimitTons
+                                        ? capacity
+                                        : Truck.defaultTripLoadLimitTons;
+                                    final text = _formatNumber(next);
+                                    if (_tripLimit.text != text) {
+                                      _tripLimit.text = text;
+                                    }
+                                  },
+                                  validator: (value) =>
+                                      AppValidators.positiveNumber(
+                                    value,
+                                    context.tr('validation.positive'),
+                                  ),
+                                ),
+                                AppTextField(
+                                  label: context.tr('trucks.tripLoadLimit'),
+                                  controller: _tripLimit,
+                                  required: true,
+                                  hint: context.tr('trucks.tripLoadLimitHint'),
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                                  onChanged: (_) => _tripLimitTouched = true,
+                                  validator: (value) {
+                                    final positive =
+                                        AppValidators.positiveNumber(
+                                      value,
+                                      context.tr('validation.positive'),
+                                    );
+                                    if (positive != null) {
+                                      return positive;
+                                    }
+                                    final limit =
+                                        double.tryParse(value?.trim() ?? '');
+                                    final capacity =
+                                        double.tryParse(_capacity.text.trim());
+                                    if (limit != null &&
+                                        capacity != null &&
+                                        limit > capacity + 0.0001) {
+                                      return context.tr(
+                                        'trucks.tripLoadLimitAboveCapacity',
+                                      );
+                                    }
+                                    return null;
+                                  },
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              AppTextField(
+                                label: context.tr('trucks.volume'),
+                                controller: _volume,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                  decimal: true,
+                                ),
+                                validator: (value) =>
+                                    AppValidators.optionalPositiveNumber(
+                                  value,
+                                  context.tr('validation.positive'),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              _dimensionFields(context),
+                              const SizedBox(height: 12),
+                              AppTextField(
+                                label: context.tr('trucks.axles'),
+                                controller: _axles,
+                                keyboardType: TextInputType.number,
+                                validator: (value) =>
+                                    AppValidators.optionalPositiveInt(
+                                  value,
+                                  context.tr('validation.positive'),
+                                ),
+                              ),
+                              if (truck == null) ...[
+                                const SizedBox(height: 12),
+                                Text(
+                                  context.tr('trucks.equipmentAfterSave'),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(height: 1.4),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (truck != null) ...[
+                          const SizedBox(height: 12),
+                          MoveSectionCard(
+                            title: context.tr('trucks.equipmentSection'),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  context.tr('trucks.equipmentHint'),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(height: 1.4),
+                                ),
+                                const SizedBox(height: 12),
+                                if (truck.equipment.isEmpty)
+                                  Text(context.tr('trucks.equipmentEmpty'))
+                                else
+                                  for (final item in truck.equipment)
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: Text(
+                                        [
+                                          item.name ?? '',
+                                          if (item.quantity != null)
+                                            '${item.quantity}',
+                                        ]
+                                            .where((part) => part.isNotEmpty)
+                                            .join(' · '),
+                                      ),
+                                    ),
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => context.go('/equipment'),
+                                    icon: const Icon(
+                                      Icons.handyman_outlined,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      context.tr('trucks.manageEquipment'),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ]),
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ],
-      ),
+          ),
+        ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: PrimaryActionBar(
+            child: PrimaryActionButton(
+              label: context.tr('common.save'),
+              icon: Icons.save_outlined,
+              onPressed: _loading ? null : _save,
+            ),
+          ),
+        ),
+      ],
     );
   }
 

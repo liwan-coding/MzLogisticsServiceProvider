@@ -18,6 +18,7 @@ import '../../../shared/widgets/design/filter_chip_bar.dart';
 import '../../../shared/widgets/design/gradient_header.dart';
 import '../../../shared/widgets/design/status_pill.dart';
 import '../../../shared/widgets/design/ticket_card.dart';
+import '../../../shared/widgets/phone_sheet.dart';
 import 'truck_type_providers.dart';
 import 'truck_type_thumbnail.dart';
 
@@ -341,109 +342,109 @@ class TruckTypesScreen extends ConsumerWidget {
     final nameAr = TextEditingController(text: item?.nameAr ?? '');
     var isActive = item?.isActive ?? true;
     final formKey = GlobalKey<FormState>();
+    var saving = false;
 
-    await showDialog<void>(
+    await showAdaptiveFormSurface<void>(
       context: context,
-      barrierDismissible: false,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(
-            item == null
-                ? context.tr('truckTypes.add')
-                : context.tr('truckTypes.edit'),
-          ),
-          content: Form(
-            key: formKey,
-            child: SizedBox(
-              width: 420,
-              child: StatefulBuilder(
-                builder: (context, setState) {
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppTextField(
-                        label: context.tr('truckTypes.code'),
-                        controller: code,
-                        required: true,
-                        enabled: item == null,
-                        validator: (value) => AppValidators.required(
-                          value,
-                          context.tr('validation.required'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      AppTextField(
-                        label: context.tr('truckTypes.nameEn'),
-                        controller: name,
-                        required: true,
-                        validator: (value) => AppValidators.required(
-                          value,
-                          context.tr('validation.required'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      AppTextField(
-                        label: context.tr('truckTypes.nameAr'),
-                        controller: nameAr,
-                        required: true,
-                        validator: (value) => AppValidators.required(
-                          value,
-                          context.tr('validation.required'),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(context.tr('truckTypes.active')),
-                        value: isActive,
-                        onChanged: (value) => setState(() => isActive = value),
-                      ),
-                    ],
-                  );
-                },
+      title: context.tr(
+        item == null ? 'truckTypes.add' : 'truckTypes.edit',
+      ),
+      body: (ctx, setState) {
+        return Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppTextField(
+                label: ctx.tr('truckTypes.code'),
+                controller: code,
+                required: true,
+                enabled: item == null,
+                validator: (value) => AppValidators.required(
+                  value,
+                  ctx.tr('validation.required'),
+                ),
               ),
-            ),
+              const SizedBox(height: 12),
+              AppTextField(
+                label: ctx.tr('truckTypes.nameEn'),
+                controller: name,
+                required: true,
+                validator: (value) => AppValidators.required(
+                  value,
+                  ctx.tr('validation.required'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              AppTextField(
+                label: ctx.tr('truckTypes.nameAr'),
+                controller: nameAr,
+                required: true,
+                validator: (value) => AppValidators.required(
+                  value,
+                  ctx.tr('validation.required'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                activeThumbColor: HomeV2Tokens.brand,
+                title: Text(ctx.tr('truckTypes.active')),
+                value: isActive,
+                onChanged: (value) => setState(() => isActive = value),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(context.tr('common.cancel')),
-            ),
-            FilledButton(
-              onPressed: () async {
-                if (!formKey.currentState!.validate()) {
-                  return;
-                }
-                try {
-                  final payload = {
-                    'name': name.text.trim(),
-                    'name_ar': nameAr.text.trim(),
-                    'is_active': isActive,
-                    if (item == null) 'code': code.text.trim(),
-                  };
-                  if (item == null) {
-                    await ref.read(truckTypeRepositoryProvider).create(payload);
-                  } else if (item.id != null) {
-                    await ref
-                        .read(truckTypeRepositoryProvider)
-                        .update(item.id!, payload);
-                  }
-                  _refresh(ref);
-                  if (context.mounted) {
-                    Navigator.pop(context);
-                    showAppSnack(context, context.tr('truckTypes.saved'));
-                  }
-                } on ApiException catch (error) {
-                  if (context.mounted) {
-                    showAppSnack(context, error.message);
-                  }
-                }
-              },
-              child: Text(context.tr('common.save')),
-            ),
-          ],
         );
       },
+      actions: (ctx, setState) => [
+        OutlinedButton(
+          onPressed: saving ? null : () => Navigator.pop(ctx),
+          child: Text(ctx.tr('common.cancel')),
+        ),
+        FilledButton(
+          onPressed: saving
+              ? null
+              : () async {
+                  if (!formKey.currentState!.validate()) {
+                    return;
+                  }
+                  setState(() => saving = true);
+                  try {
+                    final payload = {
+                      'name': name.text.trim(),
+                      'name_ar': nameAr.text.trim(),
+                      'is_active': isActive,
+                      if (item == null) 'code': code.text.trim(),
+                    };
+                    if (item == null) {
+                      await ref
+                          .read(truckTypeRepositoryProvider)
+                          .create(payload);
+                    } else if (item.id != null) {
+                      await ref
+                          .read(truckTypeRepositoryProvider)
+                          .update(item.id!, payload);
+                    }
+                    _refresh(ref);
+                    if (ctx.mounted) {
+                      Navigator.pop(ctx);
+                      showAppSnack(ctx, ctx.tr('truckTypes.saved'));
+                    }
+                  } on ApiException catch (error) {
+                    if (ctx.mounted) {
+                      setState(() => saving = false);
+                      showAppSnack(ctx, error.message);
+                    }
+                  }
+                },
+          style: FilledButton.styleFrom(
+            backgroundColor: HomeV2Tokens.brand,
+            foregroundColor: AppColors.white,
+          ),
+          child: Text(ctx.tr('common.save')),
+        ),
+      ],
     );
     code.dispose();
     name.dispose();

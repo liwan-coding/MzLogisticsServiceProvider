@@ -45,7 +45,7 @@ Future<T?> showAdaptiveFormSurface<T>({
     enableDrag: barrierDismissible,
     backgroundColor: AppColors.white,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (sheetContext) {
       return StatefulBuilder(
@@ -81,7 +81,7 @@ Future<T?> showAdaptiveFormSurface<T>({
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 17,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w800,
                               color: AppColors.ink,
                             ),
                           ),

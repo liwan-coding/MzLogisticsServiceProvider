@@ -25,7 +25,7 @@ import '../../../shared/widgets/design/gradient_header.dart';
 import '../../../shared/widgets/design/status_pill.dart';
 import '../../../shared/widgets/design/ticket_card.dart';
 import '../../../shared/widgets/info_grid.dart';
-import '../../../shared/widgets/phone_list.dart';
+import '../../../shared/widgets/phone_sheet.dart';
 import '../../../shared/widgets/record_details_dialog.dart';
 import '../../documents/presentation/required_documents_section.dart';
 import '../../fleet/presentation/fleet_screen.dart';
@@ -344,242 +344,197 @@ class DriversScreen extends ConsumerWidget {
     DriverInviteResult? createdInvite;
     var saved = false;
     var closing = false;
-    await showDialog<void>(
+    await showAdaptiveFormSurface<void>(
       context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            final isPhone = isPhoneLayout(dialogContext);
-            final formBody = Form(
-                key: formKey,
-                child: SizedBox(
-                  width: isPhone ? null : 420,
-                  child: SingleChildScrollView(
-                    padding: isPhone ? const EdgeInsets.fromLTRB(16, 8, 16, 24) : null,
-                    child: Column(
-                      children: [
-                        AppTextField(
-                          label: context.tr('auth.name'),
-                          controller: name,
-                          required: true,
-                          validator: (value) => AppValidators.required(
-                            value,
-                            context.tr('validation.required'),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        AppTextField(
-                          label: context.tr('auth.phone'),
-                          controller: phone,
-                          required: true,
-                          validator: (value) => AppValidators.required(
-                            value,
-                            context.tr('validation.required'),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        AppTextField(
-                          label: context.tr('drivers.emailOptional'),
-                          controller: email,
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return null;
-                            }
-                            return AppValidators.email(
-                              value,
-                              context.tr('validation.email'),
-                            );
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        AppTextField(
-                          label: context.tr('drivers.license'),
-                          controller: license,
-                        ),
-                        const SizedBox(height: 12),
-                        AppTextField(
-                          label: context.tr('drivers.licenseExpiry'),
-                          controller: expiry,
-                          hint: 'YYYY-MM-DD',
-                          validator: (value) => AppValidators.optionalCalendarDate(
-                            value,
-                            context.tr('validation.calendarDate'),
-                          ),
-                        ),
-                        if (existing != null) ...[
-                          const SizedBox(height: 12),
-                          AppDropdown<String>(
-                            label: context.tr('common.status'),
-                            value: status,
-                            items: [
-                              for (final item in AppConfig.driverStatuses)
-                                DropdownMenuItem(
-                                  value: item,
-                                  child: Text(context.l10n.status(item)),
-                                ),
-                            ],
-                            onChanged: (value) =>
-                                setState(() => status = value ?? status),
-                          ),
-                        ],
-                        const SizedBox(height: 16),
-                        RequiredDocumentsSection(
-                          types: const ['driver_license', 'identity'],
-                          documents: documents,
-                          pending: pendingDocuments,
-                          canUpload: !saving,
-                          onUpload: (type, bytes, filename) async {
-                            final driver = existing;
-                            if (driver == null) {
-                              setState(() {
-                                pendingDocuments[type] = PendingUpload(
-                                  bytes: bytes,
-                                  filename: filename,
-                                );
-                              });
-                              return;
-                            }
-                            final saved = await ref
-                                .read(fleetRepositoryProvider)
-                                .uploadDriverDocument(
-                                  driverId: driver.id,
-                                  type: type,
-                                  bytes: bytes,
-                                  filename: filename,
-                                );
-                            setState(() {
-                              documents = [
-                                for (final item in documents)
-                                  if (item.type != type) item,
-                                saved,
-                              ];
-                            });
-                            if (context.mounted) {
-                              showAppSnack(context, context.tr('documents.uploaded'));
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
+      title: context.tr(existing == null ? 'drivers.add' : 'drivers.edit'),
+      body: (ctx, setState) {
+        return Form(
+          key: formKey,
+          child: Column(
+            children: [
+              AppTextField(
+                label: ctx.tr('auth.name'),
+                controller: name,
+                required: true,
+                validator: (value) => AppValidators.required(
+                  value,
+                  ctx.tr('validation.required'),
                 ),
-              );
-            final cancelBtn = TextButton(
-              onPressed: saving ? null : () => Navigator.pop(context),
-              child: Text(context.tr('common.cancel')),
-            );
-            final saveBtn = FilledButton(
-              onPressed: saving
-                  ? null
-                  : () async {
-                      if (!formKey.currentState!.validate()) {
-                        return;
-                      }
-                      setState(() => saving = true);
-                      try {
-                        final repository = ref.read(
-                          fleetRepositoryProvider,
-                        );
-                        if (existing == null) {
-                          createdInvite ??= await repository.createDriver({
-                            'name': name.text.trim(),
-                            'phone': phone.text.trim(),
-                            if (email.text.trim().isNotEmpty)
-                              'email': email.text.trim(),
-                            if (license.text.isNotEmpty)
-                              'license_number': license.text.trim(),
-                            if (expiry.text.isNotEmpty)
-                              'license_expires_at': expiry.text.trim(),
-                          });
-                          final result = createdInvite!;
-                          for (final entry in pendingDocuments.entries) {
-                            await repository.uploadDriverDocument(
-                              driverId: result.driver.id,
-                              type: entry.key,
-                              bytes: entry.value.bytes,
-                              filename: entry.value.filename,
-                            );
-                          }
-                          pendingDocuments.clear();
-                          saved = true;
-                          closing = true;
-                          if (context.mounted) {
-                            Navigator.pop(context);
-                          }
-                        } else {
-                          await repository.updateDriver(existing.id, {
-                            'name': name.text.trim(),
-                            'phone': phone.text.trim(),
-                            'email': email.text.trim(),
-                            'license_number': license.text.trim(),
-                            'license_expires_at': expiry.text.trim(),
-                            'status': status,
-                          });
-                          saved = true;
-                          closing = true;
-                          if (context.mounted) {
-                            Navigator.pop(context);
-                          }
-                        }
-                      } on ApiException catch (error) {
-                        if (context.mounted) {
-                          showAppSnack(
-                            context,
-                            error.firstFieldError('phone') ??
-                                error.firstFieldError('email') ??
-                                error.message,
-                          );
-                        }
-                      } finally {
-                        if (!closing && context.mounted) {
-                          setState(() => saving = false);
-                        }
-                      }
-                    },
-              child: Text(context.tr('common.save')),
-            );
-            if (isPhone) {
-              return Dialog.fullscreen(
-                child: Scaffold(
-                  backgroundColor: AppColors.white,
-                  appBar: AppBar(
-                    title: Text(
-                      dialogContext.tr(
-                        existing == null ? 'drivers.add' : 'drivers.edit',
-                      ),
-                    ),
-                    leading: IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: saving ? null : () => Navigator.pop(context),
-                    ),
-                  ),
-                  body: formBody,
-                  bottomNavigationBar: SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                      child: Row(
-                        children: [
-                          Expanded(child: cancelBtn),
-                          const SizedBox(width: 8),
-                          Expanded(child: saveBtn),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }
-            return AlertDialog(
-              title: Text(
-                dialogContext.tr(existing == null ? 'drivers.add' : 'drivers.edit'),
               ),
-              content: formBody,
-              actions: [cancelBtn, saveBtn],
-            );
-          },
+              const SizedBox(height: 12),
+              AppTextField(
+                label: ctx.tr('auth.phone'),
+                controller: phone,
+                required: true,
+                validator: (value) => AppValidators.required(
+                  value,
+                  ctx.tr('validation.required'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              AppTextField(
+                label: ctx.tr('drivers.emailOptional'),
+                controller: email,
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return null;
+                  }
+                  return AppValidators.email(
+                    value,
+                    ctx.tr('validation.email'),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
+              AppTextField(
+                label: ctx.tr('drivers.license'),
+                controller: license,
+              ),
+              const SizedBox(height: 12),
+              AppTextField(
+                label: ctx.tr('drivers.licenseExpiry'),
+                controller: expiry,
+                hint: 'YYYY-MM-DD',
+                validator: (value) => AppValidators.optionalCalendarDate(
+                  value,
+                  ctx.tr('validation.calendarDate'),
+                ),
+              ),
+              if (existing != null) ...[
+                const SizedBox(height: 12),
+                AppDropdown<String>(
+                  label: ctx.tr('common.status'),
+                  value: status,
+                  items: [
+                    for (final item in AppConfig.driverStatuses)
+                      DropdownMenuItem(
+                        value: item,
+                        child: Text(ctx.l10n.status(item)),
+                      ),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => status = value ?? status),
+                ),
+              ],
+              const SizedBox(height: 16),
+              RequiredDocumentsSection(
+                types: const ['driver_license', 'identity'],
+                documents: documents,
+                pending: pendingDocuments,
+                canUpload: !saving,
+                onUpload: (type, bytes, filename) async {
+                  final driver = existing;
+                  if (driver == null) {
+                    setState(() {
+                      pendingDocuments[type] = PendingUpload(
+                        bytes: bytes,
+                        filename: filename,
+                      );
+                    });
+                    return;
+                  }
+                  final uploaded = await ref
+                      .read(fleetRepositoryProvider)
+                      .uploadDriverDocument(
+                        driverId: driver.id,
+                        type: type,
+                        bytes: bytes,
+                        filename: filename,
+                      );
+                  setState(() {
+                    documents = [
+                      for (final item in documents)
+                        if (item.type != type) item,
+                      uploaded,
+                    ];
+                  });
+                  if (ctx.mounted) {
+                    showAppSnack(ctx, ctx.tr('documents.uploaded'));
+                  }
+                },
+              ),
+            ],
+          ),
         );
       },
+      actions: (ctx, setState) => [
+        OutlinedButton(
+          onPressed: saving ? null : () => Navigator.pop(ctx),
+          child: Text(ctx.tr('common.cancel')),
+        ),
+        FilledButton(
+          onPressed: saving
+              ? null
+              : () async {
+                  if (!formKey.currentState!.validate()) {
+                    return;
+                  }
+                  setState(() => saving = true);
+                  try {
+                    final repository = ref.read(fleetRepositoryProvider);
+                    if (existing == null) {
+                      createdInvite ??= await repository.createDriver({
+                        'name': name.text.trim(),
+                        'phone': phone.text.trim(),
+                        if (email.text.trim().isNotEmpty)
+                          'email': email.text.trim(),
+                        if (license.text.isNotEmpty)
+                          'license_number': license.text.trim(),
+                        if (expiry.text.isNotEmpty)
+                          'license_expires_at': expiry.text.trim(),
+                      });
+                      final result = createdInvite!;
+                      for (final entry in pendingDocuments.entries) {
+                        await repository.uploadDriverDocument(
+                          driverId: result.driver.id,
+                          type: entry.key,
+                          bytes: entry.value.bytes,
+                          filename: entry.value.filename,
+                        );
+                      }
+                      pendingDocuments.clear();
+                      saved = true;
+                      closing = true;
+                      if (ctx.mounted) {
+                        Navigator.pop(ctx);
+                      }
+                    } else {
+                      await repository.updateDriver(existing.id, {
+                        'name': name.text.trim(),
+                        'phone': phone.text.trim(),
+                        'email': email.text.trim(),
+                        'license_number': license.text.trim(),
+                        'license_expires_at': expiry.text.trim(),
+                        'status': status,
+                      });
+                      saved = true;
+                      closing = true;
+                      if (ctx.mounted) {
+                        Navigator.pop(ctx);
+                      }
+                    }
+                  } on ApiException catch (error) {
+                    if (ctx.mounted) {
+                      showAppSnack(
+                        ctx,
+                        error.firstFieldError('phone') ??
+                            error.firstFieldError('email') ??
+                            error.message,
+                      );
+                    }
+                  } finally {
+                    if (!closing && ctx.mounted) {
+                      setState(() => saving = false);
+                    }
+                  }
+                },
+          style: FilledButton.styleFrom(
+            backgroundColor: HomeV2Tokens.brand,
+            foregroundColor: AppColors.white,
+          ),
+          child: Text(ctx.tr('common.save')),
+        ),
+      ],
     );
     name.dispose();
     phone.dispose();

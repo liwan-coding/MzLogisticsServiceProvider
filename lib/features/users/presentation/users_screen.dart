@@ -7,20 +7,22 @@ import '../../../core/permissions/app_permissions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/page_visuals.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../features/dashboard/presentation/widgets/home_layout.dart';
+import '../../../features/dashboard/presentation/widgets/home_v2_tokens.dart';
 import '../../../shared/models/access_role.dart';
 import '../../../shared/models/user.dart';
 import '../../../shared/providers/session_provider.dart';
 import '../../../shared/widgets/app_button.dart';
-import '../../../shared/widgets/app_page.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
+import '../../../shared/widgets/design/gradient_header.dart';
+import '../../../shared/widgets/design/move_section_card.dart';
 import '../../../shared/widgets/equal_grid.dart';
 import '../../../shared/widgets/entity_card.dart';
 import '../../../shared/widgets/filter_bar.dart';
 import '../../../shared/widgets/icon_well.dart';
 import '../../../shared/widgets/info_grid.dart';
 import '../../../shared/widgets/metric_card.dart';
-import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/section_card.dart';
 import '../../../shared/widgets/status_badge.dart';
@@ -85,61 +87,101 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
     final catalog = ref.watch(accessCatalogProvider);
     final canCreate = session.permissions.can(AppPermissions.rolesManage);
 
-    return AppPage(
-      child: AsyncBody(
-        value: catalog,
-        onRetry: () => ref.invalidate(accessCatalogProvider),
-        builder: (data) {
-          final roster = org?.asData?.value.users ?? const <AppUser>[];
-          final locale = Localizations.localeOf(context).languageCode;
-          final selected = _selectedRole(data);
-          if (selected != null && _selectedRoleName != selected.name) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) {
-                _selectRole(selected);
-              }
-            });
-          } else if (selected != null && _checked.isEmpty && selected.permissions.isNotEmpty && _selectedRoleName == null) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) {
-                final match = _matchingRole(data.roles, user?.roles ?? const []);
-                _selectRole(match ?? selected);
-              }
-            });
-          }
+    final bottomPad = FloatingNavMetrics.contentBottomPadding(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final band = HomeLayout.bandFor(width);
+    final desktop = band == HomeBand.desktop;
+    final sidePad = desktop
+        ? HomeLayout.sidePadDesktop
+        : (band == HomeBand.tablet ? HomeLayout.sidePadTablet : 16.0);
 
-          final yourRole = _matchingRole(data.roles, user?.roles ?? const []);
-          final yourPermissions = AppPermissions.visibleKeys(user?.permissions ?? const <String>[])
-              .where((permission) => data.permissions.contains(permission) || AppPermissions.catalogKeys.contains(permission))
-              .toList();
+    return AsyncBody(
+      value: catalog,
+      onRetry: () => ref.invalidate(accessCatalogProvider),
+      builder: (data) {
+        final roster = org?.asData?.value.users ?? const <AppUser>[];
+        final locale = Localizations.localeOf(context).languageCode;
+        final selected = _selectedRole(data);
+        if (selected != null && _selectedRoleName != selected.name) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              _selectRole(selected);
+            }
+          });
+        } else if (selected != null &&
+            _checked.isEmpty &&
+            selected.permissions.isNotEmpty &&
+            _selectedRoleName == null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              final match =
+                  _matchingRole(data.roles, user?.roles ?? const []);
+              _selectRole(match ?? selected);
+            }
+          });
+        }
 
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              PageHeader(
-                title: context.tr('users.title'),
-                subtitle: context.tr('users.subtitle'),
-                actions: [
-                  if (canCreate)
-                    AppButton(
-                      label: context.tr('users.createRole'),
-                      icon: Icons.add,
-                      onPressed: () => _createRole(data.permissions),
-                    ),
-                ],
+        final yourRole = _matchingRole(data.roles, user?.roles ?? const []);
+        final yourPermissions = AppPermissions.visibleKeys(
+          user?.permissions ?? const <String>[],
+        )
+            .where(
+              (permission) =>
+                  data.permissions.contains(permission) ||
+                  AppPermissions.catalogKeys.contains(permission),
+            )
+            .toList();
+
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: HomeLayout.contentMax),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
               ),
-              const SizedBox(height: 12),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: GradientHeader(
+                    title: context.tr('users.titleShort'),
+                    countLabel: context.tr('users.title'),
+                    description: context.tr('users.listDescription'),
+                    chrome: const GradientHeaderChrome(),
+                  ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(sidePad, 16, sidePad, bottomPad),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+              if (canCreate)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.icon(
+                    onPressed: () => _createRole(data.permissions),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(
+                      context.tr('users.createRole'),
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: HomeV2Tokens.brand,
+                      foregroundColor: AppColors.white,
+                      minimumSize: const Size(0, 40),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              if (canCreate) const SizedBox(height: 12),
               _Metrics(
                 roles: data.roles.length,
                 users: org?.asData?.value.users.length,
                 access: yourPermissions.length,
               ),
               const SizedBox(height: 16),
-              SectionCard(
+              MoveSectionCard(
                 title: context.tr('users.currentUser'),
-                icon: Icons.person_outline_rounded,
-                tone: IconTone.info,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -269,13 +311,20 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                 AsyncBody(
                   value: org!,
                   onRetry: () => ref.invalidate(organizationProvider(orgId)),
-                  builder: (organization) => _UserRoster(users: organization.users, roles: data.roles),
+                  builder: (organization) => _UserRoster(
+                    users: organization.users,
+                    roles: data.roles,
+                  ),
                 ),
               ],
-            ],
-          );
-        },
-      ),
+                    ]),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
