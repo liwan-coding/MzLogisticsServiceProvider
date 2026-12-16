@@ -5,25 +5,25 @@ import 'package:go_router/go_router.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/permissions/app_permissions.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../features/dashboard/presentation/widgets/home_layout.dart';
+import '../../../features/dashboard/presentation/widgets/home_section_stagger.dart';
+import '../../../features/dashboard/presentation/widgets/home_v2_tokens.dart';
 import '../../../shared/models/truck.dart';
 import '../../../shared/providers/session_provider.dart';
+import '../../../shared/samples/sample_filters.dart';
+import '../../../shared/widgets/async_body.dart';
+import '../../../shared/widgets/design/filter_chip_bar.dart';
+import '../../../shared/widgets/design/gradient_header.dart';
+import '../../../shared/widgets/design/status_pill.dart';
+import '../../../shared/widgets/design/ticket_card.dart';
+import '../../../shared/widgets/info_grid.dart';
+import '../../../shared/widgets/record_details_dialog.dart';
 import '../../documents/presentation/required_documents_section.dart';
 import '../../fleet/presentation/fleet_screen.dart';
 import '../../fleet/presentation/import_fleet_sheet.dart';
-import '../../../core/theme/page_visuals.dart';
-import '../../../shared/widgets/app_page.dart';
-import '../../../shared/widgets/entity_card.dart';
-import '../../../shared/widgets/async_body.dart';
-import '../../../shared/widgets/filter_bar.dart';
-import '../../../shared/widgets/info_grid.dart';
-import '../../../shared/widgets/page_header.dart';
-import '../../../shared/widgets/phone_list.dart';
-import '../../../shared/widgets/record_actions.dart';
-import '../../../shared/widgets/record_details_dialog.dart';
-import '../../../shared/widgets/responsive_data_view.dart';
-import '../../../shared/widgets/status_badge.dart';
-import '../../../shared/samples/sample_filters.dart';
+
 final truckStatusProvider = StateProvider<String?>((ref) => null);
 final truckSearchProvider = StateProvider<String>((ref) => '');
 final truckPageProvider = StateProvider<int>((ref) => 1);
@@ -52,6 +52,17 @@ final trucksProvider = FutureProvider.autoDispose((ref) async {
 class TrucksScreen extends ConsumerWidget {
   const TrucksScreen({super.key});
 
+  void _clearFilters(WidgetRef ref) {
+    ref.read(truckStatusProvider.notifier).state = null;
+    ref.read(truckSearchProvider.notifier).state = '';
+    ref.read(truckPageProvider.notifier).state = 1;
+  }
+
+  bool _hasFilters(WidgetRef ref) {
+    return ref.watch(truckStatusProvider) != null ||
+        ref.watch(truckSearchProvider).trim().isNotEmpty;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
@@ -60,217 +71,519 @@ class TrucksScreen extends ConsumerWidget {
     }
     final locale = Localizations.localeOf(context).languageCode;
     final canManage = session.permissions.can(AppPermissions.fleetManage);
-    return AppPage(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PageHeader(
-            title: context.tr('trucks.title'),
-            subtitle: context.tr('app.companyFleetNote'),
-            headerActions: [
-              if (canManage) ...[
-                PageHeaderAction(
-                  label: context.tr('trucks.add'),
-                  icon: Icons.add,
-                  primary: true,
-                  onPressed: () => context.go('/trucks/new'),
+    final statusFilter = ref.watch(truckStatusProvider);
+    final asyncTrucks = ref.watch(trucksProvider);
+    final bottomPad = FloatingNavMetrics.contentBottomPadding(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final band = HomeLayout.bandFor(width);
+    final desktop = band == HomeBand.desktop;
+    final cols = desktop
+        ? (width >= 1400 ? 3 : 2)
+        : (band == HomeBand.tablet ? 2 : 1);
+    final sidePad = desktop
+        ? HomeLayout.sidePadDesktop
+        : (band == HomeBand.tablet ? HomeLayout.sidePadTablet : 16.0);
+
+    return RefreshIndicator(
+      color: HomeV2Tokens.brand,
+      onRefresh: () async {
+        ref.invalidate(trucksProvider);
+        await ref.read(trucksProvider.future);
+      },
+      child: asyncTrucks.when(
+        skipLoadingOnReload: true,
+        loading: () => CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            GradientHeaderSliver(
+              title: context.tr('trucks.titleShort'),
+              countLabel: context.tr(
+                'trucks.resultCountOther',
+                {'count': '…'},
+              ),
+              description: context.tr('trucks.listDescription'),
+              chrome: const GradientHeaderChrome(),
+              search: GradientSearchField(
+                hint: context.tr('common.searchReference'),
+                onChanged: (_) {},
+              ),
+            ),
+            const SliverFillRemaining(child: LoadingState()),
+          ],
+        ),
+        error: (_, __) => CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            GradientHeaderSliver(
+              title: context.tr('trucks.titleShort'),
+              countLabel: context.tr('trucks.titleShort'),
+              description: context.tr('trucks.listDescription'),
+              chrome: const GradientHeaderChrome(),
+              search: GradientSearchField(
+                hint: context.tr('common.searchReference'),
+                onChanged: (_) {},
+              ),
+            ),
+            SliverFillRemaining(
+              child: ErrorState(
+                message: context.tr('common.error'),
+                onRetry: () => ref.invalidate(trucksProvider),
+              ),
+            ),
+          ],
+        ),
+        data: (page) {
+          final loaded = page.items;
+          int countOf(String? status) =>
+              loaded.where((t) => t.status == status).length;
+          final chips = [
+            FilterChipSpec(
+              id: 'all',
+              label: context.tr('trucks.filterAll'),
+              count: loaded.length,
+              selected: statusFilter == null,
+              onTap: () {
+                ref.read(truckStatusProvider.notifier).state = null;
+                ref.read(truckPageProvider.notifier).state = 1;
+              },
+            ),
+            for (final status in AppConfig.truckStatuses)
+              FilterChipSpec(
+                id: status,
+                label: context.l10n.status(status),
+                count: countOf(status),
+                selected: statusFilter == status,
+                onTap: () {
+                  ref.read(truckStatusProvider.notifier).state = status;
+                  ref.read(truckPageProvider.notifier).state = 1;
+                },
+              ),
+          ];
+          final filteredEmpty = loaded.isEmpty && _hasFilters(ref);
+          final countLabel = context.tr(
+            page.total == 1
+                ? 'trucks.resultCountOne'
+                : 'trucks.resultCountOther',
+            {'count': '${page.total}'},
+          );
+
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: HomeLayout.contentMax),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
-                PageHeaderAction(
-                  label: context.tr('trucks.import'),
-                  icon: Icons.table_view_outlined,
-                  outlined: true,
-                  onPressed: () => showFleetImportSheet(
-                    context,
-                    ref,
-                    FleetImportRequest(
-                      namespace: 'trucks',
-                      templateFilename: 'trucks-import-template.xlsx',
-                      downloadTemplate: () => ref
-                          .read(fleetRepositoryProvider)
-                          .downloadTruckImportTemplate(),
-                      importFile: ({required bytes, required filename}) => ref
-                          .read(fleetRepositoryProvider)
-                          .importTrucks(bytes: bytes, filename: filename),
-                      onImported: (ref) {
-                        ref.invalidate(trucksProvider);
-                        ref.invalidate(fleetTrucksProvider);
+                slivers: [
+                  GradientHeaderSliver(
+                    title: context.tr('trucks.titleShort'),
+                    countLabel: countLabel,
+                    description: context.tr('trucks.listDescription'),
+                    chrome: const GradientHeaderChrome(),
+                    search: GradientSearchField(
+                      hint: context.tr('common.searchReference'),
+                      onChanged: (value) {
+                        ref.read(truckSearchProvider.notifier).state = value;
+                        ref.read(truckPageProvider.notifier).state = 1;
                       },
                     ),
                   ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 12),
-          FilterBar(
-            children: [
-              FilterSearchField(
-                hint: context.tr('common.searchReference'),
-                onChanged: (value) {
-                  ref.read(truckSearchProvider.notifier).state = value;
-                  ref.read(truckPageProvider.notifier).state = 1;
-                },
-              ),
-              FilterSelect(
-                options: AppConfig.truckStatuses,
-                value: ref.watch(truckStatusProvider),
-                onChanged: (value) {
-                  ref.read(truckStatusProvider.notifier).state = value;
-                  ref.read(truckPageProvider.notifier).state = 1;
-                },
-                labelOf: context.l10n.status,
-              ),
-            ],
-          ),
-          AsyncBody(
-            value: ref.watch(trucksProvider),
-            onRetry: () => ref.invalidate(trucksProvider),
-            isEmpty: (data) => data.isEmpty,
-            empty: EmptyState(message: context.tr('trucks.empty')),
-            builder: (data) {
-              return ResponsiveDataView<Truck>(
-                items: data.items,
-                onRowTap: (item) => _showTruckDetails(
-                  context,
-                  item,
-                  locale: locale,
-                  onEdit: canManage
-                      ? () => context.go('/trucks/${item.id}/edit')
-                      : null,
-                ),
-                columns: [
-                  DataColumnSpec(context.tr('trucks.plate')),
-                  DataColumnSpec(context.tr('common.type')),
-                  DataColumnSpec(context.tr('trucks.make')),
-                  DataColumnSpec(context.tr('trucks.model')),
-                  DataColumnSpec(context.tr('trucks.year')),
-                  DataColumnSpec(context.tr('common.capacity')),
-                  DataColumnSpec(context.tr('trucks.tripLoadLimit')),
-                  DataColumnSpec(context.tr('trucks.volume')),
-                  DataColumnSpec(context.tr('trucks.assignedDriver')),
-                  DataColumnSpec(context.tr('trucks.insurance')),
-                  DataColumnSpec(context.tr('common.status')),
-                  DataColumnSpec(context.tr('common.actions')),
-                ],
-                rowCells: (item) => [
-                  Text(item.plateNumber ?? ''),
-                  Text(
-                    context.l10n.truckType(item.type, label: item.typeLabel),
-                  ),
-                  Text(item.make ?? '—'),
-                  Text(item.model ?? '—'),
-                  Text(item.year?.toString() ?? '—'),
-                  Text(
-                    '${Formatters.number(item.capacityTons, locale: locale)} ${context.tr('common.tons')}',
-                  ),
-                  Text(
-                    '${Formatters.number(item.tripLoadLimitTons ?? item.tripLoadTons, locale: locale)} ${context.tr('common.tons')}',
-                  ),
-                  Text(
-                    item.volumeCbm == null
-                        ? '—'
-                        : '${Formatters.number(item.volumeCbm, locale: locale)} ${context.tr('common.cbm')}',
-                  ),
-                  Text(item.assignedDriver?.name ?? '—'),
-                  Text(
-                    Formatters.expiryDate(
-                      item.insuranceExpiresAt,
-                      locale: locale,
-                      expiredLabel: context.tr('status.expired'),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: FilterChipBar(chips: chips),
                     ),
                   ),
-                  StatusBadge(status: item.status),
-                  RecordActions(
-                    onView: () => _showTruckDetails(
-                      context,
-                      item,
-                      locale: locale,
-                      onEdit: canManage
-                          ? () => context.go('/trucks/${item.id}/edit')
-                          : null,
-                    ),
-                    onEdit: canManage
-                        ? () => context.go('/trucks/${item.id}/edit')
-                        : null,
-                  ),
-                ],
-                cardBuilder: (item) => EntityCard(
-                  title: item.plateNumber ?? '',
-                  icon: Icons.fire_truck_outlined,
-                  tone: IconTone.teal,
-                  trailing: StatusBadge(status: item.status),
-                  facts: [
-                    EntityFact(
-                      icon: Icons.category_outlined,
-                      label: context.tr('common.type'),
-                      value: context.l10n.truckType(item.type, label: item.typeLabel),
-                    ),
-                    EntityFact(
-                      icon: Icons.precision_manufacturing_outlined,
-                      label: context.tr('trucks.make'),
-                      value: [item.make, item.model]
-                          .where((value) => value != null && value.isNotEmpty)
-                          .join(' '),
-                    ),
-                    EntityFact(
-                      icon: Icons.scale_outlined,
-                      label: context.tr('common.capacity'),
-                      value: '${Formatters.number(item.capacityTons, locale: locale)} ${context.tr('common.tons')}',
-                    ),
-                    EntityFact(
-                      icon: Icons.speed_outlined,
-                      label: context.tr('trucks.tripLoadLimit'),
-                      value: '${Formatters.number(item.tripLoadLimitTons ?? item.tripLoadTons, locale: locale)} ${context.tr('common.tons')}',
-                    ),
-                    if (item.volumeCbm != null)
-                      EntityFact(
-                        icon: Icons.view_in_ar_outlined,
-                        label: context.tr('shipments.volume'),
-                        value: '${Formatters.number(item.volumeCbm, locale: locale)} ${context.tr('common.cbm')}',
-                      ),
-                    EntityFact(
-                      icon: Icons.person_outline,
-                      label: context.tr('common.driver'),
-                      value: item.assignedDriver?.name ?? '',
-                    ),
-                  ],
-                  onTap: () => _showTruckDetails(
-                    context,
-                    item,
-                    locale: locale,
-                    onEdit: canManage
-                        ? () => context.go('/trucks/${item.id}/edit')
-                        : null,
-                  ),
-                  footer: isPhoneLayout(context)
-                      ? null
-                      : RecordActions(
-                          onView: () => _showTruckDetails(
+                  if (canManage)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(sidePad, 12, sidePad, 0),
+                        child: _ManageActions(
+                          onAdd: () => context.go('/trucks/new'),
+                          onImport: () => showFleetImportSheet(
                             context,
-                            item,
-                            locale: locale,
-                            onEdit: canManage
-                                ? () => context.go('/trucks/${item.id}/edit')
-                                : null,
+                            ref,
+                            FleetImportRequest(
+                              namespace: 'trucks',
+                              templateFilename: 'trucks-import-template.xlsx',
+                              downloadTemplate: () => ref
+                                  .read(fleetRepositoryProvider)
+                                  .downloadTruckImportTemplate(),
+                              importFile: ({required bytes, required filename}) =>
+                                  ref.read(fleetRepositoryProvider).importTrucks(
+                                        bytes: bytes,
+                                        filename: filename,
+                                      ),
+                              onImported: (ref) {
+                                ref.invalidate(trucksProvider);
+                                ref.invalidate(fleetTrucksProvider);
+                              },
+                            ),
                           ),
-                          onEdit: canManage
-                              ? () => context.go('/trucks/${item.id}/edit')
-                              : null,
+                          addLabel: context.tr('trucks.add'),
+                          importLabel: context.tr('trucks.import'),
                         ),
+                      ),
+                    ),
+                  if (filteredEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          sidePad,
+                          24,
+                          sidePad,
+                          bottomPad,
+                        ),
+                        child: _EmptyFiltered(
+                          messageKey: 'trucks.emptyFiltered',
+                          clearKey: 'trucks.clearFilters',
+                          icon: Icons.fire_truck_outlined,
+                          onClear: () => _clearFilters(ref),
+                        ),
+                      ),
+                    )
+                  else if (loaded.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          sidePad,
+                          24,
+                          sidePad,
+                          bottomPad,
+                        ),
+                        child: EmptyState(
+                          message: context.tr('trucks.empty'),
+                          icon: Icons.fire_truck_outlined,
+                        ),
+                      ),
+                    )
+                  else
+                    ...[
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(
+                          sidePad,
+                          16,
+                          sidePad,
+                          bottomPad,
+                        ),
+                        sliver: SliverToBoxAdapter(
+                          child: _TruckTicketGrid(
+                            items: loaded,
+                            columns: cols,
+                            locale: locale,
+                            canManage: canManage,
+                          ),
+                        ),
+                      ),
+                      if (page.lastPage > 1)
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              sidePad,
+                              0,
+                              sidePad,
+                              bottomPad,
+                            ),
+                            child: _Pager(
+                              current: page.currentPage,
+                              last: page.lastPage,
+                              onPage: (p) => ref
+                                  .read(truckPageProvider.notifier)
+                                  .state = p,
+                            ),
+                          ),
+                        ),
+                    ],
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ManageActions extends StatelessWidget {
+  const _ManageActions({
+    required this.onAdd,
+    required this.onImport,
+    required this.addLabel,
+    required this.importLabel,
+  });
+
+  final VoidCallback onAdd;
+  final VoidCallback onImport;
+  final String addLabel;
+  final String importLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        FilledButton.icon(
+          onPressed: onAdd,
+          icon: const Icon(Icons.add, size: 18),
+          label: Text(addLabel, style: const TextStyle(fontWeight: FontWeight.w800)),
+          style: FilledButton.styleFrom(
+            backgroundColor: HomeV2Tokens.brand,
+            foregroundColor: AppColors.white,
+            minimumSize: const Size(0, 40),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+        OutlinedButton.icon(
+          onPressed: onImport,
+          icon: const Icon(Icons.table_view_outlined, size: 18),
+          label: Text(
+            importLabel,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: HomeV2Tokens.brand,
+            side: const BorderSide(color: HomeV2Tokens.brand),
+            minimumSize: const Size(0, 40),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TruckTicketGrid extends StatelessWidget {
+  const _TruckTicketGrid({
+    required this.items,
+    required this.columns,
+    required this.locale,
+    required this.canManage,
+  });
+
+  final List<Truck> items;
+  final int columns;
+  final String locale;
+  final bool canManage;
+
+  @override
+  Widget build(BuildContext context) {
+    var stagger = 0;
+    Widget wrap(Widget child) =>
+        HomeSectionStagger(index: stagger++, child: child);
+
+    if (columns <= 1) {
+      return Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            wrap(
+              _TruckTicket(
+                truck: items[i],
+                locale: locale,
+                canManage: canManage,
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gap = 16.0;
+        final w = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final item in items)
+              SizedBox(
+                width: w,
+                child: wrap(
+                  _TruckTicket(
+                    truck: item,
+                    locale: locale,
+                    canManage: canManage,
+                  ),
                 ),
-                pagination: TablePagination(
-                  currentPage: data.currentPage,
-                  lastPage: data.lastPage,
-                  total: data.total,
-                  onPage: (page) =>
-                      ref.read(truckPageProvider.notifier).state = page,
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _TruckTicket extends StatelessWidget {
+  const _TruckTicket({
+    required this.truck,
+    required this.locale,
+    required this.canManage,
+  });
+
+  final Truck truck;
+  final String locale;
+  final bool canManage;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final type = context.l10n.truckType(truck.type, label: truck.typeLabel);
+    final makeModel = [truck.make, truck.model]
+        .whereType<String>()
+        .where((v) => v.trim().isNotEmpty)
+        .join(' ');
+    final capacity =
+        '${Formatters.number(truck.capacityTons, locale: locale)} ${context.tr('common.tons')}';
+
+    return TicketCard(
+      onTap: () => _showTruckDetails(
+        context,
+        truck,
+        locale: locale,
+        onEdit: canManage ? () => context.go('/trucks/${truck.id}/edit') : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  truck.plateNumber ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isDark ? AppColors.cream : AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
                 ),
-              );
-            },
+              ),
+              StatusPill(status: truck.status),
+            ],
+          ),
+          const TicketDashedDivider(),
+          Text(
+            type,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: isDark ? AppColors.cream : AppColors.ink,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            [
+              if (makeModel.isNotEmpty) makeModel,
+              capacity,
+              if ((truck.assignedDriver?.name ?? '').isNotEmpty)
+                truck.assignedDriver!.name!,
+            ].join(' · '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: isDark ? AppColors.onSidebarMuted : AppColors.inkGray,
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _EmptyFiltered extends StatelessWidget {
+  const _EmptyFiltered({
+    required this.messageKey,
+    required this.clearKey,
+    required this.icon,
+    required this.onClear,
+  });
+
+  final String messageKey;
+  final String clearKey;
+  final IconData icon;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      children: [
+        Icon(
+          icon,
+          size: 56,
+          color: isDark ? AppColors.onSidebarMuted : AppColors.muted,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          context.tr(messageKey),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: isDark ? AppColors.cream : AppColors.ink,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextButton(
+          onPressed: onClear,
+          child: Text(
+            context.tr(clearKey),
+            style: const TextStyle(
+              color: HomeV2Tokens.brand,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Pager extends StatelessWidget {
+  const _Pager({
+    required this.current,
+    required this.last,
+    required this.onPage,
+  });
+
+  final int current;
+  final int last;
+  final ValueChanged<int> onPage;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        IconButton(
+          onPressed: current > 1 ? () => onPage(current - 1) : null,
+          icon: const Icon(Icons.chevron_left),
+        ),
+        Text(
+          context.tr('common.pageOf', {
+            'current': '$current',
+            'last': '$last',
+          }),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        IconButton(
+          onPressed: current < last ? () => onPage(current + 1) : null,
+          icon: const Icon(Icons.chevron_right),
+        ),
+      ],
     );
   }
 }

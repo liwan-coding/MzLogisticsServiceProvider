@@ -6,31 +6,31 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/permissions/app_permissions.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
+import '../../../features/dashboard/presentation/widgets/home_layout.dart';
+import '../../../features/dashboard/presentation/widgets/home_section_stagger.dart';
+import '../../../features/dashboard/presentation/widgets/home_v2_tokens.dart';
 import '../../../shared/models/document.dart';
 import '../../../shared/models/driver_invite.dart';
 import '../../../shared/models/user.dart';
 import '../../../shared/providers/session_provider.dart';
-import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/page_visuals.dart';
-import '../../../shared/widgets/app_page.dart';
-import '../../../shared/widgets/entity_card.dart';
+import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
-import '../../../shared/widgets/filter_bar.dart';
+import '../../../shared/widgets/design/filter_chip_bar.dart';
+import '../../../shared/widgets/design/gradient_header.dart';
+import '../../../shared/widgets/design/status_pill.dart';
+import '../../../shared/widgets/design/ticket_card.dart';
 import '../../../shared/widgets/info_grid.dart';
-import '../../../shared/widgets/page_header.dart';
 import '../../../shared/widgets/phone_list.dart';
-import '../../../shared/widgets/record_actions.dart';
 import '../../../shared/widgets/record_details_dialog.dart';
-import '../../../shared/widgets/responsive_data_view.dart';
-import '../../../shared/widgets/status_badge.dart';
 import '../../documents/presentation/required_documents_section.dart';
 import '../../fleet/presentation/fleet_screen.dart';
 import 'import_drivers_sheet.dart';
-import '../../../shared/samples/sample_filters.dart';
+
 final driverPageProvider = StateProvider<int>((ref) => 1);
 final driverSearchProvider = StateProvider<String>((ref) => '');
 final driverStatusProvider = StateProvider<String?>((ref) => null);
@@ -58,6 +58,17 @@ final driversListProvider = FutureProvider.autoDispose((ref) async {
 class DriversScreen extends ConsumerWidget {
   const DriversScreen({super.key});
 
+  void _clearFilters(WidgetRef ref) {
+    ref.read(driverStatusProvider.notifier).state = null;
+    ref.read(driverSearchProvider.notifier).state = '';
+    ref.read(driverPageProvider.notifier).state = 1;
+  }
+
+  bool _hasFilters(WidgetRef ref) {
+    return ref.watch(driverStatusProvider) != null ||
+        ref.watch(driverSearchProvider).trim().isNotEmpty;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
@@ -66,152 +77,211 @@ class DriversScreen extends ConsumerWidget {
     }
     final locale = Localizations.localeOf(context).languageCode;
     final canManage = session.permissions.can(AppPermissions.driversManage);
-    return AppPage(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PageHeader(
-            title: context.tr('drivers.title'),
-            subtitle: context.tr('drivers.companyStaff'),
-            headerActions: [
-              if (canManage) ...[
-                PageHeaderAction(
-                  label: context.tr('drivers.add'),
-                  icon: Icons.add,
-                  primary: true,
-                  onPressed: () => _openForm(context, ref),
-                ),
-                PageHeaderAction(
-                  label: context.tr('drivers.import'),
-                  icon: Icons.table_view_outlined,
-                  outlined: true,
-                  onPressed: () => showImportDriversSheet(context, ref),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 12),
-          FilterBar(
-            children: [
-              FilterSearchField(
-                onChanged: (value) {
-                  ref.read(driverSearchProvider.notifier).state = value;
+    final statusFilter = ref.watch(driverStatusProvider);
+    final asyncDrivers = ref.watch(driversListProvider);
+    final bottomPad = FloatingNavMetrics.contentBottomPadding(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final band = HomeLayout.bandFor(width);
+    final desktop = band == HomeBand.desktop;
+    final cols = desktop
+        ? (width >= 1400 ? 3 : 2)
+        : (band == HomeBand.tablet ? 2 : 1);
+    final sidePad = desktop
+        ? HomeLayout.sidePadDesktop
+        : (band == HomeBand.tablet ? HomeLayout.sidePadTablet : 16.0);
+
+    return RefreshIndicator(
+      color: HomeV2Tokens.brand,
+      onRefresh: () async {
+        ref.invalidate(driversListProvider);
+        await ref.read(driversListProvider.future);
+      },
+      child: asyncDrivers.when(
+        skipLoadingOnReload: true,
+        loading: () => CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            GradientHeaderSliver(
+              title: context.tr('drivers.titleShort'),
+              countLabel: context.tr(
+                'drivers.resultCountOther',
+                {'count': '…'},
+              ),
+              description: context.tr('drivers.listDescription'),
+              chrome: const GradientHeaderChrome(),
+              search: GradientSearchField(
+                hint: context.tr('common.search'),
+                onChanged: (_) {},
+              ),
+            ),
+            const SliverFillRemaining(child: LoadingState()),
+          ],
+        ),
+        error: (_, __) => CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            GradientHeaderSliver(
+              title: context.tr('drivers.titleShort'),
+              countLabel: context.tr('drivers.titleShort'),
+              description: context.tr('drivers.listDescription'),
+              chrome: const GradientHeaderChrome(),
+              search: GradientSearchField(
+                hint: context.tr('common.search'),
+                onChanged: (_) {},
+              ),
+            ),
+            SliverFillRemaining(
+              child: ErrorState(
+                message: context.tr('common.error'),
+                onRetry: () => ref.invalidate(driversListProvider),
+              ),
+            ),
+          ],
+        ),
+        data: (page) {
+          final loaded = page.items;
+          int countOf(String? status) =>
+              loaded.where((d) => d.displayStatus == status).length;
+          final chips = [
+            FilterChipSpec(
+              id: 'all',
+              label: context.tr('drivers.filterAll'),
+              count: loaded.length,
+              selected: statusFilter == null,
+              onTap: () {
+                ref.read(driverStatusProvider.notifier).state = null;
+                ref.read(driverPageProvider.notifier).state = 1;
+              },
+            ),
+            for (final status in AppConfig.driverStatuses)
+              FilterChipSpec(
+                id: status,
+                label: context.l10n.status(status),
+                count: countOf(status),
+                selected: statusFilter == status,
+                onTap: () {
+                  ref.read(driverStatusProvider.notifier).state = status;
                   ref.read(driverPageProvider.notifier).state = 1;
                 },
               ),
-              FilterSelect(
-                options: AppConfig.driverStatuses,
-                value: ref.watch(driverStatusProvider),
-                onChanged: (value) {
-                  ref.read(driverStatusProvider.notifier).state = value;
-                  ref.read(driverPageProvider.notifier).state = 1;
-                },
-                labelOf: context.l10n.status,
-              ),
-            ],
-          ),
-          AsyncBody(
-            value: ref.watch(driversListProvider),
-            onRetry: () => ref.invalidate(driversListProvider),
-            isEmpty: (data) => data.isEmpty,
-            empty: EmptyState(message: context.tr('drivers.empty')),
-            builder: (data) {
-              return ResponsiveDataView<AppUser>(
-                items: data.items,
-                onRowTap: (item) => _showDriverDetails(
-                  context,
-                  item,
-                  locale: locale,
-                  onEdit: canManage
-                      ? () => _openForm(context, ref, item)
-                      : null,
+          ];
+          final filteredEmpty = loaded.isEmpty && _hasFilters(ref);
+          final countLabel = context.tr(
+            page.total == 1
+                ? 'drivers.resultCountOne'
+                : 'drivers.resultCountOther',
+            {'count': '${page.total}'},
+          );
+
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: HomeLayout.contentMax),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
-                columns: [
-                  DataColumnSpec(context.tr('auth.name')),
-                  DataColumnSpec(context.tr('auth.phone')),
-                  DataColumnSpec(context.tr('auth.email')),
-                  DataColumnSpec(context.tr('drivers.license')),
-                  DataColumnSpec(context.tr('drivers.licenseExpiry')),
-                  DataColumnSpec(context.tr('drivers.lastLogin')),
-                  DataColumnSpec(context.tr('common.status')),
-                  DataColumnSpec(context.tr('common.actions')),
-                ],
-                rowCells: (item) => [
-                  Text(item.name ?? ''),
-                  Text(item.phone ?? '—'),
-                  Text(item.email ?? '—'),
-                  Text(item.driverProfile?.licenseNumber ?? '—'),
-                  Text(
-                    Formatters.expiryDate(
-                      item.driverProfile?.licenseExpiresAt,
-                      locale: locale,
-                      expiredLabel: context.tr('status.expired'),
+                slivers: [
+                  GradientHeaderSliver(
+                    title: context.tr('drivers.titleShort'),
+                    countLabel: countLabel,
+                    description: context.tr('drivers.listDescription'),
+                    chrome: const GradientHeaderChrome(),
+                    search: GradientSearchField(
+                      hint: context.tr('common.search'),
+                      onChanged: (value) {
+                        ref.read(driverSearchProvider.notifier).state = value;
+                        ref.read(driverPageProvider.notifier).state = 1;
+                      },
                     ),
                   ),
-                  Text(Formatters.dateTime(item.lastLoginAt, locale: locale)),
-                  StatusBadge(status: item.displayStatus),
-                  _DriverRowActions(
-                    driver: item,
-                    canManage: canManage,
-                    onView: () => _showDriverDetails(
-                      context,
-                      item,
-                      locale: locale,
-                      onEdit: canManage
-                          ? () => _openForm(context, ref, item)
-                          : null,
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: FilterChipBar(chips: chips),
                     ),
-                    onEdit: canManage
-                        ? () => _openForm(context, ref, item)
-                        : null,
                   ),
-                ],
-                cardBuilder: (item) => EntityCard(
-                  title: item.name ?? '',
-                  icon: Icons.badge_outlined,
-                  tone: IconTone.success,
-                  trailing: StatusBadge(status: item.displayStatus),
-                  facts: [
-                    EntityFact(
-                      icon: Icons.phone_outlined,
-                      label: context.tr('common.phone'),
-                      value: item.phone ?? '',
-                    ),
-                    EntityFact(
-                      icon: Icons.mail_outline,
-                      label: context.tr('auth.email'),
-                      value: item.email ?? '',
-                    ),
-                    EntityFact(
-                      icon: Icons.badge_outlined,
-                      label: context.tr('drivers.license'),
-                      value: item.driverProfile?.licenseNumber ?? '',
-                    ),
-                    EntityFact(
-                      icon: Icons.event_outlined,
-                      label: context.tr('drivers.licenseExpiry'),
-                      value: Formatters.expiryDate(
-                        item.driverProfile?.licenseExpiresAt,
-                        locale: locale,
-                        expiredLabel: context.tr('status.expired'),
+                  if (canManage)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(sidePad, 12, sidePad, 0),
+                        child: Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () => _openForm(context, ref),
+                              icon: const Icon(Icons.add, size: 18),
+                              label: Text(
+                                context.tr('drivers.add'),
+                                style: const TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: HomeV2Tokens.brand,
+                                foregroundColor: AppColors.white,
+                                minimumSize: const Size(0, 40),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () =>
+                                  showImportDriversSheet(context, ref),
+                              icon: const Icon(Icons.table_view_outlined, size: 18),
+                              label: Text(
+                                context.tr('drivers.import'),
+                                style: const TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: HomeV2Tokens.brand,
+                                side: const BorderSide(color: HomeV2Tokens.brand),
+                                minimumSize: const Size(0, 40),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ],
-                  onTap: () => _showDriverDetails(
-                    context,
-                    item,
-                    locale: locale,
-                    onEdit: canManage
-                        ? () => _openForm(context, ref, item)
-                        : null,
-                  ),
-                  footer: isPhoneLayout(context)
-                      ? null
-                      : _DriverRowActions(
-                          driver: item,
+                  if (filteredEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          sidePad, 24, sidePad, bottomPad,
+                        ),
+                        child: _DriversEmptyFiltered(
+                          onClear: () => _clearFilters(ref),
+                        ),
+                      ),
+                    )
+                  else if (loaded.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          sidePad, 24, sidePad, bottomPad,
+                        ),
+                        child: EmptyState(
+                          message: context.tr('drivers.empty'),
+                          icon: Icons.badge_outlined,
+                        ),
+                      ),
+                    )
+                  else ...[
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        sidePad, 16, sidePad, bottomPad,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: _DriverTicketGrid(
+                          items: loaded,
+                          columns: cols,
+                          locale: locale,
                           canManage: canManage,
-                          onView: () => _showDriverDetails(
+                          onOpen: (item) => _showDriverDetails(
                             context,
                             item,
                             locale: locale,
@@ -220,21 +290,34 @@ class DriversScreen extends ConsumerWidget {
                                 : null,
                           ),
                           onEdit: canManage
-                              ? () => _openForm(context, ref, item)
+                              ? (item) => _openForm(context, ref, item)
+                              : null,
+                          onResend: canManage
+                              ? (item) => _resendInvite(context, ref, item)
                               : null,
                         ),
-                ),
-                pagination: TablePagination(
-                  currentPage: data.currentPage,
-                  lastPage: data.lastPage,
-                  total: data.total,
-                  onPage: (page) =>
-                      ref.read(driverPageProvider.notifier).state = page,
-                ),
-              );
-            },
-          ),
-        ],
+                      ),
+                    ),
+                    if (page.lastPage > 1)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            sidePad, 0, sidePad, bottomPad,
+                          ),
+                          child: _DriversPager(
+                            current: page.currentPage,
+                            last: page.lastPage,
+                            onPage: (p) =>
+                                ref.read(driverPageProvider.notifier).state = p,
+                          ),
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -517,36 +600,6 @@ class DriversScreen extends ConsumerWidget {
   }
 }
 
-class _DriverRowActions extends ConsumerWidget {
-  const _DriverRowActions({
-    required this.driver,
-    required this.canManage,
-    required this.onView,
-    required this.onEdit,
-  });
-
-  final AppUser driver;
-  final bool canManage;
-  final VoidCallback onView;
-  final VoidCallback? onEdit;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        RecordActions(onView: onView, onEdit: onEdit),
-        if (canManage && driver.mustSetPassword)
-          RecordIconButton(
-            tooltip: context.tr('drivers.resendInvite'),
-            icon: Icons.send_outlined,
-            onPressed: () => _resendInvite(context, ref, driver),
-          ),
-      ],
-    );
-  }
-}
-
 void _showDriverDetails(
   BuildContext context,
   AppUser driver, {
@@ -681,4 +734,255 @@ Future<void> _showInviteResult(
       );
     },
   );
+}
+
+class _DriverTicketGrid extends StatelessWidget {
+  const _DriverTicketGrid({
+    required this.items,
+    required this.columns,
+    required this.locale,
+    required this.canManage,
+    required this.onOpen,
+    this.onEdit,
+    this.onResend,
+  });
+
+  final List<AppUser> items;
+  final int columns;
+  final String locale;
+  final bool canManage;
+  final void Function(AppUser) onOpen;
+  final void Function(AppUser)? onEdit;
+  final void Function(AppUser)? onResend;
+
+  @override
+  Widget build(BuildContext context) {
+    var stagger = 0;
+    Widget wrap(Widget child) =>
+        HomeSectionStagger(index: stagger++, child: child);
+
+    if (columns <= 1) {
+      return Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            wrap(
+              _DriverTicket(
+                driver: items[i],
+                locale: locale,
+                canManage: canManage,
+                onOpen: () => onOpen(items[i]),
+                onEdit: onEdit == null ? null : () => onEdit!(items[i]),
+                onResend: onResend == null || !items[i].mustSetPassword
+                    ? null
+                    : () => onResend!(items[i]),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gap = 16.0;
+        final w = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final item in items)
+              SizedBox(
+                width: w,
+                child: wrap(
+                  _DriverTicket(
+                    driver: item,
+                    locale: locale,
+                    canManage: canManage,
+                    onOpen: () => onOpen(item),
+                    onEdit: onEdit == null ? null : () => onEdit!(item),
+                    onResend: onResend == null || !item.mustSetPassword
+                        ? null
+                        : () => onResend!(item),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _DriverTicket extends StatelessWidget {
+  const _DriverTicket({
+    required this.driver,
+    required this.locale,
+    required this.canManage,
+    required this.onOpen,
+    this.onEdit,
+    this.onResend,
+  });
+
+  final AppUser driver;
+  final String locale;
+  final bool canManage;
+  final VoidCallback onOpen;
+  final VoidCallback? onEdit;
+  final VoidCallback? onResend;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return TicketCard(
+      onTap: onOpen,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  driver.name ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isDark ? AppColors.cream : AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+              StatusPill(status: driver.displayStatus),
+            ],
+          ),
+          const TicketDashedDivider(),
+          Text(
+            [
+              if ((driver.phone ?? '').isNotEmpty) driver.phone!,
+              if ((driver.driverProfile?.licenseNumber ?? '').isNotEmpty)
+                driver.driverProfile!.licenseNumber!,
+              Formatters.expiryDate(
+                driver.driverProfile?.licenseExpiresAt,
+                locale: locale,
+                expiredLabel: context.tr('status.expired'),
+              ),
+            ].where((e) => e.trim().isNotEmpty && e != '—').join(' · '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: isDark ? AppColors.onSidebarMuted : AppColors.inkGray,
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
+          ),
+          if (onEdit != null || onResend != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                if (onEdit != null)
+                  TextButton(
+                    onPressed: onEdit,
+                    child: Text(
+                      context.tr('common.edit'),
+                      style: const TextStyle(
+                        color: HomeV2Tokens.brand,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                if (onResend != null)
+                  TextButton(
+                    onPressed: onResend,
+                    child: Text(
+                      context.tr('drivers.resendInvite'),
+                      style: const TextStyle(
+                        color: HomeV2Tokens.amber,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _DriversEmptyFiltered extends StatelessWidget {
+  const _DriversEmptyFiltered({required this.onClear});
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      children: [
+        Icon(
+          Icons.badge_outlined,
+          size: 56,
+          color: isDark ? AppColors.onSidebarMuted : AppColors.muted,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          context.tr('drivers.emptyFiltered'),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: isDark ? AppColors.cream : AppColors.ink,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextButton(
+          onPressed: onClear,
+          child: Text(
+            context.tr('drivers.clearFilters'),
+            style: const TextStyle(
+              color: HomeV2Tokens.brand,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DriversPager extends StatelessWidget {
+  const _DriversPager({
+    required this.current,
+    required this.last,
+    required this.onPage,
+  });
+
+  final int current;
+  final int last;
+  final ValueChanged<int> onPage;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        IconButton(
+          onPressed: current > 1 ? () => onPage(current - 1) : null,
+          icon: const Icon(Icons.chevron_left),
+        ),
+        Text(
+          context.tr('common.pageOf', {
+            'current': '$current',
+            'last': '$last',
+          }),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        IconButton(
+          onPressed: current < last ? () => onPage(current + 1) : null,
+          icon: const Icon(Icons.chevron_right),
+        ),
+      ],
+    );
+  }
 }

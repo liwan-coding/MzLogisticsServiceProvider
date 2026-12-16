@@ -240,7 +240,15 @@ class AppShell extends ConsumerWidget {
         location == '/dispatch' ||
         location == '/dispatch/' ||
         location == '/more' ||
-        location == '/more/';
+        location == '/more/' ||
+        location == '/trucks' ||
+        location == '/trucks/' ||
+        location == '/truck-types' ||
+        location == '/truck-types/' ||
+        location == '/equipment' ||
+        location == '/equipment/' ||
+        location == '/drivers' ||
+        location == '/drivers/';
 
     if (desktop) {
       return Scaffold(

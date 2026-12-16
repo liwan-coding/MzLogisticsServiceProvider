@@ -30,6 +30,8 @@ class StatusPill extends StatelessWidget {
       case 'published':
       case 'submitted':
       case 'pending_dispatch':
+      case 'maintenance':
+      case 'pending_activation':
         return HomeV2Tokens.amber;
       case 'in_transit':
       case 'arrived_at_pickup':
@@ -38,11 +40,18 @@ class StatusPill extends StatelessWidget {
       case 'delivered':
       case 'quoted':
       case 'in_progress':
+      case 'on_trip':
+      case 'in_use':
         return HomeV2Tokens.orange;
       case 'completed':
       case 'awarded':
       case 'accepted':
+      case 'available':
+      case 'active':
         return HomeV2Tokens.success;
+      case 'inactive':
+      case 'unavailable':
+        return AppColors.muted;
       default:
         return AppColors.muted;
     }

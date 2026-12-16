@@ -6,29 +6,29 @@ import '../../../core/api/paginated.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/permissions/app_permissions.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/validators.dart';
+import '../../../features/dashboard/presentation/widgets/home_layout.dart';
+import '../../../features/dashboard/presentation/widgets/home_section_stagger.dart';
+import '../../../features/dashboard/presentation/widgets/home_v2_tokens.dart';
 import '../../../shared/models/equipment.dart';
 import '../../../shared/models/truck.dart';
 import '../../../shared/providers/session_provider.dart';
-import '../../../core/theme/page_visuals.dart';
-import '../../../shared/widgets/app_page.dart';
-import '../../../shared/widgets/entity_card.dart';
+import '../../../shared/samples/sample_filters.dart';
 import '../../../shared/widgets/app_text_field.dart';
 import '../../../shared/widgets/async_body.dart';
 import '../../../shared/widgets/confirm_dialog.dart';
-import '../../../shared/widgets/filter_bar.dart';
+import '../../../shared/widgets/design/filter_chip_bar.dart';
+import '../../../shared/widgets/design/gradient_header.dart';
+import '../../../shared/widgets/design/status_pill.dart';
+import '../../../shared/widgets/design/ticket_card.dart';
 import '../../../shared/widgets/info_grid.dart';
-import '../../../shared/widgets/page_header.dart';
-import '../../../shared/widgets/phone_list.dart';
 import '../../../shared/widgets/phone_sheet.dart';
-import '../../../shared/widgets/record_actions.dart';
 import '../../../shared/widgets/record_details_dialog.dart';
-import '../../../shared/widgets/responsive_data_view.dart';
-import '../../../shared/widgets/status_badge.dart';
 import '../../fleet/presentation/fleet_screen.dart';
 import '../../fleet/presentation/import_fleet_sheet.dart';
 import '../../trucks/presentation/trucks_screen.dart';
-import '../../../shared/samples/sample_filters.dart';
+
 final equipmentPageProvider = StateProvider<int>((ref) => 1);
 final equipmentSearchProvider = StateProvider<String>((ref) => '');
 final equipmentStatusProvider = StateProvider<String?>((ref) => null);
@@ -62,6 +62,19 @@ final equipmentListProvider = FutureProvider.autoDispose((ref) async {
 class EquipmentScreen extends ConsumerWidget {
   const EquipmentScreen({super.key});
 
+  void _clearFilters(WidgetRef ref) {
+    ref.read(equipmentStatusProvider.notifier).state = null;
+    ref.read(equipmentPlacementProvider.notifier).state = null;
+    ref.read(equipmentSearchProvider.notifier).state = '';
+    ref.read(equipmentPageProvider.notifier).state = 1;
+  }
+
+  bool _hasFilters(WidgetRef ref) {
+    return ref.watch(equipmentStatusProvider) != null ||
+        ref.watch(equipmentPlacementProvider) != null ||
+        ref.watch(equipmentSearchProvider).trim().isNotEmpty;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
@@ -69,157 +82,255 @@ class EquipmentScreen extends ConsumerWidget {
       return const NoPermissionState();
     }
     final canManage = session.permissions.can(AppPermissions.fleetManage);
-    return AppPage(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PageHeader(
-            title: context.tr('equipment.title'),
-            headerActions: [
-              if (canManage) ...[
-                PageHeaderAction(
-                  label: context.tr('equipment.add'),
-                  icon: Icons.add,
-                  primary: true,
-                  onPressed: () => _openForm(context, ref),
+    final statusFilter = ref.watch(equipmentStatusProvider);
+    final placementFilter = ref.watch(equipmentPlacementProvider);
+    final asyncItems = ref.watch(equipmentListProvider);
+    final bottomPad = FloatingNavMetrics.contentBottomPadding(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final band = HomeLayout.bandFor(width);
+    final desktop = band == HomeBand.desktop;
+    final cols = desktop
+        ? (width >= 1400 ? 3 : 2)
+        : (band == HomeBand.tablet ? 2 : 1);
+    final sidePad = desktop
+        ? HomeLayout.sidePadDesktop
+        : (band == HomeBand.tablet ? HomeLayout.sidePadTablet : 16.0);
+
+    return RefreshIndicator(
+      color: HomeV2Tokens.brand,
+      onRefresh: () async {
+        ref.invalidate(equipmentListProvider);
+        await ref.read(equipmentListProvider.future);
+      },
+      child: asyncItems.when(
+        skipLoadingOnReload: true,
+        loading: () => CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            GradientHeaderSliver(
+              title: context.tr('equipment.titleShort'),
+              countLabel: context.tr(
+                'equipment.resultCountOther',
+                {'count': '…'},
+              ),
+              description: context.tr('equipment.listDescription'),
+              chrome: const GradientHeaderChrome(),
+              search: GradientSearchField(
+                hint: context.tr('common.search'),
+                onChanged: (_) {},
+              ),
+            ),
+            const SliverFillRemaining(child: LoadingState()),
+          ],
+        ),
+        error: (_, __) => CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            GradientHeaderSliver(
+              title: context.tr('equipment.titleShort'),
+              countLabel: context.tr('equipment.titleShort'),
+              description: context.tr('equipment.listDescription'),
+              chrome: const GradientHeaderChrome(),
+              search: GradientSearchField(
+                hint: context.tr('common.search'),
+                onChanged: (_) {},
+              ),
+            ),
+            SliverFillRemaining(
+              child: ErrorState(
+                message: context.tr('common.error'),
+                onRetry: () => ref.invalidate(equipmentListProvider),
+              ),
+            ),
+          ],
+        ),
+        data: (page) {
+          final loaded = page.items;
+          int countOf(String? status) =>
+              loaded.where((e) => e.status == status).length;
+          final chips = [
+            FilterChipSpec(
+              id: 'all',
+              label: context.tr('equipment.filterAll'),
+              count: loaded.length,
+              selected: statusFilter == null,
+              onTap: () {
+                ref.read(equipmentStatusProvider.notifier).state = null;
+                ref.read(equipmentPageProvider.notifier).state = 1;
+              },
+            ),
+            for (final status in AppConfig.equipmentStatuses)
+              FilterChipSpec(
+                id: status,
+                label: context.l10n.status(status),
+                count: countOf(status),
+                selected: statusFilter == status,
+                onTap: () {
+                  ref.read(equipmentStatusProvider.notifier).state = status;
+                  ref.read(equipmentPageProvider.notifier).state = 1;
+                },
+              ),
+            FilterChipSpec(
+              id: 'company',
+              label: context.tr('equipment.placementCompany'),
+              selected: placementFilter == 'company',
+              onTap: () {
+                ref.read(equipmentPlacementProvider.notifier).state =
+                    placementFilter == 'company' ? null : 'company';
+                ref.read(equipmentPageProvider.notifier).state = 1;
+              },
+            ),
+            FilterChipSpec(
+              id: 'truck',
+              label: context.tr('equipment.placementTruck'),
+              selected: placementFilter == 'truck',
+              onTap: () {
+                ref.read(equipmentPlacementProvider.notifier).state =
+                    placementFilter == 'truck' ? null : 'truck';
+                ref.read(equipmentPageProvider.notifier).state = 1;
+              },
+            ),
+          ];
+          final filteredEmpty = loaded.isEmpty && _hasFilters(ref);
+          final countLabel = context.tr(
+            page.total == 1
+                ? 'equipment.resultCountOne'
+                : 'equipment.resultCountOther',
+            {'count': '${page.total}'},
+          );
+
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: HomeLayout.contentMax),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
                 ),
-                PageHeaderAction(
-                  label: context.tr('equipment.import'),
-                  icon: Icons.table_view_outlined,
-                  outlined: true,
-                  onPressed: () => showFleetImportSheet(
-                    context,
-                    ref,
-                    FleetImportRequest(
-                      namespace: 'equipment',
-                      templateFilename: 'equipment-import-template.xlsx',
-                      downloadTemplate: () => ref
-                          .read(fleetRepositoryProvider)
-                          .downloadEquipmentImportTemplate(),
-                      importFile: ({required bytes, required filename}) => ref
-                          .read(fleetRepositoryProvider)
-                          .importEquipment(bytes: bytes, filename: filename),
-                      onImported: (ref) {
-                        ref.invalidate(equipmentListProvider);
-                        ref.invalidate(fleetEquipmentProvider);
-                        ref.invalidate(trucksProvider);
+                slivers: [
+                  GradientHeaderSliver(
+                    title: context.tr('equipment.titleShort'),
+                    countLabel: countLabel,
+                    description: context.tr('equipment.listDescription'),
+                    chrome: const GradientHeaderChrome(),
+                    search: GradientSearchField(
+                      hint: context.tr('common.search'),
+                      onChanged: (value) {
+                        ref.read(equipmentSearchProvider.notifier).state =
+                            value;
+                        ref.read(equipmentPageProvider.notifier).state = 1;
                       },
                     ),
                   ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 12),
-          FilterBar(
-            children: [
-              FilterSearchField(
-                onChanged: (value) {
-                  ref.read(equipmentSearchProvider.notifier).state = value;
-                  ref.read(equipmentPageProvider.notifier).state = 1;
-                },
-              ),
-              FilterSelect(
-                options: AppConfig.equipmentStatuses,
-                value: ref.watch(equipmentStatusProvider),
-                onChanged: (value) {
-                  ref.read(equipmentStatusProvider.notifier).state = value;
-                  ref.read(equipmentPageProvider.notifier).state = 1;
-                },
-                labelOf: context.l10n.status,
-              ),
-              FilterSelect(
-                options: const ['company', 'truck'],
-                value: ref.watch(equipmentPlacementProvider),
-                allLabel: context.tr('equipment.placementAll'),
-                onChanged: (value) {
-                  ref.read(equipmentPlacementProvider.notifier).state = value;
-                  ref.read(equipmentPageProvider.notifier).state = 1;
-                },
-                labelOf: (value) => context.tr(
-                  value == 'company'
-                      ? 'equipment.placementCompany'
-                      : 'equipment.placementTruck',
-                ),
-              ),
-            ],
-          ),
-          AsyncBody(
-            value: ref.watch(equipmentListProvider),
-            onRetry: () => ref.invalidate(equipmentListProvider),
-            isEmpty: (data) => data.isEmpty,
-            empty: EmptyState(message: context.tr('equipment.empty')),
-            builder: (data) {
-              return ResponsiveDataView<EquipmentItem>(
-                items: data.items,
-                onRowTap: (item) => _showEquipmentDetails(
-                  context,
-                  item,
-                  onEdit: canManage
-                      ? () => _openForm(context, ref, item)
-                      : null,
-                ),
-                columns: [
-                  DataColumnSpec(context.tr('equipment.name')),
-                  DataColumnSpec(context.tr('common.type')),
-                  DataColumnSpec(context.tr('equipment.quantity')),
-                  DataColumnSpec(context.tr('equipment.assignment')),
-                  DataColumnSpec(context.tr('common.status')),
-                  DataColumnSpec(context.tr('common.actions')),
-                ],
-                rowCells: (item) => [
-                  Text(item.name ?? ''),
-                  Text(item.type ?? '—'),
-                  Text('${item.quantity ?? 0}'),
-                  Text(_assignmentLabel(context, item)),
-                  StatusBadge(status: item.status),
-                  RecordActions(
-                    onView: () => _showEquipmentDetails(
-                      context,
-                      item,
-                      onEdit: canManage
-                          ? () => _openForm(context, ref, item)
-                          : null,
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: FilterChipBar(chips: chips),
                     ),
-                    onEdit: canManage
-                        ? () => _openForm(context, ref, item)
-                        : null,
                   ),
-                ],
-                cardBuilder: (item) => EntityCard(
-                  title: item.name ?? '',
-                  icon: Icons.handyman_outlined,
-                  tone: IconTone.info,
-                  trailing: StatusBadge(status: item.status),
-                  facts: [
-                    EntityFact(
-                      icon: Icons.category_outlined,
-                      label: context.tr('common.type'),
-                      value: item.type ?? '',
+                  if (canManage)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(sidePad, 12, sidePad, 0),
+                        child: Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () => _openForm(context, ref),
+                              icon: const Icon(Icons.add, size: 18),
+                              label: Text(
+                                context.tr('equipment.add'),
+                                style: const TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: HomeV2Tokens.brand,
+                                foregroundColor: AppColors.white,
+                                minimumSize: const Size(0, 40),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => showFleetImportSheet(
+                                context,
+                                ref,
+                                FleetImportRequest(
+                                  namespace: 'equipment',
+                                  templateFilename:
+                                      'equipment-import-template.xlsx',
+                                  downloadTemplate: () => ref
+                                      .read(fleetRepositoryProvider)
+                                      .downloadEquipmentImportTemplate(),
+                                  importFile: (
+                                          {required bytes, required filename}) =>
+                                      ref
+                                          .read(fleetRepositoryProvider)
+                                          .importEquipment(
+                                            bytes: bytes,
+                                            filename: filename,
+                                          ),
+                                  onImported: (ref) {
+                                    ref.invalidate(equipmentListProvider);
+                                    ref.invalidate(fleetEquipmentProvider);
+                                    ref.invalidate(trucksProvider);
+                                  },
+                                ),
+                              ),
+                              icon: const Icon(Icons.table_view_outlined, size: 18),
+                              label: Text(
+                                context.tr('equipment.import'),
+                                style: const TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: HomeV2Tokens.brand,
+                                side: const BorderSide(color: HomeV2Tokens.brand),
+                                minimumSize: const Size(0, 40),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    EntityFact(
-                      icon: Icons.numbers_outlined,
-                      label: context.tr('equipment.quantity'),
-                      value: '${item.quantity ?? 0}',
-                    ),
-                    EntityFact(
-                      icon: Icons.link_outlined,
-                      label: context.tr('equipment.assignment'),
-                      value: _assignmentLabel(context, item),
-                    ),
-                  ],
-                  onTap: () => _showEquipmentDetails(
-                    context,
-                    item,
-                    onEdit: canManage
-                        ? () => _openForm(context, ref, item)
-                        : null,
-                  ),
-                  footer: isPhoneLayout(context)
-                      ? null
-                      : RecordActions(
-                          onView: () => _showEquipmentDetails(
+                  if (filteredEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          sidePad, 24, sidePad, bottomPad,
+                        ),
+                        child: _EquipmentEmptyFiltered(
+                          onClear: () => _clearFilters(ref),
+                        ),
+                      ),
+                    )
+                  else if (loaded.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          sidePad, 24, sidePad, bottomPad,
+                        ),
+                        child: EmptyState(
+                          message: context.tr('equipment.empty'),
+                          icon: Icons.handyman_outlined,
+                        ),
+                      ),
+                    )
+                  else ...[
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(
+                        sidePad, 16, sidePad, bottomPad,
+                      ),
+                      sliver: SliverToBoxAdapter(
+                        child: _EquipmentTicketGrid(
+                          items: loaded,
+                          columns: cols,
+                          canManage: canManage,
+                          onOpen: (item) => _showEquipmentDetails(
                             context,
                             item,
                             onEdit: canManage
@@ -227,21 +338,32 @@ class EquipmentScreen extends ConsumerWidget {
                                 : null,
                           ),
                           onEdit: canManage
-                              ? () => _openForm(context, ref, item)
+                              ? (item) => _openForm(context, ref, item)
                               : null,
                         ),
-                ),
-                pagination: TablePagination(
-                  currentPage: data.currentPage,
-                  lastPage: data.lastPage,
-                  total: data.total,
-                  onPage: (page) =>
-                      ref.read(equipmentPageProvider.notifier).state = page,
-                ),
-              );
-            },
-          ),
-        ],
+                      ),
+                    ),
+                    if (page.lastPage > 1)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            sidePad, 0, sidePad, bottomPad,
+                          ),
+                          child: _EquipmentPager(
+                            current: page.currentPage,
+                            last: page.lastPage,
+                            onPage: (p) => ref
+                                .read(equipmentPageProvider.notifier)
+                                .state = p,
+                          ),
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -448,4 +570,217 @@ String _assignmentLabel(BuildContext context, EquipmentItem item) {
     return context.tr('equipment.placementTruck');
   }
   return context.tr('equipment.attachedTo', {'plate': plate});
+}
+
+class _EquipmentTicketGrid extends StatelessWidget {
+  const _EquipmentTicketGrid({
+    required this.items,
+    required this.columns,
+    required this.canManage,
+    required this.onOpen,
+    this.onEdit,
+  });
+
+  final List<EquipmentItem> items;
+  final int columns;
+  final bool canManage;
+  final void Function(EquipmentItem) onOpen;
+  final void Function(EquipmentItem)? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    var stagger = 0;
+    Widget wrap(Widget child) =>
+        HomeSectionStagger(index: stagger++, child: child);
+
+    if (columns <= 1) {
+      return Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            wrap(
+              _EquipmentTicket(
+                item: items[i],
+                onOpen: () => onOpen(items[i]),
+                onEdit: onEdit == null ? null : () => onEdit!(items[i]),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gap = 16.0;
+        final w = (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final item in items)
+              SizedBox(
+                width: w,
+                child: wrap(
+                  _EquipmentTicket(
+                    item: item,
+                    onOpen: () => onOpen(item),
+                    onEdit: onEdit == null ? null : () => onEdit!(item),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _EquipmentTicket extends StatelessWidget {
+  const _EquipmentTicket({
+    required this.item,
+    required this.onOpen,
+    this.onEdit,
+  });
+
+  final EquipmentItem item;
+  final VoidCallback onOpen;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return TicketCard(
+      onTap: onOpen,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  item.name ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isDark ? AppColors.cream : AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+              ),
+              StatusPill(status: item.status),
+            ],
+          ),
+          const TicketDashedDivider(),
+          Text(
+            [
+              if ((item.type ?? '').isNotEmpty) item.type!,
+              '${item.quantity ?? 0}',
+              _assignmentLabel(context, item),
+            ].join(' · '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: isDark ? AppColors.onSidebarMuted : AppColors.inkGray,
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
+          ),
+          if (onEdit != null) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: onEdit,
+                child: Text(
+                  context.tr('common.edit'),
+                  style: const TextStyle(
+                    color: HomeV2Tokens.brand,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _EquipmentEmptyFiltered extends StatelessWidget {
+  const _EquipmentEmptyFiltered({required this.onClear});
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      children: [
+        Icon(
+          Icons.handyman_outlined,
+          size: 56,
+          color: isDark ? AppColors.onSidebarMuted : AppColors.muted,
+        ),
+        const SizedBox(height: 12),
+        Text(
+          context.tr('equipment.emptyFiltered'),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: isDark ? AppColors.cream : AppColors.ink,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextButton(
+          onPressed: onClear,
+          child: Text(
+            context.tr('equipment.clearFilters'),
+            style: const TextStyle(
+              color: HomeV2Tokens.brand,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EquipmentPager extends StatelessWidget {
+  const _EquipmentPager({
+    required this.current,
+    required this.last,
+    required this.onPage,
+  });
+
+  final int current;
+  final int last;
+  final ValueChanged<int> onPage;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        IconButton(
+          onPressed: current > 1 ? () => onPage(current - 1) : null,
+          icon: const Icon(Icons.chevron_left),
+        ),
+        Text(
+          context.tr('common.pageOf', {
+            'current': '$current',
+            'last': '$last',
+          }),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        IconButton(
+          onPressed: current < last ? () => onPage(current + 1) : null,
+          icon: const Icon(Icons.chevron_right),
+        ),
+      ],
+    );
+  }
 }
