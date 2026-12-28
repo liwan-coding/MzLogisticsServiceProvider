@@ -162,7 +162,11 @@ class TrucksScreen extends ConsumerWidget {
                   ),
                   Text(item.assignedDriver?.name ?? '—'),
                   Text(
-                    Formatters.date(item.insuranceExpiresAt, locale: locale),
+                    Formatters.expiryDate(
+                      item.insuranceExpiresAt,
+                      locale: locale,
+                      expiredLabel: context.tr('status.expired'),
+                    ),
                   ),
                   StatusBadge(status: item.status),
                   RecordActions(
@@ -357,7 +361,11 @@ void _showTruckDetails(
       ),
       InfoField(
         label: context.tr('trucks.insurance'),
-        value: Formatters.date(truck.insuranceExpiresAt, locale: locale),
+        value: Formatters.expiryDate(
+          truck.insuranceExpiresAt,
+          locale: locale,
+          expiredLabel: context.tr('status.expired'),
+        ),
       ),
       InfoField(
         label: context.tr('trucks.equipmentSection'),

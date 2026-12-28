@@ -130,9 +130,10 @@ class DriversScreen extends ConsumerWidget {
                   Text(item.email ?? '—'),
                   Text(item.driverProfile?.licenseNumber ?? '—'),
                   Text(
-                    Formatters.date(
+                    Formatters.expiryDate(
                       item.driverProfile?.licenseExpiresAt,
                       locale: locale,
+                      expiredLabel: context.tr('status.expired'),
                     ),
                   ),
                   Text(Formatters.dateTime(item.lastLoginAt, locale: locale)),
@@ -177,7 +178,11 @@ class DriversScreen extends ConsumerWidget {
                     EntityFact(
                       icon: Icons.event_outlined,
                       label: context.tr('drivers.licenseExpiry'),
-                      value: Formatters.date(item.driverProfile?.licenseExpiresAt, locale: locale),
+                      value: Formatters.expiryDate(
+                        item.driverProfile?.licenseExpiresAt,
+                        locale: locale,
+                        expiredLabel: context.tr('status.expired'),
+                      ),
                     ),
                   ],
                   onTap: () => _showDriverDetails(
@@ -301,6 +306,10 @@ class DriversScreen extends ConsumerWidget {
                           label: context.tr('drivers.licenseExpiry'),
                           controller: expiry,
                           hint: 'YYYY-MM-DD',
+                          validator: (value) => AppValidators.optionalCalendarDate(
+                            value,
+                            context.tr('validation.calendarDate'),
+                          ),
                         ),
                         if (existing != null) ...[
                           const SizedBox(height: 12),
@@ -517,9 +526,10 @@ void _showDriverDetails(
       ),
       InfoField(
         label: context.tr('drivers.licenseExpiry'),
-        value: Formatters.date(
+        value: Formatters.expiryDate(
           driver.driverProfile?.licenseExpiresAt,
           locale: locale,
+          expiredLabel: context.tr('status.expired'),
         ),
       ),
       InfoField(

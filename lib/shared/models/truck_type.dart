@@ -6,6 +6,7 @@ class TruckTypeOption {
     required this.name,
     required this.nameAr,
     this.id,
+    this.imageUrl,
     this.isActive = true,
     this.isSystem = false,
     this.isPlatform = true,
@@ -14,6 +15,7 @@ class TruckTypeOption {
   });
 
   final int? id;
+  final String? imageUrl;
   final String code;
   final String name;
   final String nameAr;
@@ -32,6 +34,7 @@ class TruckTypeOption {
   factory TruckTypeOption.fromJson(Map<String, dynamic> json) {
     return TruckTypeOption(
       id: asInt(json['id']),
+      imageUrl: asString(json['image_url']),
       code: asString(json['code']) ?? '',
       name: asString(json['name']) ?? '',
       nameAr: asString(json['name_ar']) ?? '',

@@ -7,8 +7,8 @@ import '../../../core/permissions/app_permissions.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/page_visuals.dart';
 import '../../../core/utils/directional_text.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../shared/models/trip.dart';
+import '../../../shared/utils/quantity_units.dart';
 import '../../../shared/providers/session_provider.dart';
 import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_page.dart';
@@ -37,7 +37,6 @@ class DispatchScreen extends ConsumerWidget {
         .can(AppPermissions.tripsAssign)) {
       return const NoPermissionState();
     }
-    final locale = Localizations.localeOf(context).languageCode;
 
     return AppPage(
       child: Column(
@@ -132,7 +131,7 @@ class DispatchScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                   for (var i = 0; i < groups.length; i++) ...[
                     if (i > 0) const SizedBox(height: 12),
-                    _DispatchGroupCard(group: groups[i], locale: locale),
+                    _DispatchGroupCard(group: groups[i]),
                   ],
                 ],
               );
@@ -145,10 +144,9 @@ class DispatchScreen extends ConsumerWidget {
 }
 
 class _DispatchGroupCard extends ConsumerWidget {
-  const _DispatchGroupCard({required this.group, required this.locale});
+  const _DispatchGroupCard({required this.group});
 
   final DispatchJobGroup group;
-  final String locale;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -219,7 +217,7 @@ class _DispatchGroupCard extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             for (final trip in group.trips) ...[
-              _TripQueueTile(trip: trip, locale: locale),
+              _TripQueueTile(trip: trip),
               const SizedBox(height: 8),
             ],
             const SizedBox(height: 4),
@@ -259,10 +257,9 @@ class _DispatchGroupCard extends ConsumerWidget {
 }
 
 class _TripQueueTile extends StatelessWidget {
-  const _TripQueueTile({required this.trip, required this.locale});
+  const _TripQueueTile({required this.trip});
 
   final Trip trip;
-  final String locale;
 
   @override
   Widget build(BuildContext context) {
@@ -292,7 +289,12 @@ class _TripQueueTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${context.tr('trips.planned')}: ${Formatters.number(trip.plannedQuantity, locale: locale)} ${context.tr('common.tons')}',
+                  QuantityUnits.tripLoadLabel(
+                    context,
+                    quantity: trip.plannedQuantity,
+                    unit: trip.quantityUnit,
+                    weightTons: trip.plannedWeightTons,
+                  ),
                   style: const TextStyle(color: AppColors.muted, fontSize: 13),
                 ),
               ],

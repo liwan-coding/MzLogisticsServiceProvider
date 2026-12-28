@@ -1,5 +1,17 @@
+import 'package:intl/intl.dart';
+
 class AppValidators {
   const AppValidators._();
+
+  static String? optionalCalendarDate(String? value, String message) {
+    final input = value?.trim() ?? '';
+    if (input.isEmpty) return null;
+    final format = DateFormat('yyyy-MM-dd', 'en');
+    final parsed = format.tryParseStrict(input, true);
+    return parsed != null && parsed.year > 0 && format.format(parsed) == input
+        ? null
+        : message;
+  }
 
   static String? required(String? value, String message) {
     if (value == null || value.trim().isEmpty) {
